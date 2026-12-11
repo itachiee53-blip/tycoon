@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cozy Game Studio Tycoon 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Projected 3D Floating Bubbles -->
+  <div id="floating-bubbles" aria-hidden="true"></div>
+
+  <!-- Top HUD Bar -->
+  <header class="hud-top">
+    <div class="hud-group">
+      <div class="hud-pill studio-badge">
+        <span class="pill-icon">🏠</span>
+        <div>
+          <div class="pill-label">สตูดิโอ</div>
+          <div class="pill-value" id="hud-studio-name">Cozy Pixel Studio</div>
+        </div>
+      </div>
+
+      <div class="hud-pill">
+        <span class="pill-icon">💰</span>
+        <div>
+          <div class="pill-label">เงินทุน</div>
+          <div class="pill-value cash" id="hud-cash">$50,000</div>
+        </div>
+      </div>
+
+      <div class="hud-pill">
+        <span class="pill-icon">⭐</span>
+        <div>
+          <div class="pill-label">แฟนคลับ</div>
+          <div class="pill-value fans" id="hud-fans">120</div>
+        </div>
+      </div>
+
+      <div class="hud-pill">
+        <span class="pill-icon">📅</span>
+        <div>
+          <div class="pill-label">เวลา</div>
+          <div class="pill-value" id="hud-date">ปี 1 • เดือน 1 • สัปดาห์ 1</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Project Progress Pill -->
+    <div class="hud-pill project-pill hidden" id="hud-project-pill">
+      <div class="project-pill-header">
+        <span id="hud-project-title">กำลังสร้างเกม...</span>
+        <span id="hud-project-phase" class="phase-tag">Phase 1/3</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="hud-project-progress" style="width: 0%"></div>
+      </div>
+      <div class="project-stats-mini">
+        <span>💻 <b id="hud-pts-code">0</b></span>
+        <span>🎨 <b id="hud-pts-art">0</b></span>
+        <span>📝 <b id="hud-pts-design">0</b></span>
+        <span class="bug-stat">🐛 <b id="hud-pts-bugs">0</b></span>
+      </div>
+    </div>
+
+    <!-- Speed Controls -->
+    <div class="hud-pill speed-controls">
+      <button class="speed-btn" data-speed="0" title="หยุดชั่วคราว">⏸</button>
+      <button class="speed-btn active" data-speed="1" title="ความเร็วปกติ">1x</button>
+      <button class="speed-btn" data-speed="2" title="เร็ว 2 เท่า">2x</button>
+      <button class="speed-btn" data-speed="4" title="เร็ว 4 เท่า">4x</button>
+      <button class="icon-btn" id="btn-reset-save" title="เริ่มเกมใหม่">🔄</button>
+    </div>
+  </header>
+
+  <!-- Active Sales Ticker (Bottom Right) -->
+  <aside class="sales-ticker hidden" id="sales-ticker">
+    <div class="ticker-title">📈 เกมที่กำลังวางขาย</div>
+    <div id="sales-ticker-list"></div>
+  </aside>
+
+  <!-- Camera Hint -->
+  <div class="camera-hint">🖱️ ลากซ้าย: หมุนกล้อง • ลากขวา: เลื่อน • ลูกกลิ้ง: ซูม</div>
+
+  <!-- Bottom Action Bar -->
+  <footer class="hud-bottom">
+    <button class="action-btn primary" id="btn-create-game">
+      <span>🎮</span> สร้างเกมใหม่
+    </button>
+    <button class="action-btn" id="btn-hire-staff">
+      <span>👥</span> จ้างพนักงาน (<span id="hud-staff-count">1</span>/<span id="hud-staff-cap">2</span>)
+    </button>
+    <button class="action-btn" id="btn-upgrade-office">
+      <span>🏢</span> อัปเกรดออฟฟิศ
+    </button>
+    <button class="action-btn" id="btn-history">
+      <span>🏆</span> ประวัติเกม (<span id="hud-games-count">0</span>)
+    </button>
+  </footer>
+
+  <!-- Modal Overlay -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal-card" id="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2 id="modal-title">หัวข้อ</h2>
+        <button class="modal-close" id="modal-close" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
