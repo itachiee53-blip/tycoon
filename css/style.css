@@ -87,6 +87,36 @@ svg.lucide {
 .float-bubble.design { background: #10b981; }
 .float-bubble.bug { background: #ef4444; }
 .float-bubble.fix { background: #f59e0b; }
+.float-bubble.clickable-orb {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35), 0 8px 18px rgba(0, 0, 0, 0.25);
+  animation: floatOrb 3.2s ease-out forwards;
+}
+.float-bubble.clickable-orb:hover { transform: translate(-50%, -50%) scale(1.15); }
+@keyframes floatOrb {
+  0% { opacity: 0; transform: translate(-50%, -10%) scale(0.8); }
+  12% { opacity: 1; transform: translate(-50%, -45%) scale(1.08); }
+  85% { opacity: 1; transform: translate(-50%, -95%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -120%) scale(0.9); }
+}
+.rank-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #f1e4d3;
+  color: var(--text-main);
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.rank-badge.top1 { background: linear-gradient(180deg, #fbbf24, #d97706); color: #fff; }
+.item-card.player-row { border-color: var(--accent); background: var(--accent-soft); }
 
 @keyframes floatUp {
   0% { opacity: 0; transform: translate(-50%, -20%) scale(0.82); }

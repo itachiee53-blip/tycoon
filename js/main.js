@@ -2,6 +2,8 @@ import { sfx } from './audio.js';
 import { HIRE_CANDIDATES } from './gameData.js';
 import { OfficeScene3D } from './scene3d.js';
 import {
+  applyMidDevChoice,
+  applyOrbClick,
   checkMilestones,
   getOfficeCapacity,
   getTrophyCount,
@@ -33,11 +35,18 @@ const scene3d = new OfficeScene3D(canvasContainer, bubbleContainer, {
     selectedStaffIdx = idx;
     if (idx >= 0) sfx.click();
     ui.renderHUD(state, selectedStaffIdx);
+  },
+  onClickOrb: (kind, staffIdx) => {
+    applyOrbClick(state, kind);
+    sfx.cash();
+    scene3d.spawnBubble(staffIdx, kind === 'idea' ? '+5 Design +2 RP!' : 'Bug Squashed!', 'fix');
+    syncSceneAndHUD();
   }
 });
 
 function syncSceneAndHUD() {
   scene3d.setDeveloping(Boolean(state.activeProject));
+  scene3d.setStaffTiredFlags(state.staff);
   ui.renderHUD(state, selectedStaffIdx);
 }
 
@@ -86,12 +95,19 @@ document.querySelectorAll('.speed-btn').forEach((btn) => {
   });
 });
 
-// Compact Menu Modal (History, Sound, Fullscreen, Reset)
+// Quick 90-degree Camera Rotate
+document.getElementById('btn-rotate-cam')?.addEventListener('click', () => {
+  sfx.click();
+  scene3d.rotateCameraQuick();
+});
+
+// Compact Menu Modal (Top Charts, History, Sound, Fullscreen, Reset)
 document.getElementById('btn-menu').addEventListener('click', () => {
   sfx.click();
   ui.openMenuModal(
     { muted: sfx.muted, gamesCount: state.history.length },
     {
+      onCharts: () => ui.openTopChartsModal(state),
       onHistory: () => ui.openHistoryModal(state),
       onMute: () => {
         sfx.toggleMute();
@@ -175,7 +191,8 @@ document.getElementById('btn-give-coffee').addEventListener('click', () => {
     return;
   }
   sfx.cash();
-  scene3d.spawnBubble(selectedStaffIdx, '☕ +45% Energy', 'fix');
+  scene3d.sendStaffForCoffee(selectedStaffIdx);
+  scene3d.spawnBubble(selectedStaffIdx, `+${res.gain || 45}% Energy`, 'fix');
   syncSceneAndHUD();
 });
 
@@ -303,11 +320,26 @@ function gameLoop(now) {
     if (tickAccumulator >= weekDuration) {
       tickAccumulator -= weekDuration;
       stepWeek(state, {
-        onBubble: (staffIdx, text, type) => {
-          scene3d.spawnBubble(staffIdx, text, type);
+        onBubble: (staffIdx, text, type, interactive) => {
+          scene3d.spawnBubble(staffIdx, text, type, interactive);
           sfx.bubble(type);
         },
         onToast: (msg) => ui.showToast(msg),
+        onMidDevChoice: (choiceSet) => {
+          if (ui.isModalOpen()) return;
+          sfx.click();
+          ui.openMidDevModal(choiceSet, state, (opt) => {
+            const res = applyMidDevChoice(state, opt);
+            if (!res.ok) {
+              ui.showToast(res.reason);
+              return;
+            }
+            sfx.fanfare();
+            ui.closeModal();
+            ui.showToast(`เพิ่มฟีเจอร์: ${opt.label}`);
+            syncSceneAndHUD();
+          });
+        },
         onEvent: (ev) => {
           if (ui.isModalOpen()) return;
           sfx.click();

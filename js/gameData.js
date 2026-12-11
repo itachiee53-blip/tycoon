@@ -52,14 +52,50 @@ export const OFFICE_TIERS = [
   { tier: 4, name: 'AAA Sky Penthouse', capacity: 8, upgradeCost: 190000, perks: 'โต๊ะ 8 ตัว • สตูดิโอระดับโลกเต็มรูปแบบ' }
 ];
 
+export const STAFF_TRAITS = [
+  { id: 'bug_hunter', name: 'Bug Hunter', desc: 'ลดโอกาสเกิดบั๊ก 50%' },
+  { id: 'fast_coder', name: 'Fast Coder', desc: 'แต้ม Code +25%' },
+  { id: 'visual_genius', name: 'Visual Genius', desc: 'แต้ม Art +25%' },
+  { id: 'coffee_lover', name: 'Coffee Lover', desc: 'ดื่มกาแฟฟื้นพลังงาน +70%' },
+  { id: 'perfectionist', name: 'Perfectionist', desc: 'โบนัสคะแนนรีวิว +0.35' }
+];
+
+export const RIVAL_STUDIOS = [
+  { studio: 'NekoSoft', titles: ['Meow Cafe Online', 'Cat Kingdom', 'Neko Drift'], baseScore: 7.4 },
+  { studio: 'PixelForge', titles: ['Dungeon Spark', 'Iron Guild', 'Blade Legacy'], baseScore: 8.1 },
+  { studio: 'Nova Interactive', titles: ['Starlight Odyssey', 'Orbital Frontier', 'Nebula Zero'], baseScore: 8.6 },
+  { studio: 'Sunbeam Games', titles: ['Sunny Valley', 'Garden Tales', 'Cozy Harbor'], baseScore: 7.8 },
+  { studio: 'KuroByte', titles: ['Neon Runner X', 'Cyber Protocol', 'Shadow Grid'], baseScore: 8.4 }
+];
+
+export const MID_DEV_CHOICES = {
+  phase2: {
+    title: 'เข้าสู่ Phase 2: เลือกจุดเด่นหลักของเกม!',
+    desc: 'ทีมงานพร้อมใส่ฟีเจอร์พิเศษลงในตัวเกม เลือก 1 แนวทางเพื่อสร้างเอกลักษณ์:',
+    options: [
+      { id: 'coop', label: 'ระบบ Co-op เล่นกับเพื่อน', desc: 'Code +14 • ยอดขาย +12% (เพิ่มบั๊ก +2)', apply: (p) => { p.points.code += 14; p.bugs += 2; p.hypeMult = (p.hypeMult || 1) * 1.12; } },
+      { id: 'cel', label: 'งานภาพ Stylized 3D สุดละมุน', desc: 'Art +16 • คะแนนภาพพุ่ง', apply: (p) => { p.points.art += 16; } },
+      { id: 'story', label: 'เควสต์ลับ & เนื้อเรื่องตัวละคร', desc: 'Design +16 • แฟนคลับชอบมาก', apply: (p) => { p.points.design += 16; } }
+    ]
+  },
+  phase3: {
+    title: 'เข้าสู่ Phase 3: เก็บงานโค้งสุดท้าย!',
+    desc: 'ใกล้เสร็จสมบูรณ์แล้ว จะเน้นเก็บรายละเอียดด้านไหนก่อนเข้าช่วง QA?',
+    options: [
+      { id: 'ost', label: 'เพลงประกอบ Orchestra ($1,500)', desc: 'Design +10 • Art +8 • ยอดขาย +10%', cost: 1500, apply: (p) => { p.points.design += 10; p.points.art += 8; p.hypeMult = (p.hypeMult || 1) * 1.1; } },
+      { id: 'photo', label: 'เพิ่มโหมด Photo Mode', desc: 'Art +12 • แฟนคลับแชร์ต่อเยอะ', apply: (p) => { p.points.art += 12; p.hypeMult = (p.hypeMult || 1) * 1.08; } },
+      { id: 'qa_push', label: 'ระดมทีมแก้บั๊กล่วงหน้า', desc: 'ลดบั๊กทันที -4 จุด (ฟรี)', apply: (p) => { p.bugs = Math.max(0, p.bugs - 4); } }
+    ]
+  }
+};
+
 export const HIRE_CANDIDATES = [
-  { id: 'prog1', name: 'ต้น', role: 'Programmer', avatar: '🧑‍💻', hireCost: 7500, salary: 1100, code: 3, art: 1, design: 1, level: 1, energy: 100, shirtColor: '#3b82f6' },
-  { id: 'art1', name: 'มายด์', role: '3D Artist', avatar: '👩‍🎨', hireCost: 8000, salary: 1150, code: 1, art: 3, design: 1, level: 1, energy: 100, shirtColor: '#ec4899' },
-  { id: 'des1', name: 'เจมส์', role: 'Game Designer', avatar: '🧠', hireCost: 8500, salary: 1200, code: 1, art: 1, design: 3, level: 1, energy: 100, shirtColor: '#10b981' },
-  { id: 'prog2', name: 'นนท์', role: 'Senior Dev', avatar: '⚡', hireCost: 18000, salary: 2100, code: 5, art: 1, design: 2, level: 2, energy: 100, shirtColor: '#6366f1' },
-  { id: 'art2', name: 'ฟ้า', role: 'Lead Artist', avatar: '✨', hireCost: 18500, salary: 2100, code: 1, art: 5, design: 2, level: 2, energy: 100, shirtColor: '#f43f5e' },
-  { id: 'des2', name: 'พีท', role: 'Creative Director', avatar: '🎬', hireCost: 26000, salary: 2900, code: 2, art: 3, design: 6, level: 3, energy: 100, shirtColor: '#8b5cf6' },
-  { id: 'tech1', name: 'บอส', role: 'Engine Architect', avatar: '🚀', hireCost: 35000, salary: 3600, code: 7, art: 2, design: 3, level: 3, energy: 100, shirtColor: '#0ea5e9' }
+  { id: 'prog1', name: 'ต้น', role: 'Programmer', trait: 'fast_coder', hireCost: 7500, salary: 1100, code: 3, art: 1, design: 1, level: 1, energy: 100, shirtColor: '#3b82f6' },
+  { id: 'art1', name: 'มายด์', role: '3D Artist', trait: 'visual_genius', hireCost: 8000, salary: 1150, code: 1, art: 3, design: 1, level: 1, energy: 100, shirtColor: '#ec4899' },
+  { id: 'des1', name: 'เจมส์', role: 'Game Designer', trait: 'bug_hunter', hireCost: 8500, salary: 1200, code: 1, art: 1, design: 3, level: 1, energy: 100, shirtColor: '#10b981' },
+  { id: 'prog2', name: 'นนท์', role: 'Senior Dev', trait: 'bug_hunter', hireCost: 18000, salary: 2100, code: 5, art: 1, design: 2, level: 2, energy: 100, shirtColor: '#6366f1' },
+  { id: 'art2', name: 'ฟ้า', role: 'Lead Artist', trait: 'perfectionist', hireCost: 18500, salary: 2100, code: 1, art: 5, design: 2, level: 2, energy: 100, shirtColor: '#f43f5e' },
+  { id: 'des2', name: 'พีท', role: 'Creative Director', trait: 'coffee_lover', hireCost: 26000, salary: 2900, code: 2, art: 3, design: 6, level: 3, energy: 100, shirtColor: '#8b5cf6' }
 ];
 
 export const CONTRACTS = [

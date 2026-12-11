@@ -8,7 +8,7 @@ import {
   RESEARCH_ITEMS,
   THEMES
 } from './gameData.js';
-import { formatDate, getCurrentMilestone, getOfficeCapacity } from './simulation.js';
+import { formatDate, getCurrentMilestone, getGlobalTopCharts, getOfficeCapacity, getTraitInfo } from './simulation.js';
 
 const GENRE_ICONS = {
   puzzle: 'puzzle',
@@ -207,7 +207,8 @@ export class GameUI {
     }
     this.elInspector.classList.remove('hidden');
     this.elInspName.textContent = m.name;
-    this.elInspRole.textContent = `${m.role} • Lv.${m.level || 1}`;
+    const trait = getTraitInfo(m.trait);
+    this.elInspRole.textContent = `${m.role} • Lv.${m.level || 1} • ${trait.name}`;
     const en = Math.round(m.energy ?? 100);
     this.elInspEnergyText.textContent = `${en}%`;
     this.elInspEnergyBar.style.width = `${en}%`;
@@ -519,6 +520,10 @@ export class GameUI {
       `${ic('menu', 'orange')} เมนูสตูดิโอ`,
       `
       <div class="card-grid-2">
+        <button class="item-card" id="menu-charts" style="cursor:pointer; text-align:left;">
+          <div><h4>${ic('award', 'orange')} อันดับตลาดโลก (Top Charts)</h4><p>เทียบผลงานของคุณกับค่ายคู่แข่ง</p></div>
+          ${ic('chevron-right', 'muted')}
+        </button>
         <button class="item-card" id="menu-history" style="cursor:pointer; text-align:left;">
           <div><h4>${ic('trophy', 'amber')} ประวัติเกม (${gamesCount})</h4><p>กราฟคะแนนและยอดขายย้อนหลัง</p></div>
           ${ic('chevron-right', 'muted')}
@@ -531,16 +536,61 @@ export class GameUI {
           <div><h4>${ic('maximize-2', 'emerald')} เต็มจอแนวนอน</h4><p>เหมาะสำหรับเล่นบนมือถือ</p></div>
           ${ic('chevron-right', 'muted')}
         </button>
-        <button class="item-card" id="menu-reset" style="cursor:pointer; text-align:left;">
+        <button class="item-card" id="menu-reset" style="cursor:pointer; text-align:left; grid-column: 1 / -1;">
           <div><h4 style="color:var(--red);">${ic('rotate-ccw', 'red')} รีเซ็ตเซฟใหม่</h4><p>ล้างข้อมูลสตูดิโอทั้งหมด</p></div>
           ${ic('chevron-right', 'muted')}
         </button>
       </div>`
     );
+    document.getElementById('menu-charts').addEventListener('click', handlers.onCharts);
     document.getElementById('menu-history').addEventListener('click', handlers.onHistory);
     document.getElementById('menu-mute').addEventListener('click', handlers.onMute);
     document.getElementById('menu-fullscreen').addEventListener('click', handlers.onFullscreen);
     document.getElementById('menu-reset').addEventListener('click', handlers.onReset);
+  }
+
+  openTopChartsModal(state) {
+    const rows = getGlobalTopCharts(state)
+      .map(
+        (g, idx) => `
+        <div class="item-card ${g.isPlayer ? 'player-row' : ''}">
+          <div style="display:flex; align-items:center; gap:9px;">
+            <span class="rank-badge ${idx === 0 ? 'top1' : ''}">#${idx + 1}</span>
+            <div>
+              <h4>${this._esc(g.title)} ${g.isPlayer ? '<span class="phase-tag">ของคุณ</span>' : ''}</h4>
+              <p>${this._esc(g.studio)} • ขายได้ ${g.units.toLocaleString()} ชุด</p>
+            </div>
+          </div>
+          <strong style="color:var(--accent-dark);">★ ${g.score}</strong>
+        </div>`
+      )
+      .join('');
+    this.openModal(`${ic('award', 'orange')} อันดับเกมยอดนิยมระดับโลก (Top 6)`, `<div class="card-grid-2">${rows}</div>`);
+  }
+
+  openMidDevModal(choiceSet, state, onPick) {
+    const cards = choiceSet.options
+      .map(
+        (opt, idx) => `
+        <div class="item-card" style="flex-direction:column; align-items:stretch;">
+          <div>
+            <h4>${ic('sparkles', 'orange')} ${opt.label}</h4>
+            <p>${opt.desc}</p>
+          </div>
+          <button class="game-btn mid-opt-btn" data-idx="${idx}" ${opt.cost && state.cash < opt.cost ? 'disabled' : ''}>
+            เลือกแนวทางนี้
+          </button>
+        </div>`
+      )
+      .join('');
+    this.openModal(
+      `${ic('zap', 'orange')} ${choiceSet.title}`,
+      `<p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">${choiceSet.desc}</p>
+       <div class="card-grid-2" style="grid-template-columns:repeat(3,1fr);">${cards}</div>`
+    );
+    this.modalBody.querySelectorAll('.mid-opt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => onPick(choiceSet.options[Number(btn.dataset.idx)]));
+    });
   }
 
   openEventModal(event, onChoose) {
@@ -589,11 +639,12 @@ export class GameUI {
         const cantAfford = state.cash < cand.hireCost;
         const disabled = alreadyHired || isFull || cantAfford;
         const btnText = alreadyHired ? 'จ้างแล้ว' : isFull ? 'เต็ม' : `$${(cand.hireCost / 1000).toFixed(1)}k`;
+        const trait = getTraitInfo(cand.trait);
         return `
           <div class="item-card">
             <div>
               <h4>${ic('user', 'blue')} ${this._esc(cand.name)} <span class="phase-tag">${cand.role}</span></h4>
-              <p>Code ${cand.code} • Art ${cand.art} • Design ${cand.design} • $${cand.salary}/ด.</p>
+              <p>Code ${cand.code} • Art ${cand.art} • Design ${cand.design} • <b>${trait.name}</b></p>
             </div>
             <button class="game-btn hire-btn" data-id="${cand.id}" ${disabled ? 'disabled' : ''}>${btnText}</button>
           </div>`;
