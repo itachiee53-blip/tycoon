@@ -1,13 +1,18 @@
 import { sfx } from './audio.js';
+import { defaultAppearance, randomAppearance } from './charAppearance.js';
+import { CharacterCreator3D, renderCreatorControls } from './charCreator.js';
 import { HIRE_CANDIDATES } from './gameData.js';
 import { OfficeScene3D } from './scene3d.js';
 import {
   applyMidDevChoice,
   applyOrbClick,
   checkMilestones,
+  createInitialState,
+  formatDate,
   getOfficeCapacity,
   getTrophyCount,
   giveCoffeeToStaff,
+  hasSavedGame,
   loadState,
   patchOnSaleGame,
   publishActiveProject,
@@ -24,10 +29,15 @@ import { GameUI } from './ui.js';
 const canvasContainer = document.getElementById('canvas-container');
 const bubbleContainer = document.getElementById('floating-bubbles');
 const rotateOverlay = document.getElementById('rotate-overlay');
+const titleScreen = document.getElementById('title-screen');
+const creatorScreen = document.getElementById('creator-screen');
+const hudTop = document.getElementById('hud-top');
+const hudBottom = document.getElementById('hud-bottom');
 
 let state = loadState();
 let speed = 1;
 let selectedStaffIdx = -1;
+let gameStarted = false;
 
 const ui = new GameUI();
 const scene3d = new OfficeScene3D(canvasContainer, bubbleContainer, {
@@ -75,15 +85,140 @@ document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
 scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
 syncSceneAndHUD();
 
-if (state.week === 1 && state.history.length === 0 && !state.activeProject) {
-  ui.openStudioNameModal(state.studioName, (newName) => {
-    sfx.fanfare();
-    state.studioName = newName;
-    saveState(state);
-    syncSceneAndHUD();
-    ui.showToast(`🎉 ยินดีต้อนรับสู่ ${newName}!`);
-  });
+// === MAIN TITLE SCREEN & LIVE 3D CHARACTER CREATOR ===
+const creator3d = new CharacterCreator3D(document.getElementById('creator-canvas'));
+const creatorControlsEl = document.getElementById('creator-controls');
+let creatorDraft = { ...defaultAppearance(), founderName: 'บอส (Founder)', studioName: 'Cozy Pixel Studio' };
+
+function refreshTitleScreen() {
+  const hasSave = hasSavedGame();
+  const btnCont = document.getElementById('btn-title-continue');
+  const saveInfo = document.getElementById('title-save-info');
+  btnCont.disabled = !hasSave;
+  if (hasSave) {
+    const saved = loadState();
+    saveInfo.textContent = `${saved.studioName} • ${formatDate(saved.week)} • $${saved.cash.toLocaleString()}`;
+  } else {
+    saveInfo.textContent = 'ยังไม่มีข้อมูลเซฟ';
+  }
+  if (window.lucide) window.lucide.createIcons();
 }
+
+function enterGamePlay() {
+  gameStarted = true;
+  titleScreen.classList.add('hidden');
+  creatorScreen.classList.add('hidden');
+  creator3d.stop();
+  hudTop.classList.remove('hidden');
+  hudBottom.classList.remove('hidden');
+  scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
+  syncSceneAndHUD();
+}
+
+function openCharacterCreator() {
+  titleScreen.classList.add('hidden');
+  creatorScreen.classList.remove('hidden');
+  const redraw = () => {
+    renderCreatorControls(creatorControlsEl, creatorDraft, (partial) => {
+      sfx.click();
+      creatorDraft.founderName = document.getElementById('cr-founder-name')?.value || creatorDraft.founderName;
+      creatorDraft.studioName = document.getElementById('cr-studio-name')?.value || creatorDraft.studioName;
+      creatorDraft = { ...creatorDraft, ...partial };
+      creator3d.setConfig(creatorDraft);
+      redraw();
+    });
+  };
+  creator3d.setConfig(creatorDraft);
+  redraw();
+  creator3d.start();
+  if (window.lucide) window.lucide.createIcons();
+}
+
+document.getElementById('btn-title-new').addEventListener('click', () => {
+  sfx.click();
+  openCharacterCreator();
+});
+
+document.getElementById('btn-title-continue').addEventListener('click', () => {
+  if (!hasSavedGame()) return;
+  sfx.click();
+  state = loadState();
+  enterGamePlay();
+  ui.showToast(`ยินดีต้อนรับกลับสู่ ${state.studioName}!`);
+});
+
+document.getElementById('btn-title-settings').addEventListener('click', () => {
+  sfx.click();
+  ui.openMenuModal(
+    { muted: sfx.muted, gamesCount: state.history.length },
+    {
+      onCharts: () => ui.openTopChartsModal(state),
+      onHistory: () => ui.openHistoryModal(state),
+      onMute: () => {
+        sfx.toggleMute();
+        ui.closeModal();
+        ui.showToast(sfx.muted ? 'ปิดเสียงแล้ว' : 'เปิดเสียงแล้ว');
+      },
+      onFullscreen: () => {
+        ui.closeModal();
+        enterLandscapeFullscreen();
+      },
+      onReset: () => {
+        if (confirm('ต้องการล้างข้อมูลเซฟทั้งหมดใช่ไหม?')) {
+          state = resetSave();
+          ui.closeModal();
+          refreshTitleScreen();
+          ui.showToast('ล้างเซฟเรียบร้อย');
+        }
+      }
+    }
+  );
+});
+
+document.getElementById('btn-creator-random').addEventListener('click', () => {
+  sfx.click();
+  const rnd = creator3d.randomize();
+  creatorDraft.founderName = document.getElementById('cr-founder-name')?.value || creatorDraft.founderName;
+  creatorDraft.studioName = document.getElementById('cr-studio-name')?.value || creatorDraft.studioName;
+  creatorDraft = { ...creatorDraft, ...rnd };
+  renderCreatorControls(creatorControlsEl, creatorDraft, (partial) => {
+    sfx.click();
+    creatorDraft = { ...creatorDraft, ...partial };
+    creator3d.setConfig(creatorDraft);
+  });
+});
+
+document.getElementById('btn-creator-back').addEventListener('click', () => {
+  sfx.click();
+  creator3d.stop();
+  creatorScreen.classList.add('hidden');
+  titleScreen.classList.remove('hidden');
+  refreshTitleScreen();
+});
+
+document.getElementById('btn-creator-start').addEventListener('click', () => {
+  sfx.fanfare();
+  const founderName = document.getElementById('cr-founder-name')?.value.trim() || 'บอส (Founder)';
+  const studioName = document.getElementById('cr-studio-name')?.value.trim() || 'Cozy Pixel Studio';
+  state = createInitialState({
+    founderName,
+    studioName,
+    appearance: {
+      skin: creatorDraft.skin,
+      hairStyle: creatorDraft.hairStyle,
+      hairColor: creatorDraft.hairColor,
+      glasses: creatorDraft.glasses,
+      outfitStyle: creatorDraft.outfitStyle,
+      outfitColor: creatorDraft.outfitColor,
+      pantsColor: creatorDraft.pantsColor
+    }
+  });
+  saveState(state);
+  enterGamePlay();
+  ui.showToast(`เปิดบริษัท ${studioName} เรียบร้อย!`);
+});
+
+refreshTitleScreen();
 
 // Speed Controls
 document.querySelectorAll('.speed-btn').forEach((btn) => {
@@ -275,7 +410,7 @@ document.getElementById('btn-hire-staff').addEventListener('click', () => {
       }
       sfx.fanfare();
       state.cash -= cand.hireCost;
-      state.staff.push({ ...cand });
+      state.staff.push({ ...cand, appearance: randomAppearance() });
       checkMilestones(state, (m) => ui.showToast(m));
       saveState(state);
       scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
@@ -314,7 +449,7 @@ function gameLoop(now) {
   const dt = (now - lastTime) / 1000;
   lastTime = now;
 
-  if (speed > 0 && !ui.isModalOpen()) {
+  if (gameStarted && speed > 0 && !ui.isModalOpen()) {
     tickAccumulator += dt * speed;
     const weekDuration = 1.4;
     if (tickAccumulator >= weekDuration) {

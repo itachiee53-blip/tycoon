@@ -31,9 +31,15 @@ function pickRandomTrend(state) {
   return { genreId: g.id, themeId: t.id, label: `${t.icon} ${t.name} + ${g.icon} ${g.name}` };
 }
 
-export function createInitialState() {
+import { defaultAppearance } from './charAppearance.js';
+
+export function hasSavedGame() {
+  return Boolean(localStorage.getItem(SAVE_KEY));
+}
+
+export function createInitialState(custom = {}) {
   const base = {
-    studioName: 'Cozy Pixel Studio',
+    studioName: custom.studioName || 'Cozy Pixel Studio',
     studioLevel: 1,
     cash: 28000,
     fans: 80,
@@ -49,9 +55,10 @@ export function createInitialState() {
     staff: [
       {
         id: 'founder',
-        name: 'คุณ (Founder)',
+        name: custom.founderName || 'บอส (Founder)',
         role: 'Founder',
         trait: 'perfectionist',
+        appearance: custom.appearance || defaultAppearance(),
         salary: 0,
         code: 2,
         art: 2,

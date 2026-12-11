@@ -3,12 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-
-const CHARACTER_MODELS = [
-  'assets/models/chibi_dev_teal.glb',
-  'assets/models/chibi_dev_coral.glb',
-  'assets/models/chibi_dev_indigo.glb'
-];
+import { applyCharacterAppearance, defaultAppearance, MODULAR_CHAR_URL } from './charAppearance.js';
 
 const FURN = {
   desk: 'assets/models/furniture/desk.glb',
@@ -684,7 +679,7 @@ export class OfficeScene3D {
     charGroup.rotation.y = seatRotY;
     this.staffGroup.add(charGroup);
 
-    const modelUrl = member.modelUrl || CHARACTER_MODELS[idx % CHARACTER_MODELS.length];
+    const modelUrl = MODULAR_CHAR_URL;
     const holder = { charGroup, mixer: null, actions: {}, currentAction: null };
     const token = this.buildToken;
 
@@ -692,14 +687,14 @@ export class OfficeScene3D {
       .then((gltf) => {
         if (token !== this.buildToken) return;
         const cloned = SkeletonUtils.clone(gltf.scene);
-        cloned.scale.setScalar(1.06);
+        cloned.scale.setScalar(1.04);
         cloned.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = true;
             obj.receiveShadow = true;
-            if (obj.material) obj.material.roughness = Math.max(0.55, obj.material.roughness ?? 0.7);
           }
         });
+        applyCharacterAppearance(cloned, member.appearance || defaultAppearance());
         charGroup.add(cloned);
 
         const mixer = new THREE.AnimationMixer(cloned);

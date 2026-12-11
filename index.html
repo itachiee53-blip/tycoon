@@ -39,11 +39,64 @@
   <!-- 3D Viewport -->
   <div id="canvas-container"></div>
 
+  <!-- Main Title Screen Overlay -->
+  <section id="title-screen" class="title-screen">
+    <div class="title-card">
+      <div class="title-badge">3D STUDIO SIMULATOR</div>
+      <h1 class="game-logo">COZY GAME<br /><span>STUDIO TYCOON</span></h1>
+      <p class="title-sub">สร้างตัวละคร เปิดบริษัทเกมในฝัน และพาเกมของคุณขึ้นอันดับ 1 โลก</p>
+      <div class="title-menu">
+        <button class="title-btn primary" id="btn-title-new">
+          <i data-lucide="play"></i><span>เริ่มเกมใหม่</span>
+        </button>
+        <button class="title-btn" id="btn-title-continue">
+          <i data-lucide="folder-open"></i>
+          <div class="title-btn-col">
+            <span>เล่นต่อจากเซฟ</span>
+            <small id="title-save-info">ยังไม่มีข้อมูลเซฟ</small>
+          </div>
+        </button>
+        <button class="title-btn" id="btn-title-settings">
+          <i data-lucide="settings"></i><span>ตั้งค่า</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live 3D Character Creator Overlay -->
+  <section id="creator-screen" class="creator-screen hidden">
+    <div class="creator-card">
+      <div class="creator-header">
+        <h2><i data-lucide="user-cog" class="orange"></i> ออกแบบตัวละครผู้ก่อตั้งสตูดิโอ</h2>
+        <button class="game-btn" id="btn-creator-random" type="button">
+          <i data-lucide="shuffle"></i><span>สุ่มตัวละคร</span>
+        </button>
+      </div>
+      <div class="creator-body">
+        <div class="creator-stage-wrap">
+          <div id="creator-canvas" class="creator-canvas"></div>
+          <div class="creator-stage-hint"><i data-lucide="move-horizontal" class="ic-xs"></i> ลากเพื่อหมุนดูตัวละคร 360°</div>
+        </div>
+        <div class="creator-controls-wrap">
+          <div id="creator-controls"></div>
+          <div class="creator-footer">
+            <button class="dock-btn" id="btn-creator-back" type="button">
+              <i data-lucide="arrow-left"></i><span>กลับหน้าแรก</span>
+            </button>
+            <button class="game-btn success" id="btn-creator-start" type="button" style="flex:1; padding:11px; font-size:14px;">
+              <i data-lucide="rocket"></i><span>เริ่มเปิดบริษัท!</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Projected 3D Floating Bubbles -->
   <div id="floating-bubbles" aria-hidden="true"></div>
 
-  <!-- Top HUD Bar -->
-  <header class="hud-top">
+  <!-- Top HUD Bar (hidden while on Title/Creator screen) -->
+  <header class="hud-top hidden" id="hud-top">
     <div class="hud-left">
       <div class="hud-bar-pill">
         <button class="studio-chip" id="btn-studio-badge" title="คลิกเพื่อเปลี่ยนชื่อสตูดิโอ">
@@ -148,7 +201,7 @@
   </aside>
 
   <!-- Bottom Floating Dock (Progressive Disclosure) -->
-  <footer class="hud-bottom">
+  <footer class="hud-bottom hidden" id="hud-bottom">
     <button class="dock-btn primary pulse-cta" id="btn-create-game">
       <i data-lucide="gamepad-2"></i><span id="lbl-create-game">สร้างเกมแรกของคุณ</span>
     </button>
