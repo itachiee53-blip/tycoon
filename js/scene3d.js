@@ -5,12 +5,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const CHARACTER_MODELS = [
-  'assets/models/character-male-a.glb',
-  'assets/models/character-female-a.glb',
-  'assets/models/character-male-b.glb',
-  'assets/models/character-female-b.glb',
-  'assets/models/character-male-c.glb',
-  'assets/models/character-female-c.glb'
+  'assets/models/chibi_dev_teal.glb',
+  'assets/models/chibi_dev_coral.glb',
+  'assets/models/chibi_dev_indigo.glb'
 ];
 
 const FURN = {
@@ -677,7 +674,7 @@ export class OfficeScene3D {
     this.monitors.push(screenMat);
 
     // Character lives in world space (staffGroup) so they can smoothly WALK to the Coffee Bar and back!
-    const seatWorld = new THREE.Vector3(0, 0.36, 0.84);
+    const seatWorld = new THREE.Vector3(0, 0.14, 0.80);
     deskGroup.updateMatrixWorld(true);
     deskGroup.localToWorld(seatWorld);
     const seatRotY = slot.rotY + Math.PI; // facing monitor
@@ -695,7 +692,7 @@ export class OfficeScene3D {
       .then((gltf) => {
         if (token !== this.buildToken) return;
         const cloned = SkeletonUtils.clone(gltf.scene);
-        cloned.scale.setScalar(1.42);
+        cloned.scale.setScalar(1.06);
         cloned.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = true;
@@ -863,7 +860,7 @@ export class OfficeScene3D {
     this.staffUnits.forEach((unit, idx) => {
       const g = unit.charHolder.charGroup;
       if (unit.aiState === 'seated') {
-        g.position.y = this.isDeveloping ? 0.36 + Math.sin(t * 6 + unit.phaseOffset) * 0.01 : 0.36;
+        g.position.y = this.isDeveloping ? 0.14 + Math.sin(t * 6 + unit.phaseOffset) * 0.01 : 0.14;
         if (!this.isDeveloping) {
           unit.aiTimer -= dt;
           if (unit.aiTimer <= 0) {
