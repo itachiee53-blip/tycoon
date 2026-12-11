@@ -131,7 +131,7 @@ export class GameUI {
 
     if (state.onSaleGames.length > 0) {
       this.elSalesTicker.classList.remove('hidden');
-      this.elSalesList.innerHTML = state.onSaleGames
+      const nextHtml = state.onSaleGames
         .map(
           (g, idx) => `
           <div class="ticker-item">
@@ -148,8 +148,13 @@ export class GameUI {
           </div>`
         )
         .join('');
+      if (this._lastSalesHtml !== nextHtml) {
+        this._lastSalesHtml = nextHtml;
+        this.elSalesList.innerHTML = nextHtml;
+      }
     } else {
       this.elSalesTicker.classList.add('hidden');
+      this._lastSalesHtml = '';
     }
 
     this.renderInspector(state, selectedStaffIdx);
@@ -606,11 +611,40 @@ export class GameUI {
     );
   }
 
+  openAwardModal(award) {
+    this.openModal(
+      `🏆 รางวัลเกมยอดเยี่ยมประจำปีที่ ${award.year}!`,
+      `
+      <div class="review-score-box" style="background:linear-gradient(135deg,#fef3c7,#fde68a);">
+        <div style="font-size:36px;">🏆✨</div>
+        <h3 style="margin:6px 0;">"${this._esc(award.bestGame.title)}" คว้ารางวัล Game of the Year!</h3>
+        <p style="font-size:13px; color:var(--text-main);">คะแนนเฉลี่ย ⭐ ${award.bestGame.avgScore}/10</p>
+        <p style="font-size:12px; margin-top:8px; font-weight:700; color:#15803d;">
+          💰 เงินรางวัล +$${award.prizeCash.toLocaleString()} • ⭐ แฟนคลับ +${award.prizeFans.toLocaleString()} • 🔬 +25 RP
+        </p>
+      </div>`
+    );
+  }
+
   openHistoryModal(state) {
     if (state.history.length === 0) {
       this.openModal('🏆 ประวัติเกมที่วางขาย', '<p style="text-align:center; color:var(--text-muted);">ยังไม่มีเกมที่วางขาย ลองกดสร้างเกมแรกดูเลย!</p>');
       return;
     }
+
+    // Mini SVG Score Chart (last 6 games)
+    const recent = state.history.slice(0, 6).reverse();
+    const bars = recent
+      .map((g, i) => {
+        const h = Math.max(12, Math.round((g.avgScore / 10) * 64));
+        const x = 14 + i * 54;
+        return `<rect x="${x}" y="${74 - h}" width="32" height="${h}" rx="6" fill="#f0842c" />
+                <text x="${x + 16}" y="${69 - h}" text-anchor="middle" font-size="10" font-weight="700" fill="#3b2818">${g.avgScore}</text>
+                <text x="${x + 16}" y="88" text-anchor="middle" font-size="9" fill="#7c6450">#${i + 1}</text>`;
+      })
+      .join('');
+    const chartSvg = `<svg viewBox="0 0 340 94" style="width:100%; height:92px; background:#fff; border-radius:12px; border:1px solid rgba(189,154,114,0.3); margin-bottom:10px;">${bars}</svg>`;
+
     const html = state.history
       .map(
         (g) => `
@@ -623,7 +657,7 @@ export class GameUI {
         </div>`
       )
       .join('');
-    this.openModal('🏆 ประวัติเกมที่วางขาย', `<div class="card-list">${html}</div>`);
+    this.openModal('🏆 ประวัติเกมและกราฟคะแนนรีวิว', `${chartSvg}<div class="card-list">${html}</div>`);
   }
 
   _esc(str) {

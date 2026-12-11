@@ -13,15 +13,32 @@ const CHARACTER_MODELS = [
   'assets/models/character-female-c.glb'
 ];
 
+const FURN = {
+  desk: 'assets/models/furniture/desk.glb',
+  chair: 'assets/models/furniture/chairDesk.glb',
+  screen: 'assets/models/furniture/computerScreen.glb',
+  keyboard: 'assets/models/furniture/computerKeyboard.glb',
+  mouse: 'assets/models/furniture/computerMouse.glb',
+  lamp: 'assets/models/furniture/lampRoundTable.glb',
+  speaker: 'assets/models/furniture/speaker.glb',
+  bookcase: 'assets/models/furniture/bookcaseOpen.glb',
+  plant: 'assets/models/furniture/pottedPlant.glb',
+  plantSmall: 'assets/models/furniture/plantSmall1.glb',
+  sofa: 'assets/models/furniture/loungeSofa.glb',
+  coffeeTable: 'assets/models/furniture/tableCoffee.glb',
+  coffeeMachine: 'assets/models/furniture/kitchenCoffeeMachine.glb',
+  laptop: 'assets/models/furniture/laptop.glb'
+};
+
 const DESK_SLOTS = [
-  { x: -2.3, z: -1.1 },
-  { x: 1.4, z: -1.1 },
-  { x: -2.3, z: 2.0 },
-  { x: 1.4, z: 2.0 },
-  { x: 4.9, z: -1.1 },
-  { x: 4.9, z: 2.0 },
-  { x: -5.4, z: 2.0 },
-  { x: 4.9, z: 4.4 }
+  { x: -2.2, z: -1.0 },
+  { x: 1.5, z: -1.0 },
+  { x: -2.2, z: 2.1 },
+  { x: 1.5, z: 2.1 },
+  { x: 5.0, z: -1.0 },
+  { x: 5.0, z: 2.1 },
+  { x: -5.2, z: 2.1 },
+  { x: 5.0, z: 4.6 }
 ];
 
 function createWoodFloorTexture() {
@@ -31,7 +48,6 @@ function createWoodFloorTexture() {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#e7c296';
   ctx.fillRect(0, 0, 512, 512);
-
   const plankH = 64;
   const tones = ['#e4bc8e', '#eac79d', '#dfb280', '#e7c093', '#e1b585'];
   for (let row = 0; row < 8; row++) {
@@ -41,11 +57,11 @@ function createWoodFloorTexture() {
       const x = col * 256 + offset;
       ctx.fillStyle = tones[(row * 3 + col + 5) % tones.length];
       ctx.fillRect(x, y, 254, plankH - 2);
-      ctx.fillStyle = 'rgba(130, 82, 42, 0.055)';
+      ctx.fillStyle = 'rgba(130, 82, 42, 0.05)';
       ctx.fillRect(x, y + 16, 254, 4);
       ctx.fillRect(x, y + 38, 254, 3);
     }
-    ctx.fillStyle = 'rgba(120, 74, 36, 0.16)';
+    ctx.fillStyle = 'rgba(120, 74, 36, 0.15)';
     ctx.fillRect(0, y + plankH - 2, 512, 2);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -211,12 +227,15 @@ export class OfficeScene3D {
     this.clickableMeshes = [];
     this.roomGroup = new THREE.Group();
     this.staffGroup = new THREE.Group();
+    this.confettiGroup = new THREE.Group();
+    this.confettiItems = [];
     this.steamParticles = [];
     this.dustMotes = null;
     this.isDeveloping = false;
     this.currentTier = 1;
     this.selectedStaffIdx = -1;
     this.clock = new THREE.Clock();
+    this.desiredTarget = new THREE.Vector3(0.1, 0.9, 0.3);
 
     this.woodTex = createWoodFloorTexture();
     this.rugTex = createRugTexture();
@@ -226,6 +245,7 @@ export class OfficeScene3D {
     this.gltfLoader = new GLTFLoader();
     this.modelCache = new Map();
     this.mixers = [];
+    this.buildToken = 0;
 
     this._initRenderer();
     this._initScene();
@@ -249,46 +269,47 @@ export class OfficeScene3D {
   _initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xfaecd9);
-    this.scene.fog = new THREE.Fog(0xfaecd9, 25, 52);
+    this.scene.fog = new THREE.Fog(0xfaecd9, 26, 54);
 
     const aspect = this.container.clientWidth / this.container.clientHeight;
-    this.camera = new THREE.PerspectiveCamera(35, aspect, 0.1, 100);
-    this.camera.position.set(10.8, 9.4, 11.8);
+    this.camera = new THREE.PerspectiveCamera(34, aspect, 0.1, 100);
+    this.camera.position.set(9.4, 8.2, 10.2);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
-    this.controls.target.set(0.1, 0.9, 0.3);
-    this.controls.minDistance = 5.5;
+    this.controls.target.copy(this.desiredTarget);
+    this.controls.minDistance = 5.2;
     this.controls.maxDistance = 26;
     this.controls.maxPolarAngle = Math.PI / 2.22;
     this.controls.minPolarAngle = Math.PI / 6.5;
 
     this.scene.add(this.roomGroup);
     this.scene.add(this.staffGroup);
+    this.scene.add(this.confettiGroup);
   }
 
   _initLights() {
-    const hemi = new THREE.HemisphereLight(0xfffcf4, 0xd8ad82, 1.3);
-    this.scene.add(hemi);
+    this.hemiLight = new THREE.HemisphereLight(0xfffcf4, 0xd8ad82, 1.32);
+    this.scene.add(this.hemiLight);
 
-    const sun = new THREE.DirectionalLight(0xfff0ce, 2.05);
-    sun.position.set(10, 15, 9);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 42;
+    this.sunLight = new THREE.DirectionalLight(0xfff0ce, 2.05);
+    this.sunLight.position.set(10, 15, 9);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.camera.near = 2;
+    this.sunLight.shadow.camera.far = 42;
     const d = 13;
-    sun.shadow.camera.left = -d;
-    sun.shadow.camera.right = d;
-    sun.shadow.camera.top = d;
-    sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.0004;
-    this.scene.add(sun);
+    this.sunLight.shadow.camera.left = -d;
+    this.sunLight.shadow.camera.right = d;
+    this.sunLight.shadow.camera.top = d;
+    this.sunLight.shadow.camera.bottom = -d;
+    this.sunLight.shadow.bias = -0.0004;
+    this.scene.add(this.sunLight);
 
-    const warmBounce = new THREE.PointLight(0xffb86c, 0.9, 20);
-    warmBounce.position.set(-4.5, 4.4, -2.5);
-    this.scene.add(warmBounce);
+    this.warmBounce = new THREE.PointLight(0xffb86c, 0.95, 22);
+    this.warmBounce.position.set(-4.5, 4.4, -2.5);
+    this.scene.add(this.warmBounce);
 
     const rimLight = new THREE.DirectionalLight(0xc7e6ff, 0.5);
     rimLight.position.set(-10, 7, -8);
@@ -296,7 +317,7 @@ export class OfficeScene3D {
   }
 
   _initDustMotes() {
-    const count = 55;
+    const count = 48;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 12;
@@ -305,12 +326,7 @@ export class OfficeScene3D {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color: 0xfff8de,
-      size: 0.085,
-      transparent: true,
-      opacity: 0.7
-    });
+    const mat = new THREE.PointsMaterial({ color: 0xfff8de, size: 0.08, transparent: true, opacity: 0.68 });
     this.dustMotes = new THREE.Points(geo, mat);
     this.scene.add(this.dustMotes);
   }
@@ -321,7 +337,65 @@ export class OfficeScene3D {
     }
   }
 
+  _loadGLB(url) {
+    if (this.modelCache.has(url)) {
+      return Promise.resolve(this.modelCache.get(url));
+    }
+    return new Promise((resolve, reject) => {
+      this.gltfLoader.load(
+        url,
+        (gltf) => {
+          this.modelCache.set(url, gltf);
+          resolve(gltf);
+        },
+        undefined,
+        (err) => reject(err)
+      );
+    });
+  }
+
+  _placeGLBProp(parent, url, { x = 0, y = 0, z = 0, scale = 2.15, rotY = 0 } = {}) {
+    const token = this.buildToken;
+    this._loadGLB(url)
+      .then((gltf) => {
+        if (token !== this.buildToken) return;
+        const cloned = gltf.scene.clone(true);
+        cloned.scale.setScalar(scale);
+        cloned.rotation.y = rotY;
+        cloned.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        // Auto-center X/Z and place minY exactly at y
+        const box = new THREE.Box3().setFromObject(cloned);
+        const center = box.getCenter(new THREE.Vector3());
+        cloned.position.set(x - center.x, y - box.min.y, z - center.z);
+        parent.add(cloned);
+      })
+      .catch(() => {});
+  }
+
+  triggerConfetti() {
+    const colors = [0xf59e0b, 0xec4899, 0x38bdf8, 0x34d399, 0xa78bfa];
+    const geo = new THREE.BoxGeometry(0.11, 0.11, 0.03);
+    for (let i = 0; i < 42; i++) {
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colors[i % colors.length] }));
+      mesh.position.set((Math.random() - 0.5) * 4, 2.8 + Math.random() * 1.5, (Math.random() - 0.5) * 4);
+      this.confettiGroup.add(mesh);
+      this.confettiItems.push({
+        mesh,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.2 + Math.random() * 2.5,
+        vz: (Math.random() - 0.5) * 3.2,
+        life: 2.4 + Math.random() * 0.8
+      });
+    }
+  }
+
   rebuildOffice(tier, staffList, trophyCount = 0) {
+    this.buildToken += 1;
     this.currentTier = tier;
     this._clearGroup(this.roomGroup);
     this._clearGroup(this.staffGroup);
@@ -368,8 +442,7 @@ export class OfficeScene3D {
     this.roomGroup.add(rug);
 
     // Walls
-    const wallColor = tier >= 4 ? 0xfffdf8 : 0xfff8ee;
-    const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.88 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: tier >= 4 ? 0xfffdf8 : 0xfff8ee, roughness: 0.88 });
     const trimMat = new THREE.MeshStandardMaterial({ color: tier >= 4 ? 0xd4a04a : 0xc9925c, roughness: 0.65 });
     const wallH = 3.9;
 
@@ -385,7 +458,6 @@ export class OfficeScene3D {
     leftWall.castShadow = true;
     this.roomGroup.add(leftWall);
 
-    // Baseboards
     const backTrim = new THREE.Mesh(new THREE.BoxGeometry(dims.w, 0.18, 0.06), trimMat);
     backTrim.position.set(offsetX, 0.1, -dims.d / 2 + 0.02);
     this.roomGroup.add(backTrim);
@@ -394,10 +466,9 @@ export class OfficeScene3D {
     leftTrim.position.set(offsetX - dims.w / 2 + 0.02, 0.1, 0);
     this.roomGroup.add(leftTrim);
 
-    // Sunlit Window + Soft Sunbeam
+    // Sunlit Window + Corkboard + Posters
     this._buildWindow(offsetX - 0.7, 2.25, -dims.d / 2 - 0.02, trimMat);
 
-    // Corkboard
     const corkFrame = new THREE.Mesh(new RoundedBoxGeometry(1.65, 1.08, 0.07, 2, 0.02), trimMat);
     corkFrame.position.set(offsetX + 2.1, 2.25, -dims.d / 2 + 0.04);
     this.roomGroup.add(corkFrame);
@@ -409,28 +480,65 @@ export class OfficeScene3D {
     corkFace.position.set(offsetX + 2.1, 2.25, -dims.d / 2 + 0.08);
     this.roomGroup.add(corkFace);
 
-    // Posters
     this._buildPoster(offsetX - dims.w / 2 + 0.03, 2.35, -1.2, '#f97316', '#fde047', '🚀');
     this._buildPoster(offsetX - dims.w / 2 + 0.03, 2.35, 0.8, '#6366f1', '#38bdf8', '⚔️');
 
-    // Coffee Bar
-    this._buildCoffeeBar(offsetX - dims.w / 2 + 1.15, -dims.d / 2 + 0.85);
+    // Coffee Bar with Real GLB Espresso Machine + Steam
+    this._buildCoffeeBar(offsetX - dims.w / 2 + 1.15, -dims.d / 2 + 0.82);
 
-    // Bookshelf + Trophies
-    this._buildBookshelf(offsetX + dims.w / 2 - 1.15, -dims.d / 2 + 0.65, trophyCount);
+    // Real GLB Open Bookcase + Books + Tiny Plant + Earned Gold Trophies on top!
+    const bkX = offsetX + dims.w / 2 - 1.0;
+    const bkZ = -dims.d / 2 + 0.55;
+    this._placeGLBProp(this.roomGroup, FURN.bookcase, { x: bkX, y: 0.02, z: bkZ, scale: 2.2, rotY: 0 });
+    const bookColors = [0xf87171, 0x60a5fa, 0x34d399, 0xfbbf24, 0xa78bfa];
+    [0.58, 1.08].forEach((sy, row) => {
+      for (let b = 0; b < 4; b++) {
+        const book = new THREE.Mesh(
+          new RoundedBoxGeometry(0.11, 0.28 + (b % 2) * 0.05, 0.24, 2, 0.015),
+          new THREE.MeshStandardMaterial({ color: bookColors[(b + row * 2) % bookColors.length], roughness: 0.7 })
+        );
+        book.position.set(bkX - 0.26 + b * 0.16, sy, bkZ);
+        book.castShadow = true;
+        this.roomGroup.add(book);
+      }
+    });
+    this._placeGLBProp(this.roomGroup, FURN.plantSmall, { x: bkX, y: 1.54, z: bkZ, scale: 1.5 });
+    const shownTrophies = Math.min(4, trophyCount);
+    for (let t = 0; t < shownTrophies; t++) {
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.085, 0.045, 0.22, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.78 })
+      );
+      cup.position.set(bkX - 0.3 + t * 0.2, 2.06, bkZ);
+      cup.castShadow = true;
+      this.roomGroup.add(cup);
+    }
 
-    // Lush Potted Plants
-    this._buildLushPlant(offsetX + dims.w / 2 - 0.65, dims.d / 2 - 0.85, 1.05);
-    this._buildLushPlant(offsetX - dims.w / 2 + 0.65, dims.d / 2 - 0.85, 0.85);
+    // Real GLB Potted Plants (full size in both front corners!)
+    this._placeGLBProp(this.roomGroup, FURN.plant, {
+      x: offsetX + dims.w / 2 - 0.7,
+      y: 0.02,
+      z: dims.d / 2 - 0.85,
+      scale: 2.35
+    });
+    this._placeGLBProp(this.roomGroup, FURN.plant, {
+      x: offsetX - dims.w / 2 + 0.7,
+      y: 0.02,
+      z: dims.d / 2 - 0.85,
+      scale: 2.15,
+      rotY: 1.4
+    });
 
+    // Cozy Lounge Sofa + Coffee Table along left wall (even in Tier 1 so room feels rich & cozy!)
+    const lx = offsetX - dims.w / 2 + 0.85;
+    const lz = 1.1;
+    this._placeGLBProp(this.roomGroup, FURN.sofa, { x: lx, y: 0.02, z: lz, scale: 2.05, rotY: Math.PI / 2 });
     if (tier >= 2) {
-      this._buildLoungeSofa(offsetX - dims.w / 2 + 0.95, 2.2);
-    }
-    if (tier >= 3) {
-      this._buildArcadeCabinet(offsetX + dims.w / 2 - 2.6, -dims.d / 2 + 0.72);
+      this._placeGLBProp(this.roomGroup, FURN.coffeeTable, { x: lx + 1.3, y: 0.02, z: lz, scale: 1.95, rotY: Math.PI / 2 });
+      this._placeGLBProp(this.roomGroup, FURN.laptop, { x: lx + 1.3, y: 0.46, z: lz, scale: 1.9, rotY: -Math.PI / 3 });
     }
 
-    // Workstations + Cute Stylized Characters
+    // Workstations + Kenney GLB Characters
     staffList.forEach((member, idx) => {
       const slot = DESK_SLOTS[idx];
       if (!slot) return;
@@ -443,44 +551,22 @@ export class OfficeScene3D {
   _buildWindow(x, y, z, trimMat) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
-
     const outer = new THREE.Mesh(new RoundedBoxGeometry(2.65, 1.68, 0.14, 2, 0.03), trimMat);
-    group.add(outer);
-
     const glass = new THREE.Mesh(
       new THREE.BoxGeometry(2.38, 1.42, 0.16),
-      new THREE.MeshStandardMaterial({
-        color: 0xdff5ff,
-        emissive: 0xffebc7,
-        emissiveIntensity: 0.62,
-        roughness: 0.15
-      })
+      new THREE.MeshStandardMaterial({ color: 0xdff5ff, emissive: 0xffebc7, emissiveIntensity: 0.62, roughness: 0.15 })
     );
-    group.add(glass);
-
     const barV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.44, 0.19), trimMat);
     const barH = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.19), trimMat);
-    group.add(barV, barH);
-
     const sill = new THREE.Mesh(new RoundedBoxGeometry(2.85, 0.1, 0.28, 2, 0.02), trimMat);
     sill.position.set(0, -0.86, 0.08);
-    group.add(sill);
-
-    // Subtle warm sunbeam plane
     const beam = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 3.6),
-      new THREE.MeshBasicMaterial({
-        color: 0xfff3c4,
-        transparent: true,
-        opacity: 0.09,
-        side: THREE.DoubleSide,
-        depthWrite: false
-      })
+      new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false })
     );
     beam.position.set(0, -1.1, 1.4);
     beam.rotation.x = -Math.PI / 3.3;
-    group.add(beam);
-
+    group.add(outer, glass, barV, barH, sill, beam);
     this.roomGroup.add(group);
   }
 
@@ -488,57 +574,46 @@ export class OfficeScene3D {
     const group = new THREE.Group();
     group.position.set(x, y, z);
     group.rotation.y = Math.PI / 2;
-
     const frame = new THREE.Mesh(
       new RoundedBoxGeometry(0.95, 1.25, 0.05, 2, 0.02),
       new THREE.MeshStandardMaterial({ color: 0x5c4230, roughness: 0.7 })
     );
-    group.add(frame);
-
     const art = new THREE.Mesh(
       new THREE.PlaneGeometry(0.82, 1.12),
       new THREE.MeshStandardMaterial({ map: createPosterTexture(bg, accent, icon), roughness: 0.6 })
     );
     art.position.z = 0.03;
-    group.add(art);
+    group.add(frame, art);
     this.roomGroup.add(group);
   }
 
   _buildCoffeeBar(x, z) {
     const group = new THREE.Group();
     group.position.set(x, 0, z);
-
     const cabinet = new THREE.Mesh(
-      new RoundedBoxGeometry(1.65, 0.9, 0.8, 3, 0.05),
+      new RoundedBoxGeometry(1.65, 0.88, 0.8, 3, 0.05),
       new THREE.MeshStandardMaterial({ color: 0xb57a4a, roughness: 0.75 })
     );
-    cabinet.position.y = 0.45;
+    cabinet.position.y = 0.44;
     cabinet.castShadow = true;
     cabinet.receiveShadow = true;
-    group.add(cabinet);
-
     const counterTop = new THREE.Mesh(
-      new RoundedBoxGeometry(1.75, 0.09, 0.88, 3, 0.03),
+      new RoundedBoxGeometry(1.75, 0.08, 0.88, 3, 0.03),
       new THREE.MeshStandardMaterial({ color: 0xfff3e2, roughness: 0.4 })
     );
-    counterTop.position.y = 0.93;
+    counterTop.position.y = 0.9;
     counterTop.castShadow = true;
-    group.add(counterTop);
+    group.add(cabinet, counterTop);
 
-    const machine = new THREE.Mesh(
-      new RoundedBoxGeometry(0.46, 0.48, 0.38, 3, 0.05),
-      new THREE.MeshStandardMaterial({ color: 0xd95d39, roughness: 0.35, metalness: 0.15 })
-    );
-    machine.position.set(-0.38, 1.2, -0.05);
-    machine.castShadow = true;
-    group.add(machine);
+    // Real GLB Coffee Machine on top!
+    this._placeGLBProp(group, FURN.coffeeMachine, { x: -0.32, y: 0.94, z: -0.05, scale: 1.9, rotY: 0 });
 
-    [0.2, 0.45].forEach((mx, i) => {
+    [0.25, 0.5].forEach((mx, i) => {
       const mug = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.075, 0.065, 0.14, 14),
+        new THREE.CylinderGeometry(0.07, 0.06, 0.13, 14),
         new THREE.MeshStandardMaterial({ color: i === 0 ? 0xffffff : 0xfde68a, roughness: 0.3 })
       );
-      mug.position.set(mx, 1.04, 0.1);
+      mug.position.set(mx, 1.0, 0.1);
       mug.castShadow = true;
       group.add(mug);
 
@@ -546,181 +621,33 @@ export class OfficeScene3D {
         new THREE.SphereGeometry(0.045, 8, 8),
         new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })
       );
-      steam.position.set(mx, 1.2, 0.1);
+      steam.position.set(mx, 1.15, 0.1);
       group.add(steam);
-      this.steamParticles.push({ mesh: steam, baseY: 1.16, phase: i * 2.1 });
+      this.steamParticles.push({ mesh: steam, baseY: 1.12, phase: i * 2.1 });
     });
 
     this.roomGroup.add(group);
   }
 
-  _buildBookshelf(x, z, trophyCount) {
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-
-    const wood = new THREE.MeshStandardMaterial({ color: 0xb98250, roughness: 0.72 });
-    const frame = new THREE.Mesh(new RoundedBoxGeometry(1.4, 2.0, 0.45, 2, 0.03), wood);
-    frame.position.y = 1.0;
-    frame.castShadow = true;
-    frame.receiveShadow = true;
-    group.add(frame);
-
-    const inner = new THREE.Mesh(
-      new THREE.BoxGeometry(1.24, 1.82, 0.36),
-      new THREE.MeshStandardMaterial({ color: 0x8d5e36, roughness: 0.85 })
-    );
-    inner.position.set(0, 1.0, 0.06);
-    group.add(inner);
-
-    const bookColors = [0xf87171, 0x60a5fa, 0x34d399, 0xfbbf24, 0xa78bfa];
-    [0.55, 1.15, 1.65].forEach((sy, row) => {
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.06, 0.4), wood);
-      shelf.position.set(0, sy, 0.04);
-      group.add(shelf);
-
-      if (row < 2) {
-        for (let b = 0; b < 5; b++) {
-          const book = new THREE.Mesh(
-            new RoundedBoxGeometry(0.11, 0.34 + (b % 2) * 0.06, 0.26, 2, 0.015),
-            new THREE.MeshStandardMaterial({ color: bookColors[(b + row * 2) % bookColors.length], roughness: 0.7 })
-          );
-          book.position.set(-0.42 + b * 0.16, sy + 0.21, 0.05);
-          group.add(book);
-        }
-      } else {
-        const shown = Math.min(4, trophyCount);
-        for (let t = 0; t < shown; t++) {
-          const cup = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.09, 0.05, 0.22, 12),
-            new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.75 })
-          );
-          cup.position.set(-0.4 + t * 0.27, sy + 0.15, 0.06);
-          group.add(cup);
-        }
-      }
-    });
-
-    this.roomGroup.add(group);
-  }
-
-  _buildArcadeCabinet(x, z) {
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-    const body = new THREE.Mesh(
-      new RoundedBoxGeometry(0.8, 1.7, 0.72, 3, 0.04),
-      new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.45 })
-    );
-    body.position.y = 0.85;
-    body.castShadow = true;
-    group.add(body);
-
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.58, 0.44),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.8 })
-    );
-    screen.position.set(0, 1.18, 0.365);
-    group.add(screen);
-    this.roomGroup.add(group);
-  }
-
-  _buildLoungeSofa(x, z) {
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-    group.rotation.y = Math.PI / 2;
-
-    const fabric = new THREE.MeshStandardMaterial({ color: 0x6ba292, roughness: 0.92 });
-    const base = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.42, 0.82, 4, 0.1), fabric);
-    base.position.y = 0.28;
-    base.castShadow = true;
-    group.add(base);
-
-    const back = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.56, 0.24, 4, 0.1), fabric);
-    back.position.set(0, 0.62, -0.3);
-    back.castShadow = true;
-    group.add(back);
-
-    const pillow = new THREE.Mesh(
-      new RoundedBoxGeometry(0.38, 0.34, 0.14, 3, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.9 })
-    );
-    pillow.position.set(-0.45, 0.58, -0.1);
-    pillow.rotation.z = 0.15;
-    group.add(pillow);
-
-    this.roomGroup.add(group);
-  }
-
-  _buildLushPlant(x, z, scale = 1) {
-    const group = new THREE.Group();
-    group.position.set(x, 0, z);
-    group.scale.setScalar(scale);
-
-    const pot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.34, 0.24, 0.48, 16),
-      new THREE.MeshStandardMaterial({ color: 0xd97343, roughness: 0.78 })
-    );
-    pot.position.y = 0.24;
-    pot.castShadow = true;
-    group.add(pot);
-
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.33, 0.04, 10, 20),
-      new THREE.MeshStandardMaterial({ color: 0xe38254, roughness: 0.72 })
-    );
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = 0.46;
-    group.add(rim);
-
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x4ca66b, roughness: 0.65 });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3b8c57, roughness: 0.68 });
-    for (let i = 0; i < 6; i++) {
-      const ang = (i / 6) * Math.PI * 2;
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), i % 2 === 0 ? leafMat1 : leafMat2);
-      leaf.scale.set(0.75, 1.3, 0.45);
-      leaf.position.set(Math.cos(ang) * 0.22, 0.75 + (i % 2) * 0.14, Math.sin(ang) * 0.22);
-      leaf.rotation.set(Math.sin(ang) * 0.4, -ang, -Math.cos(ang) * 0.4);
-      leaf.castShadow = true;
-      group.add(leaf);
-    }
-    this.roomGroup.add(group);
-  }
-
-  _loadCharacterGLB(url) {
-    if (this.modelCache.has(url)) {
-      return Promise.resolve(this.modelCache.get(url));
-    }
-    return new Promise((resolve, reject) => {
-      this.gltfLoader.load(
-        url,
-        (gltf) => {
-          this.modelCache.set(url, gltf);
-          resolve(gltf);
-        },
-        undefined,
-        (err) => reject(err)
-      );
-    });
-  }
-
-  _buildCuteCharacter(member, idx) {
+  _buildCharacter(member, idx) {
     const charGroup = new THREE.Group();
-    charGroup.position.set(-0.08, 0.2, 0.62);
+    charGroup.position.set(0, 0.43, 0.56);
 
     const modelUrl = member.modelUrl || CHARACTER_MODELS[idx % CHARACTER_MODELS.length];
     const holder = { charGroup, mixer: null, actions: {}, currentAction: null };
+    const token = this.buildToken;
 
-    this._loadCharacterGLB(modelUrl)
+    this._loadGLB(modelUrl)
       .then((gltf) => {
+        if (token !== this.buildToken) return;
         const cloned = SkeletonUtils.clone(gltf.scene);
-        cloned.scale.setScalar(1.38);
+        cloned.scale.setScalar(1.52);
         cloned.rotation.y = Math.PI; // face monitor (-Z)
         cloned.traverse((obj) => {
           if (obj.isMesh) {
             obj.castShadow = true;
             obj.receiveShadow = true;
-            if (obj.material) {
-              obj.material.roughness = Math.max(0.55, obj.material.roughness ?? 0.7);
-            }
+            if (obj.material) obj.material.roughness = Math.max(0.55, obj.material.roughness ?? 0.7);
           }
         });
         charGroup.add(cloned);
@@ -744,9 +671,7 @@ export class OfficeScene3D {
           holder.currentAction = initialAnim;
         }
       })
-      .catch(() => {
-        // Silent fallback if offline
-      });
+      .catch(() => {});
 
     return holder;
   }
@@ -754,9 +679,6 @@ export class OfficeScene3D {
   _buildWorkstationAndStaff(x, z, member, idx) {
     const deskGroup = new THREE.Group();
     deskGroup.position.set(x, 0, z);
-
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd19a61, roughness: 0.65 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x3f352e, roughness: 0.55 });
 
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(1.08, 1.24, 32),
@@ -766,42 +688,16 @@ export class OfficeScene3D {
     ring.position.set(0, 0.05, 0.2);
     deskGroup.add(ring);
 
-    // Tabletop & Desk Mat
-    const top = new THREE.Mesh(new RoundedBoxGeometry(1.9, 0.1, 0.96, 3, 0.03), woodMat);
-    top.position.y = 0.76;
-    top.castShadow = true;
-    top.receiveShadow = true;
-    deskGroup.add(top);
+    // Real Kenney CC0 GLB Desk, Chair, Screen, Keyboard, Mouse, Lamp!
+    const deskY = 0.82;
+    this._placeGLBProp(deskGroup, FURN.desk, { x: 0, y: 0.02, z: 0, scale: 2.15, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.chair, { x: 0, y: 0.02, z: 0.76, scale: 2.1, rotY: Math.PI });
+    this._placeGLBProp(deskGroup, FURN.screen, { x: 0, y: deskY, z: -0.22, scale: 2.2, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.keyboard, { x: -0.06, y: deskY, z: 0.14, scale: 2.1, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.mouse, { x: 0.34, y: deskY, z: 0.16, scale: 2.1, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.lamp, { x: -0.62, y: deskY, z: -0.2, scale: 1.9, rotY: 0 });
 
-    const mat = new THREE.Mesh(
-      new RoundedBoxGeometry(1.05, 0.015, 0.44, 2, 0.006),
-      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })
-    );
-    mat.position.set(-0.08, 0.815, 0.12);
-    deskGroup.add(mat);
-
-    const drawer = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.72, 0.8, 3, 0.03), woodMat);
-    drawer.position.set(0.68, 0.36, 0);
-    drawer.castShadow = true;
-    deskGroup.add(drawer);
-
-    [-0.36, 0.36].forEach((lz) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.74, 10), darkMat);
-      leg.position.set(-0.78, 0.37, lz);
-      leg.castShadow = true;
-      deskGroup.add(leg);
-    });
-
-    // Monitor with Procedural Live Screen
-    const stand = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.24, 0.1, 2, 0.02), darkMat);
-    stand.position.set(-0.08, 0.92, -0.24);
-    deskGroup.add(stand);
-
-    const monitorBody = new THREE.Mesh(new RoundedBoxGeometry(0.98, 0.56, 0.06, 3, 0.025), darkMat);
-    monitorBody.position.set(-0.08, 1.18, -0.24);
-    monitorBody.castShadow = true;
-    deskGroup.add(monitorBody);
-
+    // Live Procedural Glowing Screen Overlay aligned on monitor front
     const screenTex = createScreenTexture(member.role);
     const screenMat = new THREE.MeshStandardMaterial({
       map: screenTex,
@@ -810,68 +706,16 @@ export class OfficeScene3D {
       emissiveIntensity: 0.65,
       roughness: 0.2
     });
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.48), screenMat);
-    screen.position.set(-0.08, 1.18, -0.205);
-    deskGroup.add(screen);
+    const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.42), screenMat);
+    screenGlow.position.set(0, deskY + 0.36, -0.15);
+    deskGroup.add(screenGlow);
     this.monitors.push(screenMat);
 
-    // PC Tower + Desk Lamp + Keyboard
-    const pc = new THREE.Mesh(
-      new RoundedBoxGeometry(0.24, 0.42, 0.42, 3, 0.03),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
-    );
-    pc.position.set(0.68, 1.02, -0.15);
-    pc.castShadow = true;
-    deskGroup.add(pc);
-
-    const pcGlow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.03, 0.32, 0.32),
-      new THREE.MeshBasicMaterial({ color: member.shirtColor || '#38bdf8' })
-    );
-    pcGlow.position.set(0.555, 1.02, -0.15);
-    deskGroup.add(pcGlow);
-
-    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.04, 12), darkMat);
-    lampBase.position.set(-0.74, 0.83, -0.24);
-    deskGroup.add(lampBase);
-    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 8), darkMat);
-    lampStem.position.set(-0.74, 1.0, -0.24);
-    lampStem.rotation.z = -0.2;
-    deskGroup.add(lampStem);
-    const lampShade = new THREE.Mesh(
-      new THREE.ConeGeometry(0.11, 0.16, 14),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.4 })
-    );
-    lampShade.position.set(-0.66, 1.16, -0.22);
-    lampShade.rotation.z = -0.5;
-    deskGroup.add(lampShade);
-
-    const kb = new THREE.Mesh(
-      new RoundedBoxGeometry(0.46, 0.025, 0.15, 2, 0.01),
-      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 })
-    );
-    kb.position.set(-0.14, 0.83, 0.12);
-    deskGroup.add(kb);
-
-    // Ergonomic Chair
-    const chairMat = new THREE.MeshStandardMaterial({ color: 0x574336, roughness: 0.8 });
-    const chairPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 10), darkMat);
-    chairPole.position.set(-0.08, 0.22, 0.65);
-    deskGroup.add(chairPole);
-    const chairSeat = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.1, 0.52, 3, 0.04), chairMat);
-    chairSeat.position.set(-0.08, 0.46, 0.64);
-    chairSeat.castShadow = true;
-    deskGroup.add(chairSeat);
-    const chairBack = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.56, 0.1, 3, 0.04), chairMat);
-    chairBack.position.set(-0.08, 0.78, 0.88);
-    chairBack.castShadow = true;
-    deskGroup.add(chairBack);
-
-    const charHolder = this._buildCuteCharacter(member, idx);
+    const charHolder = this._buildCharacter(member, idx);
     deskGroup.add(charHolder.charGroup);
 
     const hitbox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.9, 1.8, 1.65),
+      new THREE.BoxGeometry(1.85, 1.8, 1.75),
       new THREE.MeshBasicMaterial({ visible: false })
     );
     hitbox.position.set(0, 0.88, 0.2);
@@ -894,12 +738,18 @@ export class OfficeScene3D {
     this.staffUnits.forEach((u, i) => {
       u.ring.material.opacity = i === idx ? 0.85 : 0.0;
     });
+    if (idx >= 0 && this.staffUnits[idx]) {
+      const p = this.staffUnits[idx].deskGroup.position;
+      this.desiredTarget.set(p.x, 0.9, p.z + 0.2);
+    } else {
+      this.desiredTarget.set(0.1, 0.9, 0.3);
+    }
   }
 
   setDeveloping(active) {
     this.isDeveloping = active;
     this.monitors.forEach((mat) => {
-      mat.emissiveIntensity = active ? 0.85 : 0.22;
+      mat.emissiveIntensity = active ? 0.88 : 0.2;
     });
     this.staffUnits.forEach((u) => {
       const h = u.charHolder;
@@ -915,7 +765,7 @@ export class OfficeScene3D {
   spawnBubble(staffIndex, text, type = 'code') {
     const unit = this.staffUnits[staffIndex];
     if (!unit) return;
-    const worldPos = new THREE.Vector3(-0.08, 2.0, 0.3);
+    const worldPos = new THREE.Vector3(0, 2.0, 0.3);
     unit.deskGroup.localToWorld(worldPos);
     worldPos.project(this.camera);
     if (worldPos.z > 1) return;
@@ -974,26 +824,42 @@ export class OfficeScene3D {
 
     this.mixers.forEach((m) => m.update(dt));
 
+    // Gentle golden-hour ambient breathing
+    const warmth = 0.5 + 0.5 * Math.sin(t * 0.08);
+    this.sunLight.intensity = 1.9 + warmth * 0.25;
+    this.warmBounce.intensity = 0.8 + (1 - warmth) * 0.35;
+
     this.staffUnits.forEach((unit) => {
       const p = unit.phaseOffset;
-      if (this.isDeveloping) {
-        unit.charHolder.charGroup.position.y = 0.2 + Math.sin(t * 6 + p) * 0.012;
-      } else {
-        unit.charHolder.charGroup.position.y = 0.2;
-      }
+      unit.charHolder.charGroup.position.y = this.isDeveloping ? 0.43 + Math.sin(t * 6 + p) * 0.01 : 0.43;
     });
 
     this.steamParticles.forEach((sp) => {
       const cycle = (t * 0.55 + sp.phase) % 1;
-      sp.mesh.position.y = sp.baseY + cycle * 0.42;
-      sp.mesh.scale.setScalar(0.7 + cycle * 0.9);
+      sp.mesh.position.y = sp.baseY + cycle * 0.4;
+      sp.mesh.scale.setScalar(0.7 + cycle * 0.85);
       sp.mesh.material.opacity = (1 - cycle) * 0.45;
     });
 
-    if (this.dustMotes) {
-      this.dustMotes.rotation.y = t * 0.022;
+    // Update 3D confetti
+    for (let i = this.confettiItems.length - 1; i >= 0; i--) {
+      const c = this.confettiItems[i];
+      c.life -= dt;
+      c.vy -= 5.5 * dt;
+      c.mesh.position.x += c.vx * dt;
+      c.mesh.position.y += c.vy * dt;
+      c.mesh.position.z += c.vz * dt;
+      c.mesh.rotation.x += 5 * dt;
+      c.mesh.rotation.y += 4 * dt;
+      if (c.life <= 0 || c.mesh.position.y < 0.05) {
+        this.confettiGroup.remove(c.mesh);
+        this.confettiItems.splice(i, 1);
+      }
     }
 
+    if (this.dustMotes) this.dustMotes.rotation.y = t * 0.022;
+
+    this.controls.target.lerp(this.desiredTarget, 0.06);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   }

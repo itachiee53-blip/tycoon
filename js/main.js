@@ -129,6 +129,7 @@ document.getElementById('btn-open-publish').addEventListener('click', () => {
     sfx.fanfare();
     checkMilestones(state, (m) => ui.showToast(m));
     if (res.report.avgScore >= 7.5) {
+      scene3d.triggerConfetti();
       scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
     }
     ui.openReleaseModal(res.report);
@@ -280,6 +281,7 @@ document.getElementById('btn-upgrade-office').addEventListener('click', () => {
     state.officeTier = nextTier.tier;
     checkMilestones(state, (m) => ui.showToast(m));
     saveState(state);
+    scene3d.triggerConfetti();
     scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
     syncSceneAndHUD();
     ui.closeModal();
@@ -321,6 +323,11 @@ function gameLoop(now) {
         onQAReady: (proj) => {
           sfx.fanfare();
           ui.showToast(`🔧 "${proj.title}" พัฒนาเสร็จแล้ว! รอแก้บั๊กหรือกด "วางขายเกมเลย!" ได้เลย`);
+        },
+        onAward: (award) => {
+          sfx.fanfare();
+          scene3d.triggerConfetti();
+          ui.openAwardModal(award);
         }
       });
       syncSceneAndHUD();

@@ -336,6 +336,21 @@ export function stepWeek(state, callbacks = {}) {
     }
   }
 
+  // Annual Cozy Game Awards at the end of every Year (week 48, 96, ...)
+  if (state.week % 48 === 0 && state.history.length > 0) {
+    const year = state.week / 48;
+    const yearGames = state.history.filter((g) => g.releasedWeek > state.week - 48 && g.releasedWeek <= state.week);
+    const best = yearGames.sort((a, b) => b.avgScore - a.avgScore)[0];
+    if (best && best.avgScore >= 7.8) {
+      const prizeCash = 15000 * year;
+      const prizeFans = 350 * year;
+      state.cash += prizeCash;
+      state.fans += prizeFans;
+      state.rp += 25;
+      callbacks.onAward?.({ year, bestGame: best, prizeCash, prizeFans });
+    }
+  }
+
   state.studioLevel = 1 + Math.floor(state.fans / 600);
   checkMilestones(state, callbacks.onToast);
   saveState(state);
