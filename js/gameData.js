@@ -1,37 +1,43 @@
 export const GENRES = [
-  { id: 'action', name: 'Action', ideal: { code: 0.45, art: 0.35, design: 0.20 } },
-  { id: 'rpg', name: 'RPG', ideal: { code: 0.30, art: 0.30, design: 0.40 } },
-  { id: 'sim', name: 'Simulation', ideal: { code: 0.40, art: 0.20, design: 0.40 } },
-  { id: 'puzzle', name: 'Puzzle', ideal: { code: 0.35, art: 0.25, design: 0.40 } },
-  { id: 'strategy', name: 'Strategy', ideal: { code: 0.45, art: 0.20, design: 0.35 } }
+  { id: 'action', name: 'Action', icon: '⚔️', desc: 'เน้นความมันส์และระบบต่อสู้', ideal: { code: 0.45, art: 0.35, design: 0.20 } },
+  { id: 'rpg', name: 'RPG', icon: '🧙', desc: 'เนื้อเรื่องเข้มข้น พัฒนาตัวละคร', ideal: { code: 0.30, art: 0.30, design: 0.40 } },
+  { id: 'sim', name: 'Simulation', icon: '🏡', desc: 'จำลองชีวิต/บริหาร ระบบลึก', ideal: { code: 0.40, art: 0.20, design: 0.40 } },
+  { id: 'puzzle', name: 'Puzzle', icon: '🧩', desc: 'ลับสมอง เล่นเพลินทุกวัย', ideal: { code: 0.35, art: 0.25, design: 0.40 } },
+  { id: 'strategy', name: 'Strategy', icon: '♟️', desc: 'วางแผนกลยุทธ์และจัดการทรัพยากร', ideal: { code: 0.45, art: 0.20, design: 0.35 } }
 ];
 
 export const THEMES = [
-  { id: 'fantasy', name: 'Fantasy', synergy: ['rpg', 'strategy'] },
-  { id: 'scifi', name: 'Sci-Fi', synergy: ['action', 'strategy', 'sim'] },
-  { id: 'cyberpunk', name: 'Cyberpunk', synergy: ['action', 'rpg'] },
-  { id: 'life', name: 'Cozy Life', synergy: ['sim', 'puzzle'] },
-  { id: 'horror', name: 'Horror', synergy: ['action', 'puzzle'] }
+  { id: 'fantasy', name: 'Fantasy', icon: '🐉', synergy: ['rpg', 'strategy'] },
+  { id: 'scifi', name: 'Sci-Fi', icon: '🚀', synergy: ['action', 'strategy', 'sim'] },
+  { id: 'cyberpunk', name: 'Cyberpunk', icon: '🌆', synergy: ['action', 'rpg'] },
+  { id: 'life', name: 'Cozy Life', icon: '☕', synergy: ['sim', 'puzzle'] },
+  { id: 'horror', name: 'Horror', icon: '👻', synergy: ['action', 'puzzle'] }
 ];
 
 export const PLATFORMS = [
-  { id: 'pc', name: 'PC (Steam)', devCost: 5000, reach: 1.0 },
-  { id: 'mobile', name: 'Mobile (iOS/Android)', devCost: 3500, reach: 1.15 },
-  { id: 'console', name: 'Console', devCost: 9000, reach: 1.35 }
+  { id: 'mobile', name: 'Mobile', icon: '📱', devCost: 3500, reach: 1.15 },
+  { id: 'pc', name: 'PC Steam', icon: '💻', devCost: 5000, reach: 1.05 },
+  { id: 'console', name: 'Console', icon: '🎮', devCost: 9000, reach: 1.4 }
 ];
 
 export const OFFICE_TIERS = [
-  { tier: 1, name: 'Garage / ห้องเช่าเริ่มต้น', capacity: 2, upgradeCost: 0 },
-  { tier: 2, name: 'Indie Cozy Studio', capacity: 4, upgradeCost: 35000 },
-  { tier: 3, name: 'AAA Creative Floor', capacity: 6, upgradeCost: 95000 }
+  { tier: 1, name: 'Cozy Starter Room', capacity: 2, upgradeCost: 0, perks: 'โต๊ะ 2 ตัว • มุมกาแฟเริ่มต้น' },
+  { tier: 2, name: 'Indie Cozy Studio', capacity: 4, upgradeCost: 35000, perks: 'โต๊ะ 4 ตัว • โซฟาพักผ่อนฟื้นพลังงานไวขึ้น' },
+  { tier: 3, name: 'AAA Creative Floor', capacity: 6, upgradeCost: 95000, perks: 'โต๊ะ 6 ตัว • ขยายสตูดิโอเต็มรูปแบบ' }
 ];
 
 export const HIRE_CANDIDATES = [
-  { id: 'prog1', name: 'ต้น (Programmer)', role: 'Programmer', hireCost: 8000, salary: 1200, code: 3, art: 1, design: 1, shirtColor: '#3b82f6' },
-  { id: 'art1', name: 'มายด์ (3D Artist)', role: 'Artist', hireCost: 8500, salary: 1250, code: 1, art: 3, design: 1, shirtColor: '#ec4899' },
-  { id: 'des1', name: 'เจมส์ (Game Designer)', role: 'Designer', hireCost: 9000, salary: 1300, code: 1, art: 1, design: 3, shirtColor: '#10b981' },
-  { id: 'prog2', name: 'นนท์ (Senior Dev)', role: 'Senior Programmer', hireCost: 18000, salary: 2200, code: 5, art: 1, design: 2, shirtColor: '#6366f1' },
-  { id: 'art2', name: 'ฟ้า (Lead Artist)', role: 'Lead Artist', hireCost: 18500, salary: 2200, code: 1, art: 5, design: 2, shirtColor: '#f43f5e' }
+  { id: 'prog1', name: 'ต้น', role: 'Programmer', avatar: '🧑‍💻', hireCost: 8000, salary: 1200, code: 3, art: 1, design: 1, level: 1, energy: 100, shirtColor: '#3b82f6' },
+  { id: 'art1', name: 'มายด์', role: '3D Artist', avatar: '👩‍🎨', hireCost: 8500, salary: 1250, code: 1, art: 3, design: 1, level: 1, energy: 100, shirtColor: '#ec4899' },
+  { id: 'des1', name: 'เจมส์', role: 'Game Designer', avatar: '🧠', hireCost: 9000, salary: 1300, code: 1, art: 1, design: 3, level: 1, energy: 100, shirtColor: '#10b981' },
+  { id: 'prog2', name: 'นนท์', role: 'Senior Dev', avatar: '⚡', hireCost: 18000, salary: 2200, code: 5, art: 1, design: 2, level: 2, energy: 100, shirtColor: '#6366f1' },
+  { id: 'art2', name: 'ฟ้า', role: 'Lead Artist', avatar: '✨', hireCost: 18500, salary: 2200, code: 1, art: 5, design: 2, level: 2, energy: 100, shirtColor: '#f43f5e' }
+];
+
+export const CONTRACTS = [
+  { id: 'c1', title: 'ทำ UI เมนูให้เกมอินดี้', icon: '🎨', reward: 4500, energyCost: 15, desc: 'งานด่วนรับเงินทันที ใช้พลังงานทีมเล็กน้อย' },
+  { id: 'c2', title: 'ช่วยแก้บั๊กฟิสิกส์ 3D', icon: '🛠️', reward: 7500, energyCost: 22, desc: 'งานแก้บั๊กเฉพาะทาง ได้เงินดีและได้แฟนคลับ +15' },
+  { id: 'c3', title: 'ออกแบบด่าน Demo งานเกม', icon: '🗺️', reward: 11000, energyCost: 30, desc: 'งานใหญ่ค่าตอบแทนสูง เหมาะกับทีมที่พร้อมลุย' }
 ];
 
 export const CRITICS = [

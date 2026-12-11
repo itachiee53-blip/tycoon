@@ -26,42 +26,33 @@
 
   <!-- Top HUD Bar -->
   <header class="hud-top">
-    <div class="hud-group">
-      <div class="hud-pill studio-badge">
-        <span class="pill-icon">🏠</span>
-        <div>
-          <div class="pill-label">สตูดิโอ</div>
-          <div class="pill-value" id="hud-studio-name">Cozy Pixel Studio</div>
+    <div class="hud-left">
+      <div class="hud-bar-pill">
+        <button class="studio-chip" id="btn-studio-badge" title="คลิกเพื่อเปลี่ยนชื่อสตูดิโอ">
+          <span class="lvl-badge" id="hud-level">Lv.1</span>
+          <span class="studio-name" id="hud-studio-name">Cozy Pixel Studio</span>
+        </button>
+        <div class="divider"></div>
+        <div class="stat-chip">
+          <span>💰</span>
+          <strong class="cash" id="hud-cash">$50,000</strong>
+        </div>
+        <div class="divider"></div>
+        <div class="stat-chip">
+          <span>⭐</span>
+          <strong class="fans" id="hud-fans">120</strong>
         </div>
       </div>
 
-      <div class="hud-pill">
-        <span class="pill-icon">💰</span>
-        <div>
-          <div class="pill-label">เงินทุน</div>
-          <div class="pill-value cash" id="hud-cash">$50,000</div>
-        </div>
-      </div>
-
-      <div class="hud-pill">
-        <span class="pill-icon">⭐</span>
-        <div>
-          <div class="pill-label">แฟนคลับ</div>
-          <div class="pill-value fans" id="hud-fans">120</div>
-        </div>
-      </div>
-
-      <div class="hud-pill">
-        <span class="pill-icon">📅</span>
-        <div>
-          <div class="pill-label">เวลา</div>
-          <div class="pill-value" id="hud-date">ปี 1 • เดือน 1 • สัปดาห์ 1</div>
-        </div>
+      <div class="trend-pill" id="hud-trend-pill" title="สร้างเกมให้ตรงเทรนด์เพื่อรับโบนัสยอดขาย +25%">
+        <span class="trend-dot">🔥</span>
+        <span class="trend-label">เทรนด์:</span>
+        <strong id="hud-trend-text">☕ Cozy Life + 🏡 Simulation</strong>
       </div>
     </div>
 
-    <!-- Active Project Progress Pill -->
-    <div class="hud-pill project-pill hidden" id="hud-project-pill">
+    <!-- Active Project Progress Pill (Center Top) -->
+    <div class="project-pill hidden" id="hud-project-pill">
       <div class="project-pill-header">
         <span id="hud-project-title">กำลังสร้างเกม...</span>
         <span id="hud-project-phase" class="phase-tag">Phase 1/3</span>
@@ -77,38 +68,79 @@
       </div>
     </div>
 
-    <!-- Speed Controls -->
-    <div class="hud-pill speed-controls">
+    <!-- Top Right: Date + Speed + Audio -->
+    <div class="hud-bar-pill speed-controls">
+      <span class="date-chip" id="hud-date">Y1 • M1 • W1</span>
+      <div class="divider"></div>
       <button class="speed-btn" data-speed="0" title="หยุดชั่วคราว">⏸</button>
       <button class="speed-btn active" data-speed="1" title="ความเร็วปกติ">1x</button>
       <button class="speed-btn" data-speed="2" title="เร็ว 2 เท่า">2x</button>
       <button class="speed-btn" data-speed="4" title="เร็ว 4 เท่า">4x</button>
+      <button class="icon-btn" id="btn-mute" title="เปิด/ปิดเสียง">🔊</button>
       <button class="icon-btn" id="btn-reset-save" title="เริ่มเกมใหม่">🔄</button>
     </div>
   </header>
 
+  <!-- Interactive 3D Staff Inspector Card (Bottom Left) -->
+  <aside class="inspector-card hidden" id="staff-inspector">
+    <div class="inspector-header">
+      <div class="inspector-avatar" id="insp-avatar">⭐</div>
+      <div>
+        <div class="inspector-name" id="insp-name">คุณ (Founder)</div>
+        <div class="inspector-role" id="insp-role">Founder • Lv.1</div>
+      </div>
+      <button class="mini-close" id="insp-close">✕</button>
+    </div>
+    <div class="energy-wrap">
+      <div class="energy-label">
+        <span>⚡ พลังงาน</span>
+        <strong id="insp-energy-text">100%</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill energy-fill" id="insp-energy-bar" style="width: 100%"></div>
+      </div>
+    </div>
+    <div class="inspector-stats">
+      <span>💻 <b id="insp-code">2</b></span>
+      <span>🎨 <b id="insp-art">2</b></span>
+      <span>📝 <b id="insp-design">2</b></span>
+    </div>
+    <div class="inspector-actions">
+      <button class="btn-small coffee" id="btn-give-coffee">☕ กาแฟ $500</button>
+      <button class="btn-small train" id="btn-train-staff">⬆️ ฝึกอบรม</button>
+    </div>
+  </aside>
+
   <!-- Active Sales Ticker (Bottom Right) -->
   <aside class="sales-ticker hidden" id="sales-ticker">
-    <div class="ticker-title">📈 เกมที่กำลังวางขาย</div>
+    <div class="ticker-title">📈 กำลังวางขาย</div>
     <div id="sales-ticker-list"></div>
   </aside>
 
-  <!-- Camera Hint -->
-  <div class="camera-hint">🖱️ ลากซ้าย: หมุนกล้อง • ลากขวา: เลื่อน • ลูกกลิ้ง: ซูม</div>
+  <!-- Subtle Hint -->
+  <div class="camera-hint">🖱️ คลิกพนักงานเพื่อดูข้อมูล/เลี้ยงกาแฟ • ลากเพื่อหมุนกล้อง</div>
 
-  <!-- Bottom Action Bar -->
+  <!-- Bottom Floating Dock -->
   <footer class="hud-bottom">
-    <button class="action-btn primary" id="btn-create-game">
-      <span>🎮</span> สร้างเกมใหม่
+    <button class="dock-btn primary" id="btn-create-game">
+      <span class="dock-icon">🎮</span>
+      <span>สร้างเกมใหม่</span>
     </button>
-    <button class="action-btn" id="btn-hire-staff">
-      <span>👥</span> จ้างพนักงาน (<span id="hud-staff-count">1</span>/<span id="hud-staff-cap">2</span>)
+    <button class="dock-btn" id="btn-contracts">
+      <span class="dock-icon">💼</span>
+      <span>รับงานนอก</span>
     </button>
-    <button class="action-btn" id="btn-upgrade-office">
-      <span>🏢</span> อัปเกรดออฟฟิศ
+    <button class="dock-btn" id="btn-hire-staff">
+      <span class="dock-icon">👥</span>
+      <span>ทีมงาน (<b id="hud-staff-count">1</b>/<b id="hud-staff-cap">2</b>)</span>
     </button>
-    <button class="action-btn" id="btn-history">
-      <span>🏆</span> ประวัติเกม (<span id="hud-games-count">0</span>)
+    <button class="dock-btn" id="btn-upgrade-office">
+      <span class="dock-icon">🏢</span>
+      <span>อัปเกรด</span>
+    </button>
+    <button class="dock-btn" id="btn-history">
+      <span class="dock-icon">🏆</span>
+      <span>ประวัติ (<b id="hud-games-count">0</b>)</span>
     </button>
   </footer>
 
