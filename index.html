@@ -91,19 +91,17 @@
         <span>📝 <b id="hud-pts-design">0</b></span>
         <span class="bug-stat">🐛 <b id="hud-pts-bugs">0</b></span>
       </div>
+      <button class="btn-small release-ready-btn hidden" id="btn-open-publish">🚀 วางขายเกมเลย!</button>
     </div>
 
-    <!-- Top Right: Date + Speed + Audio + Fullscreen -->
+    <!-- Top Right: Date + Speed + Compact Menu -->
     <div class="hud-bar-pill speed-controls">
       <span class="date-chip" id="hud-date">Y1 • M1 • W1</span>
       <div class="divider"></div>
       <button class="speed-btn" data-speed="0" title="หยุดชั่วคราว">⏸</button>
       <button class="speed-btn active" data-speed="1" title="ความเร็วปกติ">1x</button>
       <button class="speed-btn" data-speed="2" title="เร็ว 2 เท่า">2x</button>
-      <button class="speed-btn" data-speed="4" title="เร็ว 4 เท่า">4x</button>
-      <button class="icon-btn" id="btn-mute" title="เปิด/ปิดเสียง">🔊</button>
-      <button class="icon-btn" id="btn-fullscreen" title="เต็มจอแนวนอน">⛶</button>
-      <button class="icon-btn" id="btn-reset-save" title="เริ่มเกมใหม่">🔄</button>
+      <button class="icon-btn" id="btn-menu" title="เมนู / ประวัติ / ตั้งค่า">☰</button>
     </div>
   </header>
 
@@ -143,25 +141,22 @@
     <div id="sales-ticker-list"></div>
   </aside>
 
-  <!-- Bottom Floating Dock -->
+  <!-- Bottom Floating Dock (Progressive Disclosure: Starts Clean!) -->
   <footer class="hud-bottom">
-    <button class="dock-btn primary" id="btn-create-game">
-      <span>🎮</span><span>สร้างเกม</span>
+    <button class="dock-btn primary pulse-cta" id="btn-create-game">
+      <span>🎮</span><span id="lbl-create-game">สร้างเกมแรกของคุณ</span>
     </button>
-    <button class="dock-btn" id="btn-research">
-      <span>🔬</span><span>วิจัย</span>
-    </button>
-    <button class="dock-btn" id="btn-contracts">
-      <span>💼</span><span>งานนอก</span>
-    </button>
-    <button class="dock-btn" id="btn-hire-staff">
+    <button class="dock-btn hidden" id="btn-hire-staff">
       <span>👥</span><span>ทีม (<b id="hud-staff-count">1</b>/<b id="hud-staff-cap">2</b>)</span>
     </button>
-    <button class="dock-btn" id="btn-upgrade-office">
-      <span>🏢</span><span>ออฟฟิศ</span>
+    <button class="dock-btn hidden" id="btn-research">
+      <span>🔬</span><span>วิจัย</span>
     </button>
-    <button class="dock-btn" id="btn-history">
-      <span>🏆</span><span>ประวัติ (<b id="hud-games-count">0</b>)</span>
+    <button class="dock-btn hidden" id="btn-contracts">
+      <span>💼</span><span>งานนอก</span>
+    </button>
+    <button class="dock-btn hidden" id="btn-upgrade-office">
+      <span>🏢</span><span>ออฟฟิศ</span>
     </button>
   </footer>
 

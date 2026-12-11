@@ -343,6 +343,33 @@ body {
 .dock-btn:hover:not(:disabled) { transform: translateY(-2px); background: #ffefd9; }
 .dock-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .dock-btn.primary { background: linear-gradient(135deg, #f59e0b, #ea761c); color: #fff; }
+.dock-btn.pulse-cta { animation: softPulse 2.1s infinite; }
+@keyframes softPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+}
+.release-ready-btn {
+  width: 100%;
+  margin-top: 4px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 10px 0;
+}
+.pillar-box {
+  background: #fff;
+  border: 1px solid rgba(189, 154, 114, 0.35);
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+}
+.pillar-box span { display: block; font-size: 10px; color: var(--text-muted); }
+.pillar-box strong { font-size: 15px; color: var(--accent-hover); }
 
 /* Sales Ticker */
 .sales-ticker {

@@ -33,10 +33,15 @@ export class GameUI {
 
     this.elStaffCount = document.getElementById('hud-staff-count');
     this.elStaffCap = document.getElementById('hud-staff-cap');
-    this.elGamesCount = document.getElementById('hud-games-count');
 
     this.elSalesTicker = document.getElementById('sales-ticker');
     this.elSalesList = document.getElementById('sales-ticker-list');
+    this.btnOpenPublish = document.getElementById('btn-open-publish');
+    this.lblCreateGame = document.getElementById('lbl-create-game');
+    this.btnHire = document.getElementById('btn-hire-staff');
+    this.btnResearch = document.getElementById('btn-research');
+    this.btnContracts = document.getElementById('btn-contracts');
+    this.btnUpgrade = document.getElementById('btn-upgrade-office');
 
     this.elInspector = document.getElementById('staff-inspector');
     this.elInspAvatar = document.getElementById('insp-avatar');
@@ -86,23 +91,41 @@ export class GameUI {
     const cap = getOfficeCapacity(state.officeTier);
     this.elStaffCount.textContent = state.staff.length;
     this.elStaffCap.textContent = cap;
-    this.elGamesCount.textContent = state.history.length;
+
+    // Progressive UI Disclosure: start with 1 clear button, unlock more naturally!
+    const hasFirstGame = state.history.length >= 1;
+    this.lblCreateGame.textContent = hasFirstGame ? 'สร้างเกมใหม่' : 'สร้างเกมแรกของคุณ';
+    this.btnCreateGame.classList.toggle('pulse-cta', !hasFirstGame && !state.activeProject);
+    this.btnHire.classList.toggle('hidden', !hasFirstGame && state.staff.length < 2);
+    this.btnContracts.classList.toggle('hidden', !hasFirstGame && state.cash > 8000);
+    this.btnResearch.classList.toggle('hidden', !hasFirstGame && (state.rp || 0) < 15);
+    this.btnUpgrade.classList.toggle('hidden', state.staff.length < 2 && state.officeTier === 1);
 
     if (state.activeProject) {
       const p = state.activeProject;
       this.elProjectPill.classList.remove('hidden');
       this.elProjectTitle.textContent = `🎮 ${p.title}`;
-      const phaseText =
-        p.progress < 35 ? 'Phase 1/3 • Core' : p.progress < 75 ? 'Phase 2/3 • Art' : 'Phase 3/3 • Polish';
+      const isQA = p.stage === 'qa';
+      const phaseText = isQA
+        ? p.bugs > 0
+          ? `🔧 QA แก้บั๊ก (${p.bugs})`
+          : '✅ พร้อมวางขาย!'
+        : p.progress < 35
+        ? 'Phase 1/3 • Core'
+        : p.progress < 75
+        ? 'Phase 2/3 • Art'
+        : 'Phase 3/3 • Polish';
       this.elProjectPhase.textContent = phaseText;
       this.elProjectProgress.style.width = `${Math.min(100, Math.round(p.progress))}%`;
       this.elPtsCode.textContent = p.points.code;
       this.elPtsArt.textContent = p.points.art;
       this.elPtsDesign.textContent = p.points.design;
       this.elPtsBugs.textContent = p.bugs;
+      this.btnOpenPublish.classList.toggle('hidden', !isQA);
       this.btnCreateGame.disabled = true;
     } else {
       this.elProjectPill.classList.add('hidden');
+      this.btnOpenPublish.classList.add('hidden');
       this.btnCreateGame.disabled = false;
     }
 
@@ -110,13 +133,18 @@ export class GameUI {
       this.elSalesTicker.classList.remove('hidden');
       this.elSalesList.innerHTML = state.onSaleGames
         .map(
-          (g) => `
+          (g, idx) => `
           <div class="ticker-item">
             <div class="ticker-row">
               <span>${this._esc(g.title)}</span>
               <span>⭐ ${g.avgScore}</span>
             </div>
             <div class="ticker-sub">ขายแล้ว ${g.totalUnits.toLocaleString()} ชุด • $${g.totalRevenue.toLocaleString()}</div>
+            ${
+              g.bugsLeft > 0 && !g.patched
+                ? `<button class="btn-small patch-btn" data-idx="${idx}" style="margin-top:5px; width:100%; padding:4px 6px; font-size:11px; background:#0ea5e9;">🩹 ออก Patch แก้บั๊ก ($1.5k)</button>`
+                : ''
+            }
           </div>`
         )
         .join('');
@@ -475,7 +503,75 @@ export class GameUI {
     if (btn && next) btn.addEventListener('click', () => onUpgrade(next));
   }
 
+  openPublishModal(state, onPublish) {
+    const proj = state.activeProject;
+    if (!proj) return;
+    const bugWarn =
+      proj.bugs > 0
+        ? `<div class="synergy-banner" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">⚠️ ตอนนี้ยังมีบั๊กเหลือ <b>${proj.bugs} จุด</b> — ถ้ารีบปล่อยคะแนน QA จะโดนหัก (หรือปิดหน้านี้เพื่อรอทีมแก้ให้หมดก่อน)</div>`
+        : `<div class="synergy-banner good">✅ บั๊กทั้งหมดถูกแก้เรียบร้อยแล้ว (0 Bugs) พร้อมปล่อยขาย!</div>`;
+
+    this.openModal(
+      `🚀 เตรียมวางขาย: ${proj.title}`,
+      `
+      ${bugWarn}
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">เลือกแผนการตลาดก่อนเปิดขายจริง:</p>
+      <div class="card-list">
+        <div class="item-card">
+          <div><h4>📣 ปากต่อปาก (ฟรี)</h4><p>ไม่เสียค่าใช้จ่าย ยอดขายตามฐานแฟนคลับและคะแนนรีวิว</p></div>
+          <button class="btn-small pub-btn" data-mkt="none">วางขายเลย</button>
+        </div>
+        <div class="item-card">
+          <div><h4>📱 โปรโมตอินดี้ ($2,500)</h4><p>ยิงโฆษณาโซเชียล เพิ่มยอดขายเปิดตัว +20%</p></div>
+          <button class="btn-small pub-btn" data-mkt="indie" ${state.cash < 2500 ? 'disabled' : ''}>ใช้ $2.5k</button>
+        </div>
+        <div class="item-card">
+          <div><h4>🎬 แคมเปญใหญ่ ($8,000)</h4><p>จ้างสตรีมเมอร์ + เทรลเลอร์จัดเต็ม เพิ่มยอดขาย +45%</p></div>
+          <button class="btn-small pub-btn" data-mkt="big" ${state.cash < 8000 ? 'disabled' : ''}>ใช้ $8k</button>
+        </div>
+      </div>`
+    );
+    this.modalBody.querySelectorAll('.pub-btn').forEach((btn) => {
+      btn.addEventListener('click', () => onPublish(btn.dataset.mkt));
+    });
+  }
+
+  openMenuModal({ muted, gamesCount }, handlers) {
+    this.openModal(
+      '☰ เมนูสตูดิโอ',
+      `
+      <div class="card-list">
+        <button class="item-card" id="menu-history" style="cursor:pointer; width:100%; text-align:left;">
+          <div><h4>🏆 ประวัติเกมที่วางขาย (${gamesCount} เกม)</h4><p>ดูคะแนนรีวิวและยอดขายย้อนหลังทั้งหมด</p></div>
+          <span>➔</span>
+        </button>
+        <button class="item-card" id="menu-mute" style="cursor:pointer; width:100%; text-align:left;">
+          <div><h4>${muted ? '🔇 เปิดเสียงเอฟเฟกต์' : '🔊 ปิดเสียงเอฟเฟกต์'}</h4><p>สลับเสียงประกอบในเกม</p></div>
+          <span>➔</span>
+        </button>
+        <button class="item-card" id="menu-fullscreen" style="cursor:pointer; width:100%; text-align:left;">
+          <div><h4>📺 เต็มจอแนวนอน (Fullscreen)</h4><p>เหมาะสำหรับเล่นบนมือถือแนวนอน</p></div>
+          <span>➔</span>
+        </button>
+        <button class="item-card" id="menu-reset" style="cursor:pointer; width:100%; text-align:left;">
+          <div><h4 style="color:var(--red);">🔄 รีเซ็ตเซฟและเริ่มใหม่</h4><p>ล้างข้อมูลสตูดิโอทั้งหมด</p></div>
+          <span>➔</span>
+        </button>
+      </div>`
+    );
+    document.getElementById('menu-history').addEventListener('click', handlers.onHistory);
+    document.getElementById('menu-mute').addEventListener('click', handlers.onMute);
+    document.getElementById('menu-fullscreen').addEventListener('click', handlers.onFullscreen);
+    document.getElementById('menu-reset').addEventListener('click', handlers.onReset);
+  }
+
   openReleaseModal(report) {
+    const p = report.pillars || {
+      gameplayScore: report.avgScore,
+      graphicsScore: report.avgScore,
+      storyScore: report.avgScore,
+      polishScore: report.avgScore
+    };
     const reviewsHtml = report.reviews
       .map(
         (r) => `
@@ -490,14 +586,18 @@ export class GameUI {
       .join('');
 
     this.openModal(
-      `🚀 วางขายเกม: ${report.title}`,
+      `🚀 ผลวิจารณ์เกม: ${report.title}`,
       `
       <div class="review-score-box">
-        <div style="font-size:12px; color:var(--text-muted); font-weight:700;">คะแนนรีวิวเฉลี่ย</div>
+        <div style="font-size:12px; color:var(--text-muted); font-weight:700;">คะแนนรีวิวเฉลี่ย (${report.marketingLabel || 'เปิดตัว'})</div>
         <div class="review-score-big">${report.avgScore} / 10</div>
+        <div class="pillar-grid">
+          <div class="pillar-box"><span>Gameplay</span><strong>${p.gameplayScore}</strong></div>
+          <div class="pillar-box"><span>Graphics</span><strong>${p.graphicsScore}</strong></div>
+          <div class="pillar-box"><span>Design</span><strong>${p.storyScore}</strong></div>
+          <div class="pillar-box"><span>QA/Polish</span><strong>${p.polishScore}</strong></div>
+        </div>
         <div style="font-size:12px;">
-          ${report.hasSynergy ? '✨ คอมโบเข้ากัน! ' : ''}
-          ${report.matchesTrend ? '🔥 ตรงเทรนด์! ' : ''}
           ⭐ แฟนคลับ +${report.fanGain.toLocaleString()} • 🔬 +${report.rpGain || 10} RP
           ${report.avgScore >= 7.5 ? ' • 🏆 ได้ถ้วยรางวัล 3D!' : ''}
         </div>

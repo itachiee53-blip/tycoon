@@ -7,6 +7,8 @@ import {
   getTrophyCount,
   giveCoffeeToStaff,
   loadState,
+  patchOnSaleGame,
+  publishActiveProject,
   resetSave,
   runContract,
   saveState,
@@ -84,23 +86,68 @@ document.querySelectorAll('.speed-btn').forEach((btn) => {
   });
 });
 
-// Audio Mute
-const btnMute = document.getElementById('btn-mute');
-btnMute.addEventListener('click', () => {
-  const muted = sfx.toggleMute();
-  btnMute.textContent = muted ? '🔇' : '🔊';
+// Compact Menu Modal (History, Sound, Fullscreen, Reset)
+document.getElementById('btn-menu').addEventListener('click', () => {
+  sfx.click();
+  ui.openMenuModal(
+    { muted: sfx.muted, gamesCount: state.history.length },
+    {
+      onHistory: () => ui.openHistoryModal(state),
+      onMute: () => {
+        sfx.toggleMute();
+        ui.closeModal();
+        ui.showToast(sfx.muted ? '🔇 ปิดเสียงแล้ว' : '🔊 เปิดเสียงแล้ว');
+      },
+      onFullscreen: () => {
+        ui.closeModal();
+        enterLandscapeFullscreen();
+      },
+      onReset: () => {
+        if (confirm('ต้องการรีเซ็ตเซฟและเริ่มบริษัทใหม่ทั้งหมดใช่ไหม?')) {
+          state = resetSave();
+          selectedStaffIdx = -1;
+          scene3d.setSelectedStaff(-1);
+          scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
+          ui.closeModal();
+          syncSceneAndHUD();
+          ui.showToast('🔄 เริ่มเกมใหม่เรียบร้อย');
+        }
+      }
+    }
+  );
 });
 
-// Reset Save
-document.getElementById('btn-reset-save').addEventListener('click', () => {
-  if (confirm('ต้องการรีเซ็ตเซฟและเริ่มบริษัทใหม่ทั้งหมดใช่ไหม?')) {
-    state = resetSave();
-    selectedStaffIdx = -1;
-    scene3d.setSelectedStaff(-1);
-    scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
+// Publish QA-ready game
+document.getElementById('btn-open-publish').addEventListener('click', () => {
+  sfx.click();
+  ui.openPublishModal(state, (mktTier) => {
+    const res = publishActiveProject(state, mktTier);
+    if (!res?.ok) {
+      ui.showToast(`❌ ${res?.reason || 'ไม่สามารถวางขายได้'}`);
+      return;
+    }
+    sfx.fanfare();
+    checkMilestones(state, (m) => ui.showToast(m));
+    if (res.report.avgScore >= 7.5) {
+      scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
+    }
+    ui.openReleaseModal(res.report);
     syncSceneAndHUD();
-    ui.showToast('🔄 เริ่มเกมใหม่เรียบร้อย');
+  });
+});
+
+// Post-launch Patch button delegation on Sales Ticker
+document.getElementById('sales-ticker-list').addEventListener('click', (e) => {
+  const btn = e.target.closest('.patch-btn');
+  if (!btn) return;
+  const res = patchOnSaleGame(state, Number(btn.dataset.idx));
+  if (!res.ok) {
+    ui.showToast(`❌ ${res.reason}`);
+    return;
   }
+  sfx.fanfare();
+  ui.showToast(`🩹 ออก Patch ให้ "${res.game.title}" แล้ว! ยอดขาย +35% & แฟนคลับ +45`);
+  syncSceneAndHUD();
 });
 
 document.getElementById('btn-studio-badge').addEventListener('click', () => {
@@ -240,11 +287,6 @@ document.getElementById('btn-upgrade-office').addEventListener('click', () => {
   });
 });
 
-document.getElementById('btn-history').addEventListener('click', () => {
-  sfx.click();
-  ui.openHistoryModal(state);
-});
-
 // Main Simulation Loop
 let tickAccumulator = 0;
 let lastTime = performance.now();
@@ -276,12 +318,9 @@ function gameLoop(now) {
             syncSceneAndHUD();
           });
         },
-        onRelease: (report) => {
+        onQAReady: (proj) => {
           sfx.fanfare();
-          if (report.avgScore >= 7.5) {
-            scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
-          }
-          ui.openReleaseModal(report);
+          ui.showToast(`🔧 "${proj.title}" พัฒนาเสร็จแล้ว! รอแก้บั๊กหรือกด "วางขายเกมเลย!" ได้เลย`);
         }
       });
       syncSceneAndHUD();

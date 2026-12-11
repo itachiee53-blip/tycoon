@@ -1,6 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const CHARACTER_MODELS = [
+  'assets/models/character-male-a.glb',
+  'assets/models/character-female-a.glb',
+  'assets/models/character-male-b.glb',
+  'assets/models/character-female-b.glb',
+  'assets/models/character-male-c.glb',
+  'assets/models/character-female-c.glb'
+];
 
 const DESK_SLOTS = [
   { x: -2.3, z: -1.1 },
@@ -212,6 +223,9 @@ export class OfficeScene3D {
     this.corkTex = createCorkboardTexture();
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
+    this.gltfLoader = new GLTFLoader();
+    this.modelCache = new Map();
+    this.mixers = [];
 
     this._initRenderer();
     this._initScene();
@@ -315,6 +329,7 @@ export class OfficeScene3D {
     this.monitors = [];
     this.clickableMeshes = [];
     this.steamParticles = [];
+    this.mixers = [];
 
     const dims =
       tier === 1
@@ -670,177 +685,70 @@ export class OfficeScene3D {
     this.roomGroup.add(group);
   }
 
+  _loadCharacterGLB(url) {
+    if (this.modelCache.has(url)) {
+      return Promise.resolve(this.modelCache.get(url));
+    }
+    return new Promise((resolve, reject) => {
+      this.gltfLoader.load(
+        url,
+        (gltf) => {
+          this.modelCache.set(url, gltf);
+          resolve(gltf);
+        },
+        undefined,
+        (err) => reject(err)
+      );
+    });
+  }
+
   _buildCuteCharacter(member, idx) {
     const charGroup = new THREE.Group();
-    charGroup.position.set(-0.08, 0.48, 0.58);
+    charGroup.position.set(-0.08, 0.2, 0.62);
 
-    const shirtColor = member.shirtColor || '#3b82f6';
-    const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.68 });
-    const hoodieTrimMat = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.75 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfdd8bc, roughness: 0.7 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x3b4859, roughness: 0.82 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
+    const modelUrl = member.modelUrl || CHARACTER_MODELS[idx % CHARACTER_MODELS.length];
+    const holder = { charGroup, mixer: null, actions: {}, currentAction: null };
 
-    // Seated Legs & Cute Sneakers
-    [-0.1, 0.1].forEach((lx) => {
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.18, 6, 10), pantsMat);
-      thigh.rotation.x = Math.PI / 2;
-      thigh.position.set(lx, 0.06, -0.14);
-      charGroup.add(thigh);
+    this._loadCharacterGLB(modelUrl)
+      .then((gltf) => {
+        const cloned = SkeletonUtils.clone(gltf.scene);
+        cloned.scale.setScalar(1.38);
+        cloned.rotation.y = Math.PI; // face monitor (-Z)
+        cloned.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (obj.material) {
+              obj.material.roughness = Math.max(0.55, obj.material.roughness ?? 0.7);
+            }
+          }
+        });
+        charGroup.add(cloned);
 
-      const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.22, 6, 10), pantsMat);
-      calf.position.set(lx, -0.14, -0.25);
-      charGroup.add(calf);
+        const mixer = new THREE.AnimationMixer(cloned);
+        this.mixers.push(mixer);
+        holder.mixer = mixer;
 
-      const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.08, 0.18, 2, 0.03), shoeMat);
-      shoe.position.set(lx, -0.32, -0.29);
-      charGroup.add(shoe);
-    });
+        const clips = gltf.animations || [];
+        const findClip = (name) => clips.find((c) => c.name === name);
+        ['sit', 'drive', 'idle', 'emote-yes'].forEach((name) => {
+          const clip = findClip(name);
+          if (clip) holder.actions[name] = mixer.clipAction(clip);
+        });
 
-    // Cozy Hoodie Torso + Collar
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.24, 10, 16), shirtMat);
-    torso.scale.set(1.06, 1.0, 0.88);
-    torso.position.y = 0.28;
-    torso.castShadow = true;
-    charGroup.add(torso);
-
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.045, 8, 18), hoodieTrimMat);
-    collar.rotation.x = Math.PI / 2;
-    collar.position.y = 0.48;
-    charGroup.add(collar);
-
-    // Cute Neck
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.1, 10), skinMat);
-    neck.position.y = 0.53;
-    charGroup.add(neck);
-
-    // Expressive Chibi Head
-    const headGroup = new THREE.Group();
-    headGroup.position.y = 0.77;
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 22, 20), skinMat);
-    head.scale.set(1.04, 0.98, 1.0);
-    head.castShadow = true;
-    headGroup.add(head);
-
-    // Cute Ears
-    [-0.245, 0.245].forEach((ex) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), skinMat);
-      ear.position.set(ex, -0.01, 0);
-      headGroup.add(ear);
-    });
-
-    // Expressive Face (facing monitor at -Z)
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1f1712, roughness: 0.15 });
-    const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const blushMat = new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.6 });
-
-    [-0.085, 0.085].forEach((ex) => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), eyeMat);
-      eye.position.set(ex, 0.01, -0.225);
-      headGroup.add(eye);
-
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), catchlightMat);
-      glint.position.set(ex + 0.01, 0.022, -0.252);
-      headGroup.add(glint);
-
-      const blush = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), blushMat);
-      blush.scale.set(1.3, 0.7, 0.4);
-      blush.position.set(ex * 1.45, -0.045, -0.225);
-      headGroup.add(blush);
-    });
-
-    // Styled Hair per Character
-    const hairPalette = [0x4a2f1d, 0x262229, 0x8b4c2f, 0x5b3a5e, 0x2b3a4a, 0x9c5a2d];
-    const hairMat = new THREE.MeshStandardMaterial({ color: hairPalette[idx % hairPalette.length], roughness: 0.78 });
-
-    const hairCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.262, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
-      hairMat
-    );
-    hairCap.position.set(0, 0.02, 0.01);
-    hairCap.castShadow = true;
-    headGroup.add(hairCap);
-
-    // Fluffy Bangs + Back Hair Style Variety
-    const style = idx % 3;
-    if (style === 0) {
-      // Fluffy swept bangs + side tufts
-      [-0.12, 0, 0.12].forEach((bx, bi) => {
-        const bang = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), hairMat);
-        bang.scale.set(1.1, 0.85, 0.7);
-        bang.position.set(bx, 0.13 + (bi === 1 ? 0.03 : 0), -0.19);
-        headGroup.add(bang);
+        const initialAnim = this.isDeveloping
+          ? holder.actions['drive'] || holder.actions['sit'] || holder.actions['idle']
+          : holder.actions['sit'] || holder.actions['idle'];
+        if (initialAnim) {
+          initialAnim.play();
+          holder.currentAction = initialAnim;
+        }
+      })
+      .catch(() => {
+        // Silent fallback if offline
       });
-    } else if (style === 1) {
-      // Cute Hair Bun at back!
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), hairMat);
-      bun.position.set(0, 0.14, 0.24);
-      bun.castShadow = true;
-      headGroup.add(bun);
-      const ribbon = new THREE.Mesh(
-        new THREE.TorusGeometry(0.075, 0.022, 8, 16),
-        new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 })
-      );
-      ribbon.position.set(0, 0.13, 0.21);
-      headGroup.add(ribbon);
-    } else {
-      // Cozy Knitted Beanie
-      const beanie = new THREE.Mesh(
-        new THREE.SphereGeometry(0.27, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
-        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.9 })
-      );
-      beanie.position.y = 0.05;
-      headGroup.add(beanie);
-      const pom = new THREE.Mesh(
-        new THREE.SphereGeometry(0.065, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.95 })
-      );
-      pom.position.set(0, 0.34, 0.02);
-      headGroup.add(pom);
-    }
 
-    // Pastel Studio Headphones (for Founder & Programmers)
-    if (idx % 2 === 0) {
-      const hpBand = new THREE.Mesh(
-        new THREE.TorusGeometry(0.265, 0.024, 8, 20, Math.PI),
-        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.35 })
-      );
-      hpBand.position.y = 0.03;
-      headGroup.add(hpBand);
-      [-0.265, 0.265].forEach((hx) => {
-        const cup = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.078, 0.078, 0.065, 14),
-          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })
-        );
-        cup.rotation.z = Math.PI / 2;
-        cup.position.set(hx, -0.01, 0);
-        headGroup.add(cup);
-      });
-    }
-
-    charGroup.add(headGroup);
-
-    // Arms + Cute Hands over Keyboard
-    const makeArm = (side) => {
-      const armPivot = new THREE.Group();
-      armPivot.position.set(side * 0.23, 0.4, -0.02);
-      const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.22, 6, 10), shirtMat);
-      sleeve.position.set(0, -0.1, -0.12);
-      sleeve.rotation.x = Math.PI / 2.6;
-      armPivot.add(sleeve);
-
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), skinMat);
-      hand.position.set(0, -0.14, -0.28);
-      armPivot.add(hand);
-      return armPivot;
-    };
-
-    const leftArm = makeArm(-1);
-    const rightArm = makeArm(1);
-    charGroup.add(leftArm, rightArm);
-
-    return { charGroup, headGroup, leftArm, rightArm };
+    return holder;
   }
 
   _buildWorkstationAndStaff(x, z, member, idx) {
@@ -959,8 +867,8 @@ export class OfficeScene3D {
     chairBack.castShadow = true;
     deskGroup.add(chairBack);
 
-    const { charGroup, headGroup, leftArm, rightArm } = this._buildCuteCharacter(member, idx);
-    deskGroup.add(charGroup);
+    const charHolder = this._buildCuteCharacter(member, idx);
+    deskGroup.add(charHolder.charGroup);
 
     const hitbox = new THREE.Mesh(
       new THREE.BoxGeometry(1.9, 1.8, 1.65),
@@ -975,10 +883,7 @@ export class OfficeScene3D {
 
     this.staffUnits.push({
       deskGroup,
-      charGroup,
-      headGroup,
-      leftArm,
-      rightArm,
+      charHolder,
       ring,
       phaseOffset: idx * 1.35
     });
@@ -995,6 +900,15 @@ export class OfficeScene3D {
     this.isDeveloping = active;
     this.monitors.forEach((mat) => {
       mat.emissiveIntensity = active ? 0.85 : 0.22;
+    });
+    this.staffUnits.forEach((u) => {
+      const h = u.charHolder;
+      const next = active ? h.actions['drive'] || h.actions['sit'] : h.actions['sit'] || h.actions['idle'];
+      if (next && next !== h.currentAction) {
+        h.currentAction?.fadeOut(0.25);
+        next.reset().fadeIn(0.25).play();
+        h.currentAction = next;
+      }
     });
   }
 
@@ -1055,22 +969,17 @@ export class OfficeScene3D {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
-    const t = this.clock.getElapsedTime();
+    const dt = Math.min(0.05, this.clock.getDelta());
+    const t = this.clock.elapsedTime;
+
+    this.mixers.forEach((m) => m.update(dt));
 
     this.staffUnits.forEach((unit) => {
       const p = unit.phaseOffset;
       if (this.isDeveloping) {
-        unit.charGroup.position.y = 0.48 + Math.sin(t * 7 + p) * 0.016;
-        unit.headGroup.rotation.x = 0.12 + Math.sin(t * 3.8 + p) * 0.06;
-        unit.headGroup.rotation.y = Math.sin(t * 1.9 + p) * 0.08;
-        unit.leftArm.rotation.x = Math.sin(t * 15 + p) * 0.14;
-        unit.rightArm.rotation.x = Math.cos(t * 15 + p) * 0.14;
+        unit.charHolder.charGroup.position.y = 0.2 + Math.sin(t * 6 + p) * 0.012;
       } else {
-        unit.charGroup.position.y = 0.48 + Math.sin(t * 2.2 + p) * 0.014;
-        unit.headGroup.rotation.x = Math.sin(t * 1.4 + p) * 0.04;
-        unit.headGroup.rotation.y = Math.sin(t * 0.9 + p) * 0.12;
-        unit.leftArm.rotation.x = 0;
-        unit.rightArm.rotation.x = 0;
+        unit.charHolder.charGroup.position.y = 0.2;
       }
     });
 

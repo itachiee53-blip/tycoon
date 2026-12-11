@@ -156,6 +156,7 @@ export function startNewGameProject(state, { title, genreId, themeId, platformId
     platformId,
     alloc,
     isSequel,
+    stage: 'dev', // 'dev' -> 'qa'
     progress: 0,
     points: { code: 0, art: 0, design: 0 },
     bugs: 0,
@@ -163,6 +164,39 @@ export function startNewGameProject(state, { title, genreId, themeId, platformId
   };
   saveState(state);
   return { ok: true };
+}
+
+export function publishActiveProject(state, marketingTier = 'none') {
+  if (!state.activeProject) return null;
+  const mkt =
+    marketingTier === 'big'
+      ? { cost: 8000, mult: 1.45, label: 'แคมเปญใหญ่' }
+      : marketingTier === 'indie'
+      ? { cost: 2500, mult: 1.2, label: 'โปรโมตอินดี้' }
+      : { cost: 0, mult: 1.0, label: 'ปากต่อปาก' };
+
+  if (state.cash < mkt.cost) {
+    return { ok: false, reason: `เงินไม่พอสำหรับงบการตลาด ($${mkt.cost.toLocaleString()})` };
+  }
+  state.cash -= mkt.cost;
+  const engine = ENGINES.find((e) => e.level === state.engineLevel) || ENGINES[0];
+  const report = finalizeGameRelease(state, engine, mkt);
+  saveState(state);
+  return { ok: true, report };
+}
+
+export function patchOnSaleGame(state, idx) {
+  const game = state.onSaleGames[idx];
+  if (!game || game.patched) return { ok: false, reason: 'เกมนี้ออก Patch ไปแล้ว' };
+  const cost = 1500;
+  if (state.cash < cost) return { ok: false, reason: 'เงินไม่พอออก Patch ($1,500)' };
+  state.cash -= cost;
+  game.patched = true;
+  game.bugsLeft = 0;
+  game.baseWeeklyUnits = Math.round(game.baseWeeklyUnits * 1.35);
+  state.fans += 45;
+  saveState(state);
+  return { ok: true, game };
 }
 
 export function giveCoffeeToStaff(state, idx) {
@@ -231,52 +265,56 @@ export function stepWeek(state, callbacks = {}) {
 
   if (state.activeProject) {
     const proj = state.activeProject;
-    const avgEnergyFactor =
-      state.staff.reduce((sum, m) => sum + Math.max(0.5, (m.energy ?? 100) / 100), 0) / state.staff.length;
-    const progressGain = (5.5 + state.staff.length * 1.6) * avgEnergyFactor;
-    proj.progress = Math.min(100, proj.progress + progressGain);
+    if (proj.stage === 'qa') {
+      // QA Bug-fixing phase: team actively fixes remaining bugs until player chooses to Release!
+      state.staff.forEach((member, idx) => {
+        if (proj.bugs > 0) {
+          proj.bugs = Math.max(0, proj.bugs - 1);
+          callbacks.onBubble?.(idx, 'Fixed!', 'fix');
+        } else {
+          callbacks.onBubble?.(idx, '✨ Ready!', 'design');
+        }
+      });
+    } else {
+      const avgEnergyFactor =
+        state.staff.reduce((sum, m) => sum + Math.max(0.5, (m.energy ?? 100) / 100), 0) / state.staff.length;
+      const progressGain = (6.0 + state.staff.length * 1.7) * avgEnergyFactor;
+      proj.progress = Math.min(100, proj.progress + progressGain);
 
-    const wCode = proj.alloc.code / 100;
-    const wArt = proj.alloc.art / 100;
-    const wDesign = proj.alloc.design / 100;
+      const wCode = proj.alloc.code / 100;
+      const wArt = proj.alloc.art / 100;
+      const wDesign = proj.alloc.design / 100;
 
-    state.staff.forEach((member, idx) => {
-      member.energy = Math.max(20, (member.energy ?? 100) - (state.officeTier >= 2 ? 2.5 : 3.8));
-      const eff = Math.max(0.55, member.energy / 100) * engine.mult;
-      const cGain = Math.max(1, Math.round(member.code * (0.7 + wCode) * eff));
-      const aGain = Math.max(1, Math.round(member.art * (0.7 + wArt) * eff));
-      const dGain = Math.max(1, Math.round(member.design * (0.7 + wDesign) * eff));
+      state.staff.forEach((member, idx) => {
+        member.energy = Math.max(20, (member.energy ?? 100) - (state.officeTier >= 2 ? 2.4 : 3.5));
+        const eff = Math.max(0.55, member.energy / 100) * engine.mult;
+        const cGain = Math.max(1, Math.round(member.code * (0.7 + wCode) * eff));
+        const aGain = Math.max(1, Math.round(member.art * (0.7 + wArt) * eff));
+        const dGain = Math.max(1, Math.round(member.design * (0.7 + wDesign) * eff));
 
-      proj.points.code += cGain;
-      proj.points.art += aGain;
-      proj.points.design += dGain;
+        proj.points.code += cGain;
+        proj.points.art += aGain;
+        proj.points.design += dGain;
 
-      // Passive Research Points earned during dev
-      if (Math.random() < 0.25) state.rp += 1;
+        if (Math.random() < 0.28) state.rp += 1;
 
-      const roll = Math.random();
-      if (roll < 0.34) {
-        callbacks.onBubble?.(idx, `+${cGain} Code`, 'code');
-      } else if (roll < 0.66) {
-        callbacks.onBubble?.(idx, `+${aGain} Art`, 'art');
-      } else if (roll < 0.90) {
-        callbacks.onBubble?.(idx, `+${dGain} Design`, 'design');
-      } else if (proj.progress < 75) {
-        proj.bugs += 1;
-        callbacks.onBubble?.(idx, 'Bug!', 'bug');
-      } else if (proj.bugs > 0) {
-        proj.bugs = Math.max(0, proj.bugs - 1);
-        callbacks.onBubble?.(idx, 'Fixed!', 'fix');
+        const roll = Math.random();
+        if (roll < 0.34) {
+          callbacks.onBubble?.(idx, `+${cGain} Code`, 'code');
+        } else if (roll < 0.66) {
+          callbacks.onBubble?.(idx, `+${aGain} Art`, 'art');
+        } else if (roll < 0.88) {
+          callbacks.onBubble?.(idx, `+${dGain} Design`, 'design');
+        } else {
+          proj.bugs += 1;
+          callbacks.onBubble?.(idx, 'Bug!', 'bug');
+        }
+      });
+
+      if (proj.progress >= 100) {
+        proj.stage = 'qa';
+        callbacks.onQAReady?.(proj);
       }
-    });
-
-    if (proj.progress >= 75 && proj.bugs > 0) {
-      proj.bugs = Math.max(0, proj.bugs - state.staff.length);
-    }
-
-    if (proj.progress >= 100) {
-      const releaseReport = finalizeGameRelease(state, engine);
-      callbacks.onRelease?.(releaseReport);
     }
   } else {
     state.staff.forEach((m) => {
@@ -303,7 +341,11 @@ export function stepWeek(state, callbacks = {}) {
   saveState(state);
 }
 
-function finalizeGameRelease(state, engine) {
+function clampScore(v) {
+  return Number(Math.max(1.5, Math.min(9.9, v)).toFixed(1));
+}
+
+function finalizeGameRelease(state, engine, marketing = { mult: 1.0, label: 'ปากต่อปาก' }) {
   const proj = state.activeProject;
   const genre = GENRES.find((g) => g.id === proj.genreId) || GENRES[0];
   const theme = THEMES.find((t) => t.id === proj.themeId) || THEMES[0];
@@ -316,39 +358,67 @@ function finalizeGameRelease(state, engine) {
     design: proj.points.design / totalPts
   };
 
-  const diff =
-    Math.abs(actual.code - genre.ideal.code) +
-    Math.abs(actual.art - genre.ideal.art) +
-    Math.abs(actual.design - genre.ideal.design);
-  const alignScore = Math.max(0, 1 - diff / 1.2);
-
   const hasSynergy = theme.synergy.includes(genre.id);
   const matchesTrend = state.trend && (state.trend.genreId === genre.id || state.trend.themeId === theme.id);
-  const qualityFactor = Math.min(1, totalPts / (85 + state.staff.length * 32));
-  const bugPenalty = Math.min(2.4, proj.bugs * 0.25);
+  const scaleRef = 32 + state.staff.length * 14;
 
-  let rawScore =
-    4.0 +
-    alignScore * 2.5 +
-    qualityFactor * 2.1 +
-    engine.scoreBonus +
-    (hasSynergy ? 1.0 : 0) +
-    (proj.isSequel ? 0.45 : 0) -
-    bugPenalty;
-  rawScore = Math.max(1.5, Math.min(9.9, rawScore));
+  // 4 Realistic Cause-and-Effect Pillars
+  const codeRatioFit = Math.max(0, 1 - Math.abs(actual.code - genre.ideal.code) * 2.2);
+  const artRatioFit = Math.max(0, 1 - Math.abs(actual.art - genre.ideal.art) * 2.2);
+  const designRatioFit = Math.max(0, 1 - Math.abs(actual.design - genre.ideal.design) * 2.2);
 
-  const reviews = CRITICS.map((c) => {
-    const jitter = (Math.random() - 0.5) * 1.0;
-    const score = Math.max(1, Math.min(10, Number((rawScore + jitter).toFixed(1))));
-    const quote = score >= 7.5 ? c.quoteGood : score >= 5.5 ? c.quoteMid : c.quoteBad;
-    return { critic: c.name, score, quote };
-  });
+  const enginePenalty = (platform.id === 'console' || platform.id === 'vr') && state.engineLevel < 2 ? 1.5 : 0;
 
-  const avgScore = Number((reviews.reduce((s, r) => s + r.score, 0) / reviews.length).toFixed(1));
+  const gameplayScore = clampScore(4.2 + codeRatioFit * 3.0 + Math.min(2.2, proj.points.code / scaleRef * 1.4) + engine.scoreBonus * 0.4);
+  const graphicsScore = clampScore(4.0 + artRatioFit * 2.8 + Math.min(2.4, proj.points.art / scaleRef * 1.5) + engine.scoreBonus * 0.9 - enginePenalty);
+  const storyScore = clampScore(4.1 + designRatioFit * 2.8 + Math.min(2.0, proj.points.design / scaleRef * 1.4) + (hasSynergy ? 1.1 : -0.4));
+  const polishScore = clampScore(9.4 - proj.bugs * 0.95);
+
+  // Cause-and-effect specific critic reviews (never random!)
+  const gameplayComment =
+    actual.code < genre.ideal.code - 0.12
+      ? `เกมแนว ${genre.name} ควรทุ่มเวลาให้ระบบ Code/Gameplay มากกว่านี้ ตอนนี้การควบคุมยังแข็งๆ อยู่`
+      : gameplayScore >= 8
+      ? `ระบบการเล่นของแนว ${genre.name} ลื่นไหล สนุกติดมือมาก!`
+      : `ระบบการเล่นอยู่ในเกณฑ์ใช้ได้ แต่ยังเพิ่มความลึกได้อีก`;
+
+  const graphicsComment =
+    enginePenalty > 0
+      ? `กราฟิกจาก ${engine.name} ดูล้าสมัยไปหน่อยสำหรับแพลตฟอร์ม ${platform.name} ควรวิจัย Engine ใหม่`
+      : actual.art < genre.ideal.art - 0.12
+      ? `งานภาพยังดูเรียบเกินไปเพราะลงสัดส่วน Art น้อยไปนิด`
+      : graphicsScore >= 8
+      ? `งานภาพสวยงามมีเอกลักษณ์และเข้ากับธีม ${theme.name} สุดๆ!`
+      : `งานภาพน่ารักสะอาดตาตามมาตรฐานเกมอินดี้`;
+
+  const storyComment =
+    !hasSynergy
+      ? `ธีม ${theme.name} กับแนว ${genre.name} ดูไม่ค่อยเข้ากันเท่าไหร่ เลยขาดเสน่ห์ไปนิด`
+      : actual.design < genre.ideal.design - 0.12
+      ? `ธีม ${theme.name} เข้ากับ ${genre.name} ดีนะ แต่ลงเวลาให้ Story/Design น้อยไปหน่อย`
+      : `การจับคู่ ${theme.name} + ${genre.name} ลงตัวมาก เนื้อเรื่องและด่านออกแบบมาดีเยี่ยม!`;
+
+  const polishComment =
+    proj.bugs === 0
+      ? `ประทับใจมาก! เกมลื่นไหลไร้บั๊กตั้งแต่วันแรกที่วางขาย (0 Bugs)`
+      : proj.bugs <= 2
+      ? `พบบั๊กเล็กน้อย ${proj.bugs} จุด แต่โดยรวมเล่นได้ราบรื่นดี`
+      : `เสียดายที่รีบปล่อยขายทั้งที่ยังมีบั๊กเหลือถึง ${proj.bugs} จุด แนะนำให้รีบออก Patch แก้ด่วน!`;
+
+  const reviews = [
+    { critic: 'PixelWeekly (Gameplay)', score: gameplayScore, quote: gameplayComment },
+    { critic: 'ArtFrame (Graphics)', score: graphicsScore, quote: graphicsComment },
+    { critic: 'StoryCraft (Design)', score: storyScore, quote: storyComment },
+    { critic: 'TechCheck (QA/Polish)', score: polishScore, quote: polishComment }
+  ];
+
+  const avgScore = Number(((gameplayScore + graphicsScore + storyScore + polishScore) / 4).toFixed(1));
   const trendMult = matchesTrend ? 1.25 : 1.0;
   const sequelMult = proj.isSequel ? 1.2 : 1.0;
-  const baseWeeklyUnits = Math.round((130 + state.fans * 1.9) * (avgScore / 5) * platform.reach * trendMult * sequelMult);
-  const fanGain = Math.round(avgScore * 45 + (avgScore >= 8 ? 250 : 0));
+  const baseWeeklyUnits = Math.round(
+    (130 + state.fans * 1.9) * (avgScore / 5) * platform.reach * trendMult * sequelMult * marketing.mult
+  );
+  const fanGain = Math.round(avgScore * 45 + (avgScore >= 8 ? 240 : 0));
   const rpGain = Math.round(6 + avgScore * 1.6);
 
   state.fans += fanGain;
@@ -360,11 +430,14 @@ function finalizeGameRelease(state, engine) {
     theme: theme.name,
     platform: platform.name,
     avgScore,
+    pillars: { gameplayScore, graphicsScore, storyScore, polishScore },
     reviews,
     hasSynergy,
     matchesTrend,
     isSequel: proj.isSequel,
+    marketingLabel: marketing.label,
     bugsLeft: proj.bugs,
+    patched: proj.bugs === 0,
     fanGain,
     rpGain,
     pricePerUnit: 18 + (state.engineLevel - 1) * 4,
