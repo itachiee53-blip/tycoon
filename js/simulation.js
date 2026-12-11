@@ -1,22 +1,39 @@
-import { CRITICS, GENRES, OFFICE_TIERS, PLATFORMS, THEMES } from './gameData.js';
+import {
+  CRITICS,
+  ENGINES,
+  GENRES,
+  MILESTONES,
+  OFFICE_TIERS,
+  PLATFORMS,
+  RANDOM_EVENTS,
+  THEMES
+} from './gameData.js';
 
-const SAVE_KEY = 'cozy_tycoon_3d_save_v2';
+const SAVE_KEY = 'cozy_tycoon_3d_save_v3';
 
-function pickRandomTrend() {
-  const g = GENRES[Math.floor(Math.random() * GENRES.length)];
-  const t = THEMES.find((th) => th.synergy.includes(g.id)) || THEMES[0];
+function pickRandomTrend(state) {
+  const unlockedGenres = GENRES.filter((g) => g.starter || state?.unlockedGenres?.includes(g.id));
+  const unlockedThemes = THEMES.filter((t) => t.starter || state?.unlockedThemes?.includes(t.id));
+  const g = unlockedGenres[Math.floor(Math.random() * unlockedGenres.length)] || GENRES[0];
+  const t = unlockedThemes.find((th) => th.synergy.includes(g.id)) || unlockedThemes[0] || THEMES[0];
   return { genreId: g.id, themeId: t.id, label: `${t.icon} ${t.name} + ${g.icon} ${g.name}` };
 }
 
 export function createInitialState() {
-  return {
+  const base = {
     studioName: 'Cozy Pixel Studio',
     studioLevel: 1,
-    cash: 50000,
-    fans: 120,
+    cash: 28000,
+    fans: 80,
+    rp: 10, // Research Points
     week: 1,
     officeTier: 1,
-    trend: pickRandomTrend(),
+    engineLevel: 1,
+    unlockedGenres: GENRES.filter((g) => g.starter).map((g) => g.id),
+    unlockedThemes: THEMES.filter((t) => t.starter).map((t) => t.id),
+    unlockedPlatforms: PLATFORMS.filter((p) => p.starter).map((p) => p.id),
+    unlockedResearch: [],
+    completedMilestones: [],
     staff: [
       {
         id: 'founder',
@@ -36,6 +53,8 @@ export function createInitialState() {
     onSaleGames: [],
     history: []
   };
+  base.trend = pickRandomTrend(base);
+  return base;
 }
 
 export function loadState() {
@@ -45,7 +64,7 @@ export function loadState() {
     const parsed = JSON.parse(raw);
     const merged = { ...createInitialState(), ...parsed };
     merged.staff = merged.staff.map((s) => ({ energy: 100, level: 1, avatar: '🧑‍💻', ...s }));
-    if (!merged.trend) merged.trend = pickRandomTrend();
+    if (!merged.trend) merged.trend = pickRandomTrend(merged);
     return merged;
   } catch {
     return createInitialState();
@@ -81,7 +100,49 @@ export function getTrophyCount(state) {
   return state.history.filter((g) => g.avgScore >= 7.5).length;
 }
 
-export function startNewGameProject(state, { title, genreId, themeId, platformId, alloc }) {
+export function getCurrentMilestone(state) {
+  return MILESTONES.find((m) => !state.completedMilestones.includes(m.id)) || null;
+}
+
+export function checkMilestones(state, onToast) {
+  let changed = false;
+  MILESTONES.forEach((m) => {
+    if (!state.completedMilestones.includes(m.id) && m.check(state)) {
+      state.completedMilestones.push(m.id);
+      state.cash += m.cash;
+      state.rp += m.rp;
+      changed = true;
+      onToast?.(`🎯 สำเร็จภารกิจ: ${m.title} (+$${m.cash.toLocaleString()}, +${m.rp} RP)`);
+    }
+  });
+  if (changed) saveState(state);
+  return changed;
+}
+
+export function unlockResearch(state, item) {
+  if (state.unlockedResearch.includes(item.id)) return { ok: false, reason: 'วิจัยรายการนี้ไปแล้ว' };
+  if (state.rp < item.rpCost) return { ok: false, reason: `แต้มวิจัยไม่พอ (ต้องการ ${item.rpCost} RP)` };
+  if (state.cash < item.cashCost) return { ok: false, reason: `เงินทุนไม่พอ ($${item.cashCost.toLocaleString()})` };
+
+  state.rp -= item.rpCost;
+  state.cash -= item.cashCost;
+  state.unlockedResearch.push(item.id);
+
+  if (item.type === 'genre' && !state.unlockedGenres.includes(item.target)) {
+    state.unlockedGenres.push(item.target);
+  } else if (item.type === 'theme' && !state.unlockedThemes.includes(item.target)) {
+    state.unlockedThemes.push(item.target);
+  } else if (item.type === 'platform' && !state.unlockedPlatforms.includes(item.target)) {
+    state.unlockedPlatforms.push(item.target);
+  } else if (item.type === 'engine') {
+    state.engineLevel = Math.max(state.engineLevel, item.target);
+  }
+
+  saveState(state);
+  return { ok: true };
+}
+
+export function startNewGameProject(state, { title, genreId, themeId, platformId, alloc, isSequel = false }) {
   const platform = PLATFORMS.find((p) => p.id === platformId) || PLATFORMS[0];
   if (state.cash < platform.devCost) {
     return { ok: false, reason: 'เงินทุนไม่พอสำหรับค่าพัฒนาแพลตฟอร์มนี้' };
@@ -94,6 +155,7 @@ export function startNewGameProject(state, { title, genreId, themeId, platformId
     themeId,
     platformId,
     alloc,
+    isSequel,
     progress: 0,
     points: { code: 0, art: 0, design: 0 },
     bugs: 0,
@@ -137,7 +199,8 @@ export function runContract(state, contract) {
     m.energy = Math.max(10, (m.energy ?? 100) - contract.energyCost);
   });
   state.cash += contract.reward;
-  if (contract.id === 'c2') state.fans += 15;
+  state.rp += contract.rpReward || 4;
+  if (contract.id === 'c2') state.fans += 20;
   saveState(state);
   return { ok: true };
 }
@@ -145,13 +208,17 @@ export function runContract(state, contract) {
 export function stepWeek(state, callbacks = {}) {
   state.week += 1;
 
-  // Rotate market trend every 10 weeks
   if (state.week % 10 === 1 && state.week > 1) {
-    state.trend = pickRandomTrend();
+    state.trend = pickRandomTrend(state);
     callbacks.onToast?.(`🔥 เทรนด์ตลาดใหม่: ${state.trend.label}`);
   }
 
-  // Monthly salary every 4 weeks
+  // Random interactive studio event every 14 weeks (when no modal blocks)
+  if (state.week % 14 === 6 && state.week > 6) {
+    const ev = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+    callbacks.onEvent?.(ev);
+  }
+
   if (state.week % 4 === 1 && state.week > 1) {
     const totalSalary = state.staff.reduce((sum, s) => sum + (s.salary || 0), 0);
     if (totalSalary > 0) {
@@ -160,7 +227,8 @@ export function stepWeek(state, callbacks = {}) {
     }
   }
 
-  // Staff energy recovery when idle, gentle drain when developing
+  const engine = ENGINES.find((e) => e.level === state.engineLevel) || ENGINES[0];
+
   if (state.activeProject) {
     const proj = state.activeProject;
     const avgEnergyFactor =
@@ -173,8 +241,8 @@ export function stepWeek(state, callbacks = {}) {
     const wDesign = proj.alloc.design / 100;
 
     state.staff.forEach((member, idx) => {
-      member.energy = Math.max(20, (member.energy ?? 100) - (state.officeTier >= 2 ? 2.5 : 4));
-      const eff = Math.max(0.55, member.energy / 100);
+      member.energy = Math.max(20, (member.energy ?? 100) - (state.officeTier >= 2 ? 2.5 : 3.8));
+      const eff = Math.max(0.55, member.energy / 100) * engine.mult;
       const cGain = Math.max(1, Math.round(member.code * (0.7 + wCode) * eff));
       const aGain = Math.max(1, Math.round(member.art * (0.7 + wArt) * eff));
       const dGain = Math.max(1, Math.round(member.design * (0.7 + wDesign) * eff));
@@ -182,6 +250,9 @@ export function stepWeek(state, callbacks = {}) {
       proj.points.code += cGain;
       proj.points.art += aGain;
       proj.points.design += dGain;
+
+      // Passive Research Points earned during dev
+      if (Math.random() < 0.25) state.rp += 1;
 
       const roll = Math.random();
       if (roll < 0.34) {
@@ -204,7 +275,7 @@ export function stepWeek(state, callbacks = {}) {
     }
 
     if (proj.progress >= 100) {
-      const releaseReport = finalizeGameRelease(state);
+      const releaseReport = finalizeGameRelease(state, engine);
       callbacks.onRelease?.(releaseReport);
     }
   } else {
@@ -213,7 +284,6 @@ export function stepWeek(state, callbacks = {}) {
     });
   }
 
-  // Active Sales Tick
   for (let i = state.onSaleGames.length - 1; i >= 0; i--) {
     const game = state.onSaleGames[i];
     const weeklySales = Math.round(game.baseWeeklyUnits * Math.pow(0.76, game.weeksOnMarket));
@@ -228,12 +298,12 @@ export function stepWeek(state, callbacks = {}) {
     }
   }
 
-  // Studio Level progression
   state.studioLevel = 1 + Math.floor(state.fans / 600);
+  checkMilestones(state, callbacks.onToast);
   saveState(state);
 }
 
-function finalizeGameRelease(state) {
+function finalizeGameRelease(state, engine) {
   const proj = state.activeProject;
   const genre = GENRES.find((g) => g.id === proj.genreId) || GENRES[0];
   const theme = THEMES.find((t) => t.id === proj.themeId) || THEMES[0];
@@ -254,14 +324,21 @@ function finalizeGameRelease(state) {
 
   const hasSynergy = theme.synergy.includes(genre.id);
   const matchesTrend = state.trend && (state.trend.genreId === genre.id || state.trend.themeId === theme.id);
-  const qualityFactor = Math.min(1, totalPts / (90 + state.staff.length * 35));
-  const bugPenalty = Math.min(2.5, proj.bugs * 0.25);
+  const qualityFactor = Math.min(1, totalPts / (85 + state.staff.length * 32));
+  const bugPenalty = Math.min(2.4, proj.bugs * 0.25);
 
-  let rawScore = 4.3 + alignScore * 2.8 + qualityFactor * 2.2 + (hasSynergy ? 1.1 : 0) - bugPenalty;
+  let rawScore =
+    4.0 +
+    alignScore * 2.5 +
+    qualityFactor * 2.1 +
+    engine.scoreBonus +
+    (hasSynergy ? 1.0 : 0) +
+    (proj.isSequel ? 0.45 : 0) -
+    bugPenalty;
   rawScore = Math.max(1.5, Math.min(9.9, rawScore));
 
   const reviews = CRITICS.map((c) => {
-    const jitter = (Math.random() - 0.5) * 1.1;
+    const jitter = (Math.random() - 0.5) * 1.0;
     const score = Math.max(1, Math.min(10, Number((rawScore + jitter).toFixed(1))));
     const quote = score >= 7.5 ? c.quoteGood : score >= 5.5 ? c.quoteMid : c.quoteBad;
     return { critic: c.name, score, quote };
@@ -269,10 +346,13 @@ function finalizeGameRelease(state) {
 
   const avgScore = Number((reviews.reduce((s, r) => s + r.score, 0) / reviews.length).toFixed(1));
   const trendMult = matchesTrend ? 1.25 : 1.0;
-  const baseWeeklyUnits = Math.round((130 + state.fans * 1.85) * (avgScore / 5) * platform.reach * trendMult);
-  const fanGain = Math.round(avgScore * 45 + (avgScore >= 8 ? 240 : 0));
+  const sequelMult = proj.isSequel ? 1.2 : 1.0;
+  const baseWeeklyUnits = Math.round((130 + state.fans * 1.9) * (avgScore / 5) * platform.reach * trendMult * sequelMult);
+  const fanGain = Math.round(avgScore * 45 + (avgScore >= 8 ? 250 : 0));
+  const rpGain = Math.round(6 + avgScore * 1.6);
 
   state.fans += fanGain;
+  state.rp += rpGain;
 
   const released = {
     title: proj.title,
@@ -283,9 +363,11 @@ function finalizeGameRelease(state) {
     reviews,
     hasSynergy,
     matchesTrend,
+    isSequel: proj.isSequel,
     bugsLeft: proj.bugs,
     fanGain,
-    pricePerUnit: 18,
+    rpGain,
+    pricePerUnit: 18 + (state.engineLevel - 1) * 4,
     baseWeeklyUnits,
     weeksOnMarket: 0,
     totalUnits: 0,

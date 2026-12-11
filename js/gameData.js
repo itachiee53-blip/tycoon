@@ -1,43 +1,112 @@
 export const GENRES = [
-  { id: 'action', name: 'Action', icon: '⚔️', desc: 'เน้นความมันส์และระบบต่อสู้', ideal: { code: 0.45, art: 0.35, design: 0.20 } },
-  { id: 'rpg', name: 'RPG', icon: '🧙', desc: 'เนื้อเรื่องเข้มข้น พัฒนาตัวละคร', ideal: { code: 0.30, art: 0.30, design: 0.40 } },
-  { id: 'sim', name: 'Simulation', icon: '🏡', desc: 'จำลองชีวิต/บริหาร ระบบลึก', ideal: { code: 0.40, art: 0.20, design: 0.40 } },
-  { id: 'puzzle', name: 'Puzzle', icon: '🧩', desc: 'ลับสมอง เล่นเพลินทุกวัย', ideal: { code: 0.35, art: 0.25, design: 0.40 } },
-  { id: 'strategy', name: 'Strategy', icon: '♟️', desc: 'วางแผนกลยุทธ์และจัดการทรัพยากร', ideal: { code: 0.45, art: 0.20, design: 0.35 } }
+  { id: 'puzzle', name: 'Puzzle', icon: '🧩', starter: true, ideal: { code: 0.35, art: 0.25, design: 0.40 } },
+  { id: 'sim', name: 'Simulation', icon: '🏡', starter: true, ideal: { code: 0.40, art: 0.20, design: 0.40 } },
+  { id: 'action', name: 'Action', icon: '⚔️', starter: false, ideal: { code: 0.45, art: 0.35, design: 0.20 } },
+  { id: 'rpg', name: 'RPG', icon: '🧙', starter: false, ideal: { code: 0.30, art: 0.30, design: 0.40 } },
+  { id: 'strategy', name: 'Strategy', icon: '♟️', starter: false, ideal: { code: 0.45, art: 0.20, design: 0.35 } },
+  { id: 'openworld', name: 'Open World', icon: '🌍', starter: false, ideal: { code: 0.35, art: 0.40, design: 0.25 } }
 ];
 
 export const THEMES = [
-  { id: 'fantasy', name: 'Fantasy', icon: '🐉', synergy: ['rpg', 'strategy'] },
-  { id: 'scifi', name: 'Sci-Fi', icon: '🚀', synergy: ['action', 'strategy', 'sim'] },
-  { id: 'cyberpunk', name: 'Cyberpunk', icon: '🌆', synergy: ['action', 'rpg'] },
-  { id: 'life', name: 'Cozy Life', icon: '☕', synergy: ['sim', 'puzzle'] },
-  { id: 'horror', name: 'Horror', icon: '👻', synergy: ['action', 'puzzle'] }
+  { id: 'life', name: 'Cozy Life', icon: '☕', starter: true, synergy: ['sim', 'puzzle'] },
+  { id: 'fantasy', name: 'Fantasy', icon: '🐉', starter: true, synergy: ['rpg', 'strategy', 'openworld'] },
+  { id: 'scifi', name: 'Sci-Fi', icon: '🚀', starter: false, synergy: ['action', 'strategy', 'sim'] },
+  { id: 'cyberpunk', name: 'Cyberpunk', icon: '🌆', starter: false, synergy: ['action', 'rpg', 'openworld'] },
+  { id: 'horror', name: 'Horror', icon: '👻', starter: false, synergy: ['action', 'puzzle'] },
+  { id: 'mecha', name: 'Mecha', icon: '🤖', starter: false, synergy: ['action', 'strategy'] }
 ];
 
 export const PLATFORMS = [
-  { id: 'mobile', name: 'Mobile', icon: '📱', devCost: 3500, reach: 1.15 },
-  { id: 'pc', name: 'PC Steam', icon: '💻', devCost: 5000, reach: 1.05 },
-  { id: 'console', name: 'Console', icon: '🎮', devCost: 9000, reach: 1.4 }
+  { id: 'mobile', name: 'Mobile', icon: '📱', starter: true, devCost: 3000, reach: 1.0 },
+  { id: 'pc', name: 'PC Steam', icon: '💻', starter: false, devCost: 6000, reach: 1.35 },
+  { id: 'console', name: 'Console', icon: '🎮', starter: false, devCost: 11000, reach: 1.75 },
+  { id: 'vr', name: 'VR Headset', icon: '🥽', starter: false, devCost: 16000, reach: 2.2 }
+];
+
+export const ENGINES = [
+  { level: 1, name: 'Engine v1: Indie 2D', mult: 1.0, scoreBonus: 0 },
+  { level: 2, name: 'Engine v2: Cozy 3D', mult: 1.3, scoreBonus: 0.6 },
+  { level: 3, name: 'Engine v3: Ray-Traced AAA', mult: 1.65, scoreBonus: 1.2 },
+  { level: 4, name: 'Engine v4: Next-Gen AI', mult: 2.1, scoreBonus: 1.8 }
+];
+
+export const RESEARCH_ITEMS = [
+  { id: 'plat_pc', type: 'platform', target: 'pc', name: 'ปลดล็อก PC Steam', icon: '💻', rpCost: 15, cashCost: 4000, desc: 'ขยายตลาดสู่ PC ยอดขายสูงขึ้น 35%' },
+  { id: 'gen_action', type: 'genre', target: 'action', name: 'แนวเกม Action', icon: '⚔️', rpCost: 12, cashCost: 2500, desc: 'สร้างเกมแอ็กชันสุดมันส์' },
+  { id: 'gen_rpg', type: 'genre', target: 'rpg', name: 'แนวเกม RPG', icon: '🧙', rpCost: 18, cashCost: 3500, desc: 'สร้างเกม RPG เนื้อเรื่องเข้มข้น' },
+  { id: 'thm_scifi', type: 'theme', target: 'scifi', name: 'ธีม Sci-Fi', icon: '🚀', rpCost: 14, cashCost: 2500, desc: 'เข้าคู่ได้ดีกับ Action / Sim / Strategy' },
+  { id: 'eng_2', type: 'engine', target: 2, name: 'Engine v2: Cozy 3D', icon: '🧊', rpCost: 25, cashCost: 12000, desc: 'เพิ่มความเร็วพัฒนา +30% และโบนัสคะแนนรีวิว' },
+  { id: 'gen_strategy', type: 'genre', target: 'strategy', name: 'แนวเกม Strategy', icon: '♟️', rpCost: 22, cashCost: 4500, desc: 'สร้างเกมวางแผนกลยุทธ์ระดับโปร' },
+  { id: 'thm_cyber', type: 'theme', target: 'cyberpunk', name: 'ธีม Cyberpunk', icon: '🌆', rpCost: 24, cashCost: 5000, desc: 'ธีมโลกอนาคตสุดฮิต' },
+  { id: 'plat_console', type: 'platform', target: 'console', name: 'ปลดล็อก Console', icon: '🎮', rpCost: 35, cashCost: 15000, desc: 'ตลาดคอนโซล ยอดขายพุ่ง 1.75x' },
+  { id: 'gen_openworld', type: 'genre', target: 'openworld', name: 'แนว Open World', icon: '🌍', rpCost: 45, cashCost: 20000, desc: 'เกมโลกเปิดขนาดยักษ์' },
+  { id: 'eng_3', type: 'engine', target: 3, name: 'Engine v3: Ray-Traced AAA', icon: '✨', rpCost: 55, cashCost: 38000, desc: 'ภาพสวยระดับ AAA โบนัสคะแนนรีวิว +1.2' },
+  { id: 'plat_vr', type: 'platform', target: 'vr', name: 'ปลดล็อก VR Headset', icon: '🥽', rpCost: 65, cashCost: 45000, desc: 'แพลตฟอร์มยุคใหม่ ยอดขาย 2.2x' },
+  { id: 'eng_4', type: 'engine', target: 4, name: 'Engine v4: Next-Gen AI', icon: '🌟', rpCost: 90, cashCost: 75000, desc: 'เอนจินขั้นสุดยอด เร็ว 2.1x + โบนัสคะแนน +1.8' }
 ];
 
 export const OFFICE_TIERS = [
-  { tier: 1, name: 'Cozy Starter Room', capacity: 2, upgradeCost: 0, perks: 'โต๊ะ 2 ตัว • มุมกาแฟเริ่มต้น' },
-  { tier: 2, name: 'Indie Cozy Studio', capacity: 4, upgradeCost: 35000, perks: 'โต๊ะ 4 ตัว • โซฟาพักผ่อนฟื้นพลังงานไวขึ้น' },
-  { tier: 3, name: 'AAA Creative Floor', capacity: 6, upgradeCost: 95000, perks: 'โต๊ะ 6 ตัว • ขยายสตูดิโอเต็มรูปแบบ' }
+  { tier: 1, name: 'Cozy Starter Room', capacity: 2, upgradeCost: 0, perks: 'โต๊ะ 2 ตัว • จุดเริ่มต้นสตูดิโออินดี้' },
+  { tier: 2, name: 'Indie Cozy Studio', capacity: 4, upgradeCost: 32000, perks: 'โต๊ะ 4 ตัว • โซฟาพักผ่อนฟื้นพลังงานไวขึ้น' },
+  { tier: 3, name: 'Dream Creative Loft', capacity: 6, upgradeCost: 85000, perks: 'โต๊ะ 6 ตัว • ตู้เกม Arcade เพิ่มความสุขทีมงาน' },
+  { tier: 4, name: 'AAA Sky Penthouse', capacity: 8, upgradeCost: 190000, perks: 'โต๊ะ 8 ตัว • สตูดิโอระดับโลกเต็มรูปแบบ' }
 ];
 
 export const HIRE_CANDIDATES = [
-  { id: 'prog1', name: 'ต้น', role: 'Programmer', avatar: '🧑‍💻', hireCost: 8000, salary: 1200, code: 3, art: 1, design: 1, level: 1, energy: 100, shirtColor: '#3b82f6' },
-  { id: 'art1', name: 'มายด์', role: '3D Artist', avatar: '👩‍🎨', hireCost: 8500, salary: 1250, code: 1, art: 3, design: 1, level: 1, energy: 100, shirtColor: '#ec4899' },
-  { id: 'des1', name: 'เจมส์', role: 'Game Designer', avatar: '🧠', hireCost: 9000, salary: 1300, code: 1, art: 1, design: 3, level: 1, energy: 100, shirtColor: '#10b981' },
-  { id: 'prog2', name: 'นนท์', role: 'Senior Dev', avatar: '⚡', hireCost: 18000, salary: 2200, code: 5, art: 1, design: 2, level: 2, energy: 100, shirtColor: '#6366f1' },
-  { id: 'art2', name: 'ฟ้า', role: 'Lead Artist', avatar: '✨', hireCost: 18500, salary: 2200, code: 1, art: 5, design: 2, level: 2, energy: 100, shirtColor: '#f43f5e' }
+  { id: 'prog1', name: 'ต้น', role: 'Programmer', avatar: '🧑‍💻', hireCost: 7500, salary: 1100, code: 3, art: 1, design: 1, level: 1, energy: 100, shirtColor: '#3b82f6' },
+  { id: 'art1', name: 'มายด์', role: '3D Artist', avatar: '👩‍🎨', hireCost: 8000, salary: 1150, code: 1, art: 3, design: 1, level: 1, energy: 100, shirtColor: '#ec4899' },
+  { id: 'des1', name: 'เจมส์', role: 'Game Designer', avatar: '🧠', hireCost: 8500, salary: 1200, code: 1, art: 1, design: 3, level: 1, energy: 100, shirtColor: '#10b981' },
+  { id: 'prog2', name: 'นนท์', role: 'Senior Dev', avatar: '⚡', hireCost: 18000, salary: 2100, code: 5, art: 1, design: 2, level: 2, energy: 100, shirtColor: '#6366f1' },
+  { id: 'art2', name: 'ฟ้า', role: 'Lead Artist', avatar: '✨', hireCost: 18500, salary: 2100, code: 1, art: 5, design: 2, level: 2, energy: 100, shirtColor: '#f43f5e' },
+  { id: 'des2', name: 'พีท', role: 'Creative Director', avatar: '🎬', hireCost: 26000, salary: 2900, code: 2, art: 3, design: 6, level: 3, energy: 100, shirtColor: '#8b5cf6' },
+  { id: 'tech1', name: 'บอส', role: 'Engine Architect', avatar: '🚀', hireCost: 35000, salary: 3600, code: 7, art: 2, design: 3, level: 3, energy: 100, shirtColor: '#0ea5e9' }
 ];
 
 export const CONTRACTS = [
-  { id: 'c1', title: 'ทำ UI เมนูให้เกมอินดี้', icon: '🎨', reward: 4500, energyCost: 15, desc: 'งานด่วนรับเงินทันที ใช้พลังงานทีมเล็กน้อย' },
-  { id: 'c2', title: 'ช่วยแก้บั๊กฟิสิกส์ 3D', icon: '🛠️', reward: 7500, energyCost: 22, desc: 'งานแก้บั๊กเฉพาะทาง ได้เงินดีและได้แฟนคลับ +15' },
-  { id: 'c3', title: 'ออกแบบด่าน Demo งานเกม', icon: '🗺️', reward: 11000, energyCost: 30, desc: 'งานใหญ่ค่าตอบแทนสูง เหมาะกับทีมที่พร้อมลุย' }
+  { id: 'c1', title: 'ทำ UI เมนูให้เกมอินดี้', icon: '🎨', reward: 4500, rpReward: 4, energyCost: 14, desc: 'งานด่วนรับเงิน +4 RP ใช้พลังงานเล็กน้อย' },
+  { id: 'c2', title: 'ช่วยแก้บั๊กฟิสิกส์ 3D', icon: '🛠️', reward: 7500, rpReward: 8, energyCost: 22, desc: 'งานเฉพาะทาง ได้เงินดี +8 RP และแฟนคลับ +20' },
+  { id: 'c3', title: 'ออกแบบด่าน Demo งานเกม', icon: '🗺️', reward: 12000, rpReward: 12, energyCost: 28, desc: 'งานใหญ่ค่าตอบแทนสูง +12 RP' }
+];
+
+export const MILESTONES = [
+  { id: 'm1', title: 'ปล่อยเกมแรกของสตูดิโอ', check: (s) => s.history.length >= 1, cash: 5000, rp: 15 },
+  { id: 'm2', title: 'จ้างพนักงานคนที่ 2 เข้าร่วมทีม', check: (s) => s.staff.length >= 2, cash: 4000, rp: 15 },
+  { id: 'm3', title: 'วิจัยปลดล็อกเทคโนโลยีแรกในศูนย์วิจัย', check: (s) => s.unlockedResearch.length >= 1, cash: 6000, rp: 20 },
+  { id: 'm4', title: 'สร้างเกมที่ได้คะแนนรีวิว 7.5 ขึ้นไป', check: (s) => s.history.some((g) => g.avgScore >= 7.5), cash: 10000, rp: 25 },
+  { id: 'm5', title: 'อัปเกรดเป็น Indie Cozy Studio (Tier 2)', check: (s) => s.officeTier >= 2, cash: 15000, rp: 30 },
+  { id: 'm6', title: 'สะสมแฟนคลับครบ 1,500 คน', check: (s) => s.fans >= 1500, cash: 20000, rp: 35 },
+  { id: 'm7', title: 'สร้างเกมระดับ Hit (คะแนน 8.5+)', check: (s) => s.history.some((g) => g.avgScore >= 8.5), cash: 35000, rp: 50 },
+  { id: 'm8', title: 'อัปเกรดเป็น Dream Creative Loft (Tier 3)', check: (s) => s.officeTier >= 3, cash: 50000, rp: 60 }
+];
+
+export const RANDOM_EVENTS = [
+  {
+    id: 'ev_streamer',
+    title: '🎥 สตรีมเมอร์ดังสนใจสตูดิโอของคุณ!',
+    desc: 'สตรีมเมอร์สายเกมอินดี้ชวนส่งโค้ดเกมไปลองเล่นออกสตรีมสด คุณจะทำยังไงดี?',
+    choices: [
+      { label: 'ส่งโค้ด + สปอนเซอร์ ($3,000)', effect: (s) => { if (s.cash >= 3000) { s.cash -= 3000; s.fans += 260; return '🔥 กระแสแรงมาก! แฟนคลับพุ่ง +260 คน'; } s.fans += 80; return 'เงินไม่พอสปอนเซอร์ แต่สตรีมเมอร์ก็ช่วยแชร์ให้ (+80 แฟนคลับ)'; } },
+      { label: 'ส่งโค้ดให้ฟรีๆ (ไม่เสียเงิน)', effect: (s) => { s.fans += 110; s.rp += 8; return '✨ ได้แฟนคลับเพิ่ม +110 คน และ +8 RP'; } }
+    ]
+  },
+  {
+    id: 'ev_gamejam',
+    title: '🏆 งาน Cozy Game Jam ประจำปี!',
+    desc: 'ทีมงานอยากลองเข้าร่วม Game Jam 48 ชั่วโมงเพื่อฝึกฝีมือและเก็บไอเดียใหม่ๆ',
+    choices: [
+      { label: 'ส่งทีมลุยเลย! (ใช้พลังงาน -15%)', effect: (s) => { s.staff.forEach((m) => (m.energy = Math.max(20, m.energy - 15))); s.rp += 22; s.fans += 90; return '💡 ได้ไอเดียเพียบ! +22 RP และ +90 แฟนคลับ'; } },
+      { label: 'พักผ่อนเอาแรงดีกว่า', effect: (s) => { s.staff.forEach((m) => (m.energy = Math.min(100, m.energy + 30))); return '☕ ทีมงานสดชื่นขึ้น +30% พลังงาน!'; } }
+    ]
+  },
+  {
+    id: 'ev_investor',
+    title: '💼 กองทุนเกมอินดี้เสนอทุนสนับสนุน!',
+    desc: 'ผู้จัดงานเกมเห็นแววสตูดิโอของคุณ เลยเสนอทุนช่วยพัฒนาเกมให้เลือก 2 แบบ',
+    choices: [
+      { label: 'รับเงินทุนสด +$8,000', effect: (s) => { s.cash += 8000; return '💰 ได้รับทุนสนับสนุน +$8,000!'; } },
+      { label: 'ขอรับเป็นคอร์สวิจัย +25 RP', effect: (s) => { s.rp += 25; return '🔬 ได้รับแต้มวิจัย +25 RP!'; } }
+    ]
+  }
 ];
 
 export const CRITICS = [

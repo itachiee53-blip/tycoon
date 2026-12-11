@@ -2,7 +2,9 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Cozy Game Studio Tycoon 3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -18,6 +20,19 @@
   </script>
 </head>
 <body>
+  <!-- Mobile Portrait -> Landscape Prompt Overlay -->
+  <div id="rotate-overlay" class="rotate-overlay">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱🔄</div>
+      <h2>หมุนมือถือเป็นแนวนอนเพื่อภาพ 3D เต็มตา!</h2>
+      <p>เกมนี้ถูกออกแบบให้เล่นในแนวนอนเพื่อให้เห็นออฟฟิศ 3D และปุ่มควบคุมได้ชัดเจนที่สุด</p>
+      <div class="rotate-actions">
+        <button class="dock-btn primary" id="btn-lock-landscape">📺 เปิดเต็มจอแนวนอน</button>
+        <button class="dock-btn" id="btn-dismiss-rotate">เล่นแนวตั้งต่อไป</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 3D Viewport -->
   <div id="canvas-container"></div>
 
@@ -35,23 +50,33 @@
         <div class="divider"></div>
         <div class="stat-chip">
           <span>💰</span>
-          <strong class="cash" id="hud-cash">$50,000</strong>
+          <strong class="cash" id="hud-cash">$28,000</strong>
         </div>
         <div class="divider"></div>
         <div class="stat-chip">
           <span>⭐</span>
-          <strong class="fans" id="hud-fans">120</strong>
+          <strong class="fans" id="hud-fans">80</strong>
+        </div>
+        <div class="divider"></div>
+        <div class="stat-chip" title="แต้มวิจัย (Research Points)">
+          <span>🔬</span>
+          <strong class="rp" id="hud-rp">10</strong>
         </div>
       </div>
 
-      <div class="trend-pill" id="hud-trend-pill" title="สร้างเกมให้ตรงเทรนด์เพื่อรับโบนัสยอดขาย +25%">
-        <span class="trend-dot">🔥</span>
-        <span class="trend-label">เทรนด์:</span>
-        <strong id="hud-trend-text">☕ Cozy Life + 🏡 Simulation</strong>
+      <div class="sub-pills-row">
+        <div class="trend-pill" id="hud-trend-pill" title="สร้างเกมให้ตรงเทรนด์เพื่อรับโบนัสยอดขาย +25%">
+          <span>🔥</span>
+          <strong id="hud-trend-text">☕ Cozy Life + 🏡 Simulation</strong>
+        </div>
+        <div class="goal-pill" id="hud-goal-pill">
+          <span>🎯</span>
+          <span id="hud-goal-text">ปล่อยเกมแรกของสตูดิโอ</span>
+        </div>
       </div>
     </div>
 
-    <!-- Active Project Progress Pill (Center Top) -->
+    <!-- Active Project Progress Pill -->
     <div class="project-pill hidden" id="hud-project-pill">
       <div class="project-pill-header">
         <span id="hud-project-title">กำลังสร้างเกม...</span>
@@ -68,7 +93,7 @@
       </div>
     </div>
 
-    <!-- Top Right: Date + Speed + Audio -->
+    <!-- Top Right: Date + Speed + Audio + Fullscreen -->
     <div class="hud-bar-pill speed-controls">
       <span class="date-chip" id="hud-date">Y1 • M1 • W1</span>
       <div class="divider"></div>
@@ -77,11 +102,12 @@
       <button class="speed-btn" data-speed="2" title="เร็ว 2 เท่า">2x</button>
       <button class="speed-btn" data-speed="4" title="เร็ว 4 เท่า">4x</button>
       <button class="icon-btn" id="btn-mute" title="เปิด/ปิดเสียง">🔊</button>
+      <button class="icon-btn" id="btn-fullscreen" title="เต็มจอแนวนอน">⛶</button>
       <button class="icon-btn" id="btn-reset-save" title="เริ่มเกมใหม่">🔄</button>
     </div>
   </header>
 
-  <!-- Interactive 3D Staff Inspector Card (Bottom Left) -->
+  <!-- Interactive 3D Staff Inspector Card -->
   <aside class="inspector-card hidden" id="staff-inspector">
     <div class="inspector-header">
       <div class="inspector-avatar" id="insp-avatar">⭐</div>
@@ -111,36 +137,31 @@
     </div>
   </aside>
 
-  <!-- Active Sales Ticker (Bottom Right) -->
+  <!-- Active Sales Ticker -->
   <aside class="sales-ticker hidden" id="sales-ticker">
     <div class="ticker-title">📈 กำลังวางขาย</div>
     <div id="sales-ticker-list"></div>
   </aside>
 
-  <!-- Subtle Hint -->
-  <div class="camera-hint">🖱️ คลิกพนักงานเพื่อดูข้อมูล/เลี้ยงกาแฟ • ลากเพื่อหมุนกล้อง</div>
-
   <!-- Bottom Floating Dock -->
   <footer class="hud-bottom">
     <button class="dock-btn primary" id="btn-create-game">
-      <span class="dock-icon">🎮</span>
-      <span>สร้างเกมใหม่</span>
+      <span>🎮</span><span>สร้างเกม</span>
+    </button>
+    <button class="dock-btn" id="btn-research">
+      <span>🔬</span><span>วิจัย</span>
     </button>
     <button class="dock-btn" id="btn-contracts">
-      <span class="dock-icon">💼</span>
-      <span>รับงานนอก</span>
+      <span>💼</span><span>งานนอก</span>
     </button>
     <button class="dock-btn" id="btn-hire-staff">
-      <span class="dock-icon">👥</span>
-      <span>ทีมงาน (<b id="hud-staff-count">1</b>/<b id="hud-staff-cap">2</b>)</span>
+      <span>👥</span><span>ทีม (<b id="hud-staff-count">1</b>/<b id="hud-staff-cap">2</b>)</span>
     </button>
     <button class="dock-btn" id="btn-upgrade-office">
-      <span class="dock-icon">🏢</span>
-      <span>อัปเกรด</span>
+      <span>🏢</span><span>ออฟฟิศ</span>
     </button>
     <button class="dock-btn" id="btn-history">
-      <span class="dock-icon">🏆</span>
-      <span>ประวัติ (<b id="hud-games-count">0</b>)</span>
+      <span>🏆</span><span>ประวัติ (<b id="hud-games-count">0</b>)</span>
     </button>
   </footer>
 

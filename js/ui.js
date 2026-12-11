@@ -1,5 +1,14 @@
-import { CONTRACTS, GENRES, HIRE_CANDIDATES, OFFICE_TIERS, PLATFORMS, THEMES } from './gameData.js';
-import { formatDate, getOfficeCapacity } from './simulation.js';
+import {
+  CONTRACTS,
+  ENGINES,
+  GENRES,
+  HIRE_CANDIDATES,
+  OFFICE_TIERS,
+  PLATFORMS,
+  RESEARCH_ITEMS,
+  THEMES
+} from './gameData.js';
+import { formatDate, getCurrentMilestone, getOfficeCapacity } from './simulation.js';
 
 export class GameUI {
   constructor() {
@@ -7,8 +16,11 @@ export class GameUI {
     this.elLevel = document.getElementById('hud-level');
     this.elCash = document.getElementById('hud-cash');
     this.elFans = document.getElementById('hud-fans');
+    this.elRP = document.getElementById('hud-rp');
     this.elDate = document.getElementById('hud-date');
     this.elTrendText = document.getElementById('hud-trend-text');
+    this.elGoalPill = document.getElementById('hud-goal-pill');
+    this.elGoalText = document.getElementById('hud-goal-text');
 
     this.elProjectPill = document.getElementById('hud-project-pill');
     this.elProjectTitle = document.getElementById('hud-project-title');
@@ -26,7 +38,6 @@ export class GameUI {
     this.elSalesTicker = document.getElementById('sales-ticker');
     this.elSalesList = document.getElementById('sales-ticker-list');
 
-    // Inspector elements
     this.elInspector = document.getElementById('staff-inspector');
     this.elInspAvatar = document.getElementById('insp-avatar');
     this.elInspName = document.getElementById('insp-name');
@@ -51,13 +62,26 @@ export class GameUI {
     });
   }
 
+  isModalOpen() {
+    return !this.modalBackdrop.classList.contains('hidden');
+  }
+
   renderHUD(state, selectedStaffIdx = -1) {
     this.elStudioName.textContent = state.studioName;
     this.elLevel.textContent = `Lv.${state.studioLevel || 1}`;
     this.elCash.textContent = `$${state.cash.toLocaleString()}`;
     this.elFans.textContent = state.fans.toLocaleString();
+    this.elRP.textContent = `${state.rp || 0} RP`;
     this.elDate.textContent = formatDate(state.week);
     if (state.trend) this.elTrendText.textContent = state.trend.label;
+
+    const goal = getCurrentMilestone(state);
+    if (goal) {
+      this.elGoalPill.classList.remove('hidden');
+      this.elGoalText.textContent = `เป้าหมาย: ${goal.title}`;
+    } else {
+      this.elGoalPill.classList.add('hidden');
+    }
 
     const cap = getOfficeCapacity(state.officeTier);
     this.elStaffCount.textContent = state.staff.length;
@@ -163,55 +187,73 @@ export class GameUI {
   }
 
   openCreateGameModal(state, onSubmit) {
-    let selectedGenre = GENRES[0].id;
-    let selectedTheme = THEMES[0].id;
-    let selectedPlatform = PLATFORMS[1].id;
+    let selectedGenre = state.unlockedGenres[0] || 'puzzle';
+    let selectedTheme = state.unlockedThemes[0] || 'life';
+    let selectedPlatform = state.unlockedPlatforms[0] || 'mobile';
+    const engine = ENGINES.find((e) => e.level === state.engineLevel) || ENGINES[0];
+    const hitGames = state.history.filter((g) => g.avgScore >= 7.0);
 
-    const genreCards = GENRES.map(
-      (g) => `
-      <button type="button" class="choice-card genre-opt ${g.id === selectedGenre ? 'selected' : ''}" data-id="${g.id}">
-        <span class="choice-icon">${g.icon}</span>
-        <span class="choice-name">${g.name}</span>
-      </button>`
-    ).join('');
+    const genreCards = GENRES.map((g) => {
+      const unlocked = state.unlockedGenres.includes(g.id);
+      return `
+        <button type="button" class="choice-card genre-opt ${g.id === selectedGenre ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-id="${g.id}" ${unlocked ? '' : 'disabled'}>
+          <span class="choice-icon">${unlocked ? g.icon : '🔒'}</span>
+          <span class="choice-name">${g.name}</span>
+          ${unlocked ? '' : '<span class="choice-sub">วิจัยก่อน</span>'}
+        </button>`;
+    }).join('');
 
-    const themeCards = THEMES.map(
-      (t) => `
-      <button type="button" class="choice-card theme-opt ${t.id === selectedTheme ? 'selected' : ''}" data-id="${t.id}">
-        <span class="choice-icon">${t.icon}</span>
-        <span class="choice-name">${t.name}</span>
-      </button>`
-    ).join('');
+    const themeCards = THEMES.map((t) => {
+      const unlocked = state.unlockedThemes.includes(t.id);
+      return `
+        <button type="button" class="choice-card theme-opt ${t.id === selectedTheme ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-id="${t.id}" ${unlocked ? '' : 'disabled'}>
+          <span class="choice-icon">${unlocked ? t.icon : '🔒'}</span>
+          <span class="choice-name">${t.name}</span>
+          ${unlocked ? '' : '<span class="choice-sub">วิจัยก่อน</span>'}
+        </button>`;
+    }).join('');
 
-    const platCards = PLATFORMS.map(
-      (p) => `
-      <button type="button" class="choice-card plat-opt ${p.id === selectedPlatform ? 'selected' : ''}" data-id="${p.id}">
-        <span class="choice-icon">${p.icon}</span>
-        <span class="choice-name">${p.name}</span>
-        <span class="choice-sub">$${p.devCost.toLocaleString()}</span>
-      </button>`
-    ).join('');
+    const platCards = PLATFORMS.map((p) => {
+      const unlocked = state.unlockedPlatforms.includes(p.id);
+      return `
+        <button type="button" class="choice-card plat-opt ${p.id === selectedPlatform ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-id="${p.id}" ${unlocked ? '' : 'disabled'}>
+          <span class="choice-icon">${unlocked ? p.icon : '🔒'}</span>
+          <span class="choice-name">${p.name}</span>
+          <span class="choice-sub">${unlocked ? '$' + p.devCost.toLocaleString() : 'วิจัยก่อน'}</span>
+        </button>`;
+    }).join('');
+
+    const sequelHtml =
+      hitGames.length > 0
+        ? `<div class="form-group">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="chk-sequel" />
+              <span>✨ สร้างเป็นภาคต่อของเกมฮิต (${this._esc(hitGames[0].title)} 2) — เพิ่มยอดขาย +20%</span>
+            </label>
+          </div>`
+        : '';
 
     this.openModal(
-      '🎮 ออกแบบเกมใหม่',
+      `🎮 ออกแบบเกมใหม่ (${engine.name})`,
       `
       <form id="form-create-game">
         <div class="form-group">
           <label for="game-title">ชื่อเกม</label>
-          <input id="game-title" class="form-input" type="text" maxlength="32" placeholder="เช่น Cozy Quest 3D" required />
+          <input id="game-title" class="form-input" type="text" maxlength="32" placeholder="เช่น Cozy Island 3D" required />
         </div>
+        ${sequelHtml}
         <div class="form-group">
-          <label>เลือกแนวเกม (Genre)</label>
+          <label>แนวเกม (ปลดล็อกเพิ่มได้ใน 🔬 วิจัย)</label>
           <div class="choice-grid">${genreCards}</div>
         </div>
         <div class="form-group">
-          <label>เลือกธีม (Theme)</label>
+          <label>ธีมเกม</label>
           <div class="choice-grid">${themeCards}</div>
         </div>
         <div id="synergy-preview" class="synergy-banner">💡 เลือกแนวและธีมที่เข้ากันเพื่อรับโบนัสคะแนนรีวิว</div>
         <div class="form-group">
-          <label>เลือกแพลตฟอร์ม (Platform)</label>
-          <div class="choice-grid" style="grid-template-columns: repeat(3, 1fr);">${platCards}</div>
+          <label>แพลตฟอร์ม</label>
+          <div class="choice-grid" style="grid-template-columns: repeat(4, 1fr);">${platCards}</div>
         </div>
         <div class="form-group">
           <label>สัดส่วนเวลาพัฒนาทีม</label>
@@ -232,6 +274,15 @@ export class GameUI {
       </form>
       `
     );
+
+    const chkSequel = document.getElementById('chk-sequel');
+    if (chkSequel && hitGames.length > 0) {
+      chkSequel.addEventListener('change', () => {
+        if (chkSequel.checked) {
+          document.getElementById('game-title').value = `${hitGames[0].title} 2`;
+        }
+      });
+    }
 
     const updateSynergyBanner = () => {
       const th = THEMES.find((t) => t.id === selectedTheme);
@@ -254,7 +305,7 @@ export class GameUI {
     };
     updateSynergyBanner();
 
-    this.modalBody.querySelectorAll('.genre-opt').forEach((btn) => {
+    this.modalBody.querySelectorAll('.genre-opt:not(.locked)').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedGenre = btn.dataset.id;
         this.modalBody.querySelectorAll('.genre-opt').forEach((b) => b.classList.remove('selected'));
@@ -263,7 +314,7 @@ export class GameUI {
       });
     });
 
-    this.modalBody.querySelectorAll('.theme-opt').forEach((btn) => {
+    this.modalBody.querySelectorAll('.theme-opt:not(.locked)').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedTheme = btn.dataset.id;
         this.modalBody.querySelectorAll('.theme-opt').forEach((b) => b.classList.remove('selected'));
@@ -272,7 +323,7 @@ export class GameUI {
       });
     });
 
-    this.modalBody.querySelectorAll('.plat-opt').forEach((btn) => {
+    this.modalBody.querySelectorAll('.plat-opt:not(.locked)').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedPlatform = btn.dataset.id;
         this.modalBody.querySelectorAll('.plat-opt').forEach((b) => b.classList.remove('selected'));
@@ -283,9 +334,7 @@ export class GameUI {
     ['code', 'art', 'design'].forEach((k) => {
       const sl = document.getElementById(`sl-${k}`);
       const lbl = document.getElementById(`val-${k}`);
-      sl.addEventListener('input', () => {
-        lbl.textContent = `${sl.value}%`;
-      });
+      sl.addEventListener('input', () => (lbl.textContent = `${sl.value}%`));
     });
 
     document.getElementById('form-create-game').addEventListener('submit', (e) => {
@@ -294,18 +343,59 @@ export class GameUI {
       const a = Number(document.getElementById('sl-art').value);
       const d = Number(document.getElementById('sl-design').value);
       const total = c + a + d;
-
       onSubmit({
         title: document.getElementById('game-title').value,
         genreId: selectedGenre,
         themeId: selectedTheme,
         platformId: selectedPlatform,
+        isSequel: Boolean(chkSequel?.checked),
         alloc: {
           code: Math.round((c / total) * 100),
           art: Math.round((a / total) * 100),
           design: Math.round((d / total) * 100)
         }
       });
+    });
+  }
+
+  openResearchModal(state, onUnlock) {
+    const html = RESEARCH_ITEMS.map((item) => {
+      const done = state.unlockedResearch.includes(item.id);
+      const canBuy = !done && state.rp >= item.rpCost && state.cash >= item.cashCost;
+      return `
+        <div class="item-card">
+          <div>
+            <h4>${item.icon} ${item.name}</h4>
+            <p>${item.desc}</p>
+          </div>
+          <button class="btn-small research res-btn" data-id="${item.id}" ${done || !canBuy ? 'disabled' : ''}>
+            ${done ? 'ปลดล็อกแล้ว ✓' : `${item.rpCost} RP • $${(item.cashCost / 1000).toFixed(1)}k`}
+          </button>
+        </div>`;
+    }).join('');
+    this.openModal(`🔬 ศูนย์วิจัย & พัฒนา (คุณมี ${state.rp} RP)`, `<div class="card-list">${html}</div>`);
+    this.modalBody.querySelectorAll('.res-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = RESEARCH_ITEMS.find((i) => i.id === btn.dataset.id);
+        if (item) onUnlock(item);
+      });
+    });
+  }
+
+  openEventModal(event, onChoose) {
+    const btns = event.choices
+      .map(
+        (ch, idx) =>
+          `<button class="btn-small ev-choice-btn" data-idx="${idx}" style="width:100%; padding:10px; font-size:13px;">${ch.label}</button>`
+      )
+      .join('');
+    this.openModal(
+      event.title,
+      `<p style="font-size:13px; color:var(--text-muted); margin-bottom:14px; line-height:1.55;">${event.desc}</p>
+       <div class="card-list">${btns}</div>`
+    );
+    this.modalBody.querySelectorAll('.ev-choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => onChoose(Number(btn.dataset.idx)));
     });
   }
 
@@ -317,10 +407,10 @@ export class GameUI {
           <h4>${c.icon} ${c.title}</h4>
           <p>${c.desc} (ใช้พลังงาน -${c.energyCost}%)</p>
         </div>
-        <button class="btn-small contract-btn" data-id="${c.id}">รับ +$${c.reward.toLocaleString()}</button>
+        <button class="btn-small contract-btn" data-id="${c.id}">+$${c.reward.toLocaleString()}</button>
       </div>`
     ).join('');
-    this.openModal('💼 รับงานนอก (Freelance Contracts)', `<div class="card-list">${html}</div>`);
+    this.openModal('💼 รับงานนอก (ได้เงิน + แต้มวิจัย RP)', `<div class="card-list">${html}</div>`);
     this.modalBody.querySelectorAll('.contract-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const contract = CONTRACTS.find((c) => c.id === btn.dataset.id);
@@ -332,13 +422,11 @@ export class GameUI {
   openHireModal(state, onHire) {
     const cap = getOfficeCapacity(state.officeTier);
     const isFull = state.staff.length >= cap;
-
     const listHtml = HIRE_CANDIDATES.map((cand) => {
       const alreadyHired = state.staff.some((s) => s.id === cand.id);
       const cantAfford = state.cash < cand.hireCost;
       const disabled = alreadyHired || isFull || cantAfford;
       const btnText = alreadyHired ? 'จ้างแล้ว' : isFull ? 'ออฟฟิศเต็ม' : `จ้าง $${cand.hireCost.toLocaleString()}`;
-
       return `
         <div class="item-card">
           <div>
@@ -346,8 +434,7 @@ export class GameUI {
             <p>💻 ${cand.code} • 🎨 ${cand.art} • 📝 ${cand.design} • เงินเดือน $${cand.salary.toLocaleString()}/ด.</p>
           </div>
           <button class="btn-small hire-btn" data-id="${cand.id}" ${disabled ? 'disabled' : ''}>${btnText}</button>
-        </div>
-      `;
+        </div>`;
     }).join('');
 
     this.openModal(`👥 จ้างทีมงาน (${state.staff.length}/${cap} โต๊ะ)`, `<div class="card-list">${listHtml}</div>`);
@@ -359,7 +446,6 @@ export class GameUI {
   openUpgradeModal(state, onUpgrade) {
     const current = OFFICE_TIERS.find((o) => o.tier === state.officeTier) || OFFICE_TIERS[0];
     const next = OFFICE_TIERS.find((o) => o.tier === state.officeTier + 1);
-
     const html = `
       <div class="card-list">
         <div class="item-card">
@@ -383,14 +469,10 @@ export class GameUI {
           </div>`
             : `<p style="text-align:center; color:var(--text-muted); padding:10px;">🎉 คุณอัปเกรดสตูดิโอถึงระดับสูงสุดแล้ว!</p>`
         }
-      </div>
-    `;
-
+      </div>`;
     this.openModal('🏢 อัปเกรดออฟฟิศ 3D', html);
     const btn = document.getElementById('btn-do-upgrade');
-    if (btn && next) {
-      btn.addEventListener('click', () => onUpgrade(next));
-    }
+    if (btn && next) btn.addEventListener('click', () => onUpgrade(next));
   }
 
   openReleaseModal(report) {
@@ -402,7 +484,7 @@ export class GameUI {
             <h4>${r.critic}</h4>
             <p>"${r.quote}"</p>
           </div>
-          <strong style="font-size:18px; color:var(--accent-hover);">${r.score}/10</strong>
+          <strong style="font-size:17px; color:var(--accent-hover);">${r.score}/10</strong>
         </div>`
       )
       .join('');
@@ -411,17 +493,16 @@ export class GameUI {
       `🚀 วางขายเกม: ${report.title}`,
       `
       <div class="review-score-box">
-        <div style="font-size:13px; color:var(--text-muted); font-weight:700;">คะแนนรีวิวเฉลี่ย</div>
+        <div style="font-size:12px; color:var(--text-muted); font-weight:700;">คะแนนรีวิวเฉลี่ย</div>
         <div class="review-score-big">${report.avgScore} / 10</div>
-        <div style="font-size:13px;">
+        <div style="font-size:12px;">
           ${report.hasSynergy ? '✨ คอมโบเข้ากัน! ' : ''}
-          ${report.matchesTrend ? '🔥 ตรงเทรนด์ (+25% ยอดขาย)! ' : ''}
-          ⭐ แฟนคลับ +${report.fanGain.toLocaleString()}
-          ${report.avgScore >= 7.5 ? ' • 🏆 ได้ถ้วยรางวัลวางบนชั้น 3D!' : ''}
+          ${report.matchesTrend ? '🔥 ตรงเทรนด์! ' : ''}
+          ⭐ แฟนคลับ +${report.fanGain.toLocaleString()} • 🔬 +${report.rpGain || 10} RP
+          ${report.avgScore >= 7.5 ? ' • 🏆 ได้ถ้วยรางวัล 3D!' : ''}
         </div>
       </div>
-      <div class="card-list">${reviewsHtml}</div>
-      `
+      <div class="card-list">${reviewsHtml}</div>`
     );
   }
 
@@ -430,7 +511,6 @@ export class GameUI {
       this.openModal('🏆 ประวัติเกมที่วางขาย', '<p style="text-align:center; color:var(--text-muted);">ยังไม่มีเกมที่วางขาย ลองกดสร้างเกมแรกดูเลย!</p>');
       return;
     }
-
     const html = state.history
       .map(
         (g) => `
@@ -443,7 +523,6 @@ export class GameUI {
         </div>`
       )
       .join('');
-
     this.openModal('🏆 ประวัติเกมที่วางขาย', `<div class="card-list">${html}</div>`);
   }
 

@@ -2,6 +2,7 @@ import { sfx } from './audio.js';
 import { HIRE_CANDIDATES } from './gameData.js';
 import { OfficeScene3D } from './scene3d.js';
 import {
+  checkMilestones,
   getOfficeCapacity,
   getTrophyCount,
   giveCoffeeToStaff,
@@ -11,12 +12,14 @@ import {
   saveState,
   startNewGameProject,
   stepWeek,
-  trainStaff
+  trainStaff,
+  unlockResearch
 } from './simulation.js';
 import { GameUI } from './ui.js';
 
 const canvasContainer = document.getElementById('canvas-container');
 const bubbleContainer = document.getElementById('floating-bubbles');
+const rotateOverlay = document.getElementById('rotate-overlay');
 
 let state = loadState();
 let speed = 1;
@@ -35,6 +38,28 @@ function syncSceneAndHUD() {
   scene3d.setDeveloping(Boolean(state.activeProject));
   ui.renderHUD(state, selectedStaffIdx);
 }
+
+// Mobile Landscape Fullscreen Helper
+async function enterLandscapeFullscreen() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+    rotateOverlay.classList.add('dismissed');
+  } catch {
+    rotateOverlay.classList.add('dismissed');
+    ui.showToast('📱 กรุณาหมุนมือถือเป็นแนวนอนได้เลยครับ');
+  }
+}
+
+document.getElementById('btn-lock-landscape')?.addEventListener('click', enterLandscapeFullscreen);
+document.getElementById('btn-fullscreen')?.addEventListener('click', enterLandscapeFullscreen);
+document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
+  rotateOverlay.classList.add('dismissed');
+});
 
 scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
 syncSceneAndHUD();
@@ -59,7 +84,7 @@ document.querySelectorAll('.speed-btn').forEach((btn) => {
   });
 });
 
-// Audio Mute Toggle
+// Audio Mute
 const btnMute = document.getElementById('btn-mute');
 btnMute.addEventListener('click', () => {
   const muted = sfx.toggleMute();
@@ -78,7 +103,6 @@ document.getElementById('btn-reset-save').addEventListener('click', () => {
   }
 });
 
-// Studio Name Click
 document.getElementById('btn-studio-badge').addEventListener('click', () => {
   sfx.click();
   ui.openStudioNameModal(state.studioName, (newName) => {
@@ -120,7 +144,7 @@ document.getElementById('btn-train-staff').addEventListener('click', () => {
   syncSceneAndHUD();
 });
 
-// Bottom Dock Actions
+// Dock Actions
 document.getElementById('btn-create-game').addEventListener('click', () => {
   sfx.click();
   ui.openCreateGameModal(state, (payload) => {
@@ -136,6 +160,24 @@ document.getElementById('btn-create-game').addEventListener('click', () => {
   });
 });
 
+document.getElementById('btn-research').addEventListener('click', () => {
+  sfx.click();
+  const openLab = () =>
+    ui.openResearchModal(state, (item) => {
+      const res = unlockResearch(state, item);
+      if (!res.ok) {
+        ui.showToast(`❌ ${res.reason}`);
+        return;
+      }
+      sfx.fanfare();
+      checkMilestones(state, (m) => ui.showToast(m));
+      syncSceneAndHUD();
+      ui.showToast(`🔬 วิจัยสำเร็จ: ${item.name}!`);
+      openLab();
+    });
+  openLab();
+});
+
 document.getElementById('btn-contracts').addEventListener('click', () => {
   sfx.click();
   ui.openContractsModal((contract) => {
@@ -147,7 +189,7 @@ document.getElementById('btn-contracts').addEventListener('click', () => {
     sfx.cash();
     ui.closeModal();
     syncSceneAndHUD();
-    ui.showToast(`💼 ปิดงาน "${contract.title}" รับเงิน +$${contract.reward.toLocaleString()}!`);
+    ui.showToast(`💼 ปิดงาน "${contract.title}" รับ +$${contract.reward.toLocaleString()} & +${contract.rpReward} RP!`);
   });
 });
 
@@ -169,6 +211,7 @@ document.getElementById('btn-hire-staff').addEventListener('click', () => {
       sfx.fanfare();
       state.cash -= cand.hireCost;
       state.staff.push({ ...cand });
+      checkMilestones(state, (m) => ui.showToast(m));
       saveState(state);
       scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
       syncSceneAndHUD();
@@ -188,6 +231,7 @@ document.getElementById('btn-upgrade-office').addEventListener('click', () => {
     sfx.fanfare();
     state.cash -= nextTier.upgradeCost;
     state.officeTier = nextTier.tier;
+    checkMilestones(state, (m) => ui.showToast(m));
     saveState(state);
     scene3d.rebuildOffice(state.officeTier, state.staff, getTrophyCount(state));
     syncSceneAndHUD();
@@ -209,7 +253,7 @@ function gameLoop(now) {
   const dt = (now - lastTime) / 1000;
   lastTime = now;
 
-  if (speed > 0) {
+  if (speed > 0 && !ui.isModalOpen()) {
     tickAccumulator += dt * speed;
     const weekDuration = 1.4;
     if (tickAccumulator >= weekDuration) {
@@ -220,6 +264,18 @@ function gameLoop(now) {
           sfx.bubble(type);
         },
         onToast: (msg) => ui.showToast(msg),
+        onEvent: (ev) => {
+          if (ui.isModalOpen()) return;
+          sfx.click();
+          ui.openEventModal(ev, (choiceIdx) => {
+            const msg = ev.choices[choiceIdx].effect(state);
+            saveState(state);
+            ui.closeModal();
+            sfx.cash();
+            ui.showToast(msg);
+            syncSceneAndHUD();
+          });
+        },
         onRelease: (report) => {
           sfx.fanfare();
           if (report.avgScore >= 7.5) {
