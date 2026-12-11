@@ -10,6 +10,39 @@ import {
 } from './gameData.js';
 import { formatDate, getCurrentMilestone, getOfficeCapacity } from './simulation.js';
 
+const GENRE_ICONS = {
+  puzzle: 'puzzle',
+  sim: 'home',
+  action: 'swords',
+  rpg: 'wand-2',
+  strategy: 'compass',
+  openworld: 'globe'
+};
+
+const THEME_ICONS = {
+  life: 'coffee',
+  fantasy: 'sparkles',
+  scifi: 'rocket',
+  cyberpunk: 'cpu',
+  horror: 'ghost',
+  mecha: 'bot'
+};
+
+const PLAT_ICONS = {
+  mobile: 'smartphone',
+  pc: 'monitor',
+  console: 'gamepad-2',
+  vr: 'glasses'
+};
+
+function ic(name, cls = '') {
+  return `<i data-lucide="${name}" class="${cls}"></i>`;
+}
+
+function refreshIcons() {
+  if (window.lucide) window.lucide.createIcons();
+}
+
 export class GameUI {
   constructor() {
     this.elStudioName = document.getElementById('hud-studio-name');
@@ -44,7 +77,6 @@ export class GameUI {
     this.btnUpgrade = document.getElementById('btn-upgrade-office');
 
     this.elInspector = document.getElementById('staff-inspector');
-    this.elInspAvatar = document.getElementById('insp-avatar');
     this.elInspName = document.getElementById('insp-name');
     this.elInspRole = document.getElementById('insp-role');
     this.elInspEnergyText = document.getElementById('insp-energy-text');
@@ -65,6 +97,8 @@ export class GameUI {
     this.modalBackdrop.addEventListener('click', (e) => {
       if (e.target === this.modalBackdrop) this.closeModal();
     });
+
+    refreshIcons();
   }
 
   isModalOpen() {
@@ -78,12 +112,16 @@ export class GameUI {
     this.elFans.textContent = state.fans.toLocaleString();
     this.elRP.textContent = `${state.rp || 0} RP`;
     this.elDate.textContent = formatDate(state.week);
-    if (state.trend) this.elTrendText.textContent = state.trend.label;
+    if (state.trend) {
+      const g = GENRES.find((x) => x.id === state.trend.genreId);
+      const t = THEMES.find((x) => x.id === state.trend.themeId);
+      this.elTrendText.textContent = g && t ? `${t.name} + ${g.name}` : state.trend.label;
+    }
 
     const goal = getCurrentMilestone(state);
     if (goal) {
       this.elGoalPill.classList.remove('hidden');
-      this.elGoalText.textContent = `เป้าหมาย: ${goal.title}`;
+      this.elGoalText.textContent = goal.title;
     } else {
       this.elGoalPill.classList.add('hidden');
     }
@@ -92,7 +130,7 @@ export class GameUI {
     this.elStaffCount.textContent = state.staff.length;
     this.elStaffCap.textContent = cap;
 
-    // Progressive UI Disclosure: start with 1 clear button, unlock more naturally!
+    // Progressive UI Disclosure
     const hasFirstGame = state.history.length >= 1;
     this.lblCreateGame.textContent = hasFirstGame ? 'สร้างเกมใหม่' : 'สร้างเกมแรกของคุณ';
     this.btnCreateGame.classList.toggle('pulse-cta', !hasFirstGame && !state.activeProject);
@@ -104,12 +142,12 @@ export class GameUI {
     if (state.activeProject) {
       const p = state.activeProject;
       this.elProjectPill.classList.remove('hidden');
-      this.elProjectTitle.textContent = `🎮 ${p.title}`;
+      this.elProjectTitle.textContent = p.title;
       const isQA = p.stage === 'qa';
       const phaseText = isQA
         ? p.bugs > 0
-          ? `🔧 QA แก้บั๊ก (${p.bugs})`
-          : '✅ พร้อมวางขาย!'
+          ? `QA แก้บั๊ก (${p.bugs})`
+          : 'พร้อมวางขาย!'
         : p.progress < 35
         ? 'Phase 1/3 • Core'
         : p.progress < 75
@@ -137,12 +175,12 @@ export class GameUI {
           <div class="ticker-item">
             <div class="ticker-row">
               <span>${this._esc(g.title)}</span>
-              <span>⭐ ${g.avgScore}</span>
+              <span style="color:#d97706;">★ ${g.avgScore}</span>
             </div>
             <div class="ticker-sub">ขายแล้ว ${g.totalUnits.toLocaleString()} ชุด • $${g.totalRevenue.toLocaleString()}</div>
             ${
               g.bugsLeft > 0 && !g.patched
-                ? `<button class="btn-small patch-btn" data-idx="${idx}" style="margin-top:5px; width:100%; padding:4px 6px; font-size:11px; background:#0ea5e9;">🩹 ออก Patch แก้บั๊ก ($1.5k)</button>`
+                ? `<button class="game-btn patch patch-btn" data-idx="${idx}" style="margin-top:5px; width:100%;">${ic('wrench', 'ic-xs')} ออก Patch แก้บั๊ก ($1.5k)</button>`
                 : ''
             }
           </div>`
@@ -151,6 +189,7 @@ export class GameUI {
       if (this._lastSalesHtml !== nextHtml) {
         this._lastSalesHtml = nextHtml;
         this.elSalesList.innerHTML = nextHtml;
+        refreshIcons();
       }
     } else {
       this.elSalesTicker.classList.add('hidden');
@@ -167,7 +206,6 @@ export class GameUI {
       return;
     }
     this.elInspector.classList.remove('hidden');
-    this.elInspAvatar.textContent = m.avatar || '🧑‍💻';
     this.elInspName.textContent = m.name;
     this.elInspRole.textContent = `${m.role} • Lv.${m.level || 1}`;
     const en = Math.round(m.energy ?? 100);
@@ -177,13 +215,15 @@ export class GameUI {
     this.elInspArt.textContent = m.art;
     this.elInspDesign.textContent = m.design;
     const trainCost = 3500 * (m.level || 1);
-    this.btnTrainStaff.textContent = `⬆️ อัปเกรด $${(trainCost / 1000).toFixed(1)}k`;
+    this.btnTrainStaff.innerHTML = `${ic('arrow-up-circle', 'ic-xs')} อัปเกรด $${(trainCost / 1000).toFixed(1)}k`;
+    refreshIcons();
   }
 
-  openModal(title, html) {
-    this.modalTitle.textContent = title;
-    this.modalBody.innerHTML = html;
+  openModal(titleHtml, bodyHtml) {
+    this.modalTitle.innerHTML = titleHtml;
+    this.modalBody.innerHTML = bodyHtml;
     this.modalBackdrop.classList.remove('hidden');
+    refreshIcons();
   }
 
   closeModal() {
@@ -200,14 +240,16 @@ export class GameUI {
 
   openStudioNameModal(currentName, onSave) {
     this.openModal(
-      '🏠 ตั้งชื่อบริษัทสร้างเกมของคุณ',
+      `${ic('building-2', 'orange')} ตั้งชื่อบริษัทสร้างเกมของคุณ`,
       `
-      <form id="form-studio-name">
+      <form id="form-studio-name" style="max-width:420px; margin:0 auto;">
         <div class="form-group">
           <label for="input-studio-name">ชื่อสตูดิโอ</label>
           <input id="input-studio-name" class="form-input" type="text" maxlength="28" value="${this._esc(currentName)}" required />
         </div>
-        <button type="submit" class="btn-small" style="width:100%; padding:11px; font-size:14px;">เริ่มเปิดบริษัทเลย! 🚀</button>
+        <button type="submit" class="game-btn" style="width:100%; padding:11px; font-size:14px;">
+          ${ic('rocket')} เริ่มเปิดบริษัทเลย!
+        </button>
       </form>
       `
     );
@@ -219,6 +261,7 @@ export class GameUI {
     });
   }
 
+  // Wide 2-Column No-Scroll Create Game Modal!
   openCreateGameModal(state, onSubmit) {
     let selectedGenre = state.unlockedGenres[0] || 'puzzle';
     let selectedTheme = state.unlockedThemes[0] || 'life';
@@ -230,9 +273,8 @@ export class GameUI {
       const unlocked = state.unlockedGenres.includes(g.id);
       return `
         <button type="button" class="choice-card genre-opt ${g.id === selectedGenre ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-id="${g.id}" ${unlocked ? '' : 'disabled'}>
-          <span class="choice-icon">${unlocked ? g.icon : '🔒'}</span>
+          ${ic(unlocked ? GENRE_ICONS[g.id] || 'gamepad-2' : 'lock', unlocked ? 'orange' : 'muted')}
           <span class="choice-name">${g.name}</span>
-          ${unlocked ? '' : '<span class="choice-sub">วิจัยก่อน</span>'}
         </button>`;
     }).join('');
 
@@ -240,9 +282,8 @@ export class GameUI {
       const unlocked = state.unlockedThemes.includes(t.id);
       return `
         <button type="button" class="choice-card theme-opt ${t.id === selectedTheme ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-id="${t.id}" ${unlocked ? '' : 'disabled'}>
-          <span class="choice-icon">${unlocked ? t.icon : '🔒'}</span>
+          ${ic(unlocked ? THEME_ICONS[t.id] || 'sparkles' : 'lock', unlocked ? 'purple' : 'muted')}
           <span class="choice-name">${t.name}</span>
-          ${unlocked ? '' : '<span class="choice-sub">วิจัยก่อน</span>'}
         </button>`;
     }).join('');
 
@@ -250,60 +291,65 @@ export class GameUI {
       const unlocked = state.unlockedPlatforms.includes(p.id);
       return `
         <button type="button" class="choice-card plat-opt ${p.id === selectedPlatform ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-id="${p.id}" ${unlocked ? '' : 'disabled'}>
-          <span class="choice-icon">${unlocked ? p.icon : '🔒'}</span>
+          ${ic(unlocked ? PLAT_ICONS[p.id] || 'monitor' : 'lock', unlocked ? 'blue' : 'muted')}
           <span class="choice-name">${p.name}</span>
-          <span class="choice-sub">${unlocked ? '$' + p.devCost.toLocaleString() : 'วิจัยก่อน'}</span>
+          <span class="choice-sub">${unlocked ? '$' + (p.devCost / 1000).toFixed(0) + 'k' : 'ล็อก'}</span>
         </button>`;
     }).join('');
 
     const sequelHtml =
       hitGames.length > 0
-        ? `<div class="form-group">
-            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-              <input type="checkbox" id="chk-sequel" />
-              <span>✨ สร้างเป็นภาคต่อของเกมฮิต (${this._esc(hitGames[0].title)} 2) — เพิ่มยอดขาย +20%</span>
-            </label>
-          </div>`
+        ? `<label style="display:flex; align-items:center; gap:6px; font-size:11px; margin-bottom:8px; cursor:pointer; color:var(--accent-dark); font-weight:700;">
+            <input type="checkbox" id="chk-sequel" />
+            <span>สร้างเป็นภาคต่อ (${this._esc(hitGames[0].title)} 2) +20% ยอดขาย</span>
+          </label>`
         : '';
 
     this.openModal(
-      `🎮 ออกแบบเกมใหม่ (${engine.name})`,
+      `${ic('gamepad-2', 'orange')} ออกแบบเกมใหม่ <span class="phase-tag">${engine.name}</span>`,
       `
-      <form id="form-create-game">
-        <div class="form-group">
-          <label for="game-title">ชื่อเกม</label>
-          <input id="game-title" class="form-input" type="text" maxlength="32" placeholder="เช่น Cozy Island 3D" required />
-        </div>
-        ${sequelHtml}
-        <div class="form-group">
-          <label>แนวเกม (ปลดล็อกเพิ่มได้ใน 🔬 วิจัย)</label>
-          <div class="choice-grid">${genreCards}</div>
-        </div>
-        <div class="form-group">
-          <label>ธีมเกม</label>
-          <div class="choice-grid">${themeCards}</div>
-        </div>
-        <div id="synergy-preview" class="synergy-banner">💡 เลือกแนวและธีมที่เข้ากันเพื่อรับโบนัสคะแนนรีวิว</div>
-        <div class="form-group">
-          <label>แพลตฟอร์ม</label>
-          <div class="choice-grid" style="grid-template-columns: repeat(4, 1fr);">${platCards}</div>
-        </div>
-        <div class="form-group">
-          <label>สัดส่วนเวลาพัฒนาทีม</label>
-          <div class="slider-row">
-            <div class="slider-label"><span>💻 Gameplay / Code</span><span id="val-code">40%</span></div>
-            <input id="sl-code" type="range" min="10" max="70" value="40" />
+      <form id="form-create-game" class="modal-2col">
+        <div>
+          <div class="form-group">
+            <label for="game-title">ชื่อเกม</label>
+            <input id="game-title" class="form-input" type="text" maxlength="32" placeholder="เช่น Cozy Island 3D" required />
           </div>
-          <div class="slider-row">
-            <div class="slider-label"><span>🎨 Graphics / Art</span><span id="val-art">30%</span></div>
-            <input id="sl-art" type="range" min="10" max="70" value="30" />
+          ${sequelHtml}
+          <div class="form-group">
+            <label>แนวเกม (Genre)</label>
+            <div class="choice-grid">${genreCards}</div>
           </div>
-          <div class="slider-row">
-            <div class="slider-label"><span>📝 Story / Design</span><span id="val-design">30%</span></div>
-            <input id="sl-design" type="range" min="10" max="70" value="30" />
+          <div class="form-group" style="margin-bottom:0;">
+            <label>ธีมเกม (Theme)</label>
+            <div class="choice-grid">${themeCards}</div>
           </div>
         </div>
-        <button type="submit" class="btn-small" style="width:100%; padding:11px; font-size:14px;">เริ่มพัฒนาเกม! 🛠️</button>
+
+        <div>
+          <div id="synergy-preview" class="synergy-banner"></div>
+          <div class="form-group">
+            <label>แพลตฟอร์ม (Platform)</label>
+            <div class="choice-grid" style="grid-template-columns: repeat(2, 1fr);">${platCards}</div>
+          </div>
+          <div class="form-group">
+            <label>สัดส่วนเวลาพัฒนาทีม</label>
+            <div class="slider-row">
+              <div class="slider-label"><span>${ic('code-2', 'ic-xs blue')} Gameplay / Code</span><span id="val-code">40%</span></div>
+              <input id="sl-code" type="range" min="10" max="70" value="40" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>${ic('palette', 'ic-xs pink')} Graphics / Art</span><span id="val-art">30%</span></div>
+              <input id="sl-art" type="range" min="10" max="70" value="30" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-label"><span>${ic('book-open', 'ic-xs emerald')} Story / Design</span><span id="val-design">30%</span></div>
+              <input id="sl-design" type="range" min="10" max="70" value="30" />
+            </div>
+          </div>
+          <button type="submit" class="game-btn" style="width:100%; padding:11px; font-size:14px;">
+            ${ic('wrench')} เริ่มพัฒนาเกม!
+          </button>
+        </div>
       </form>
       `
     );
@@ -311,9 +357,7 @@ export class GameUI {
     const chkSequel = document.getElementById('chk-sequel');
     if (chkSequel && hitGames.length > 0) {
       chkSequel.addEventListener('change', () => {
-        if (chkSequel.checked) {
-          document.getElementById('game-title').value = `${hitGames[0].title} 2`;
-        }
+        if (chkSequel.checked) document.getElementById('game-title').value = `${hitGames[0].title} 2`;
       });
     }
 
@@ -324,17 +368,18 @@ export class GameUI {
       const el = document.getElementById('synergy-preview');
       if (isSynergy && isTrend) {
         el.className = 'synergy-banner good';
-        el.textContent = '🔥 สุดยอดคอมโบ! แนว+ธีมเข้ากัน และตรงเทรนด์ตลาด (+25% ยอดขาย)';
+        el.innerHTML = `${ic('flame', 'ic-xs orange')} สุดยอดคอมโบ! เข้ากันดีและตรงเทรนด์ (+25% ยอดขาย)`;
       } else if (isSynergy) {
         el.className = 'synergy-banner good';
-        el.textContent = '✨ คอมโบเข้ากันดีมาก! มีโอกาสได้คะแนนรีวิวสูง';
+        el.innerHTML = `${ic('sparkles', 'ic-xs emerald')} คอมโบเข้ากันดีมาก มีโอกาสได้คะแนนรีวิวสูง`;
       } else if (isTrend) {
         el.className = 'synergy-banner good';
-        el.textContent = '🔥 ตรงเทรนด์ตลาดตอนนี้! รับโบนัสยอดขาย +25%';
+        el.innerHTML = `${ic('flame', 'ic-xs orange')} ตรงเทรนด์ตลาดตอนนี้ รับโบนัสยอดขาย +25%`;
       } else {
         el.className = 'synergy-banner';
-        el.textContent = '💡 คอมโบปกติ — ลองจับคู่ให้ตรงเทรนด์เพื่อยอดขายพุ่งขึ้น';
+        el.innerHTML = `${ic('info', 'ic-xs muted')} คอมโบปกติ — ลองจับคู่ให้ตรงเทรนด์เพื่อยอดขายพุ่ง`;
       }
+      refreshIcons();
     };
     updateSynergyBanner();
 
@@ -391,22 +436,44 @@ export class GameUI {
     });
   }
 
-  openResearchModal(state, onUnlock) {
-    const html = RESEARCH_ITEMS.map((item) => {
-      const done = state.unlockedResearch.includes(item.id);
-      const canBuy = !done && state.rp >= item.rpCost && state.cash >= item.cashCost;
-      return `
-        <div class="item-card">
-          <div>
-            <h4>${item.icon} ${item.name}</h4>
-            <p>${item.desc}</p>
-          </div>
-          <button class="btn-small research res-btn" data-id="${item.id}" ${done || !canBuy ? 'disabled' : ''}>
-            ${done ? 'ปลดล็อกแล้ว ✓' : `${item.rpCost} RP • $${(item.cashCost / 1000).toFixed(1)}k`}
-          </button>
-        </div>`;
-    }).join('');
-    this.openModal(`🔬 ศูนย์วิจัย & พัฒนา (คุณมี ${state.rp} RP)`, `<div class="card-list">${html}</div>`);
+  // Tabbed 2-Column No-Scroll Research Lab!
+  openResearchModal(state, onUnlock, activeTab = 'tech') {
+    const filtered = RESEARCH_ITEMS.filter((it) =>
+      activeTab === 'tech' ? it.type === 'platform' || it.type === 'engine' : it.type === 'genre' || it.type === 'theme'
+    );
+    const cards = filtered
+      .map((item) => {
+        const done = state.unlockedResearch.includes(item.id);
+        const canBuy = !done && state.rp >= item.rpCost && state.cash >= item.cashCost;
+        const iconName =
+          item.type === 'engine' ? 'cpu' : item.type === 'platform' ? 'monitor' : item.type === 'genre' ? 'gamepad-2' : 'sparkles';
+        return `
+          <div class="item-card">
+            <div>
+              <h4>${ic(iconName, 'purple')} ${item.name}</h4>
+              <p>${item.desc}</p>
+            </div>
+            <button class="game-btn research res-btn" data-id="${item.id}" ${done || !canBuy ? 'disabled' : ''}>
+              ${done ? `${ic('check', 'ic-xs')} แล้ว` : `${item.rpCost} RP • $${(item.cashCost / 1000).toFixed(1)}k`}
+            </button>
+          </div>`;
+      })
+      .join('');
+
+    this.openModal(
+      `${ic('flask-conical', 'purple')} ศูนย์วิจัย <span class="phase-tag">${state.rp} RP</span>`,
+      `
+      <div class="tab-bar">
+        <button class="tab-btn ${activeTab === 'tech' ? 'active' : ''}" data-tab="tech">แพลตฟอร์ม & Engine</button>
+        <button class="tab-btn ${activeTab === 'content' ? 'active' : ''}" data-tab="content">แนวเกม & ธีม</button>
+      </div>
+      <div class="card-grid-2">${cards}</div>
+      `
+    );
+
+    this.modalBody.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this.openResearchModal(state, onUnlock, btn.dataset.tab));
+    });
     this.modalBody.querySelectorAll('.res-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const item = RESEARCH_ITEMS.find((i) => i.id === btn.dataset.id);
@@ -415,17 +482,78 @@ export class GameUI {
     });
   }
 
+  openPublishModal(state, onPublish) {
+    const proj = state.activeProject;
+    if (!proj) return;
+    const bugWarn =
+      proj.bugs > 0
+        ? `<div class="synergy-banner" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">${ic('alert-triangle', 'ic-xs red')} ยังมีบั๊กเหลือ <b>${proj.bugs} จุด</b> — ถ้ารีบปล่อยคะแนน QA จะโดนหัก (หรือปิดเพื่อรอแก้ก่อน)</div>`
+        : `<div class="synergy-banner good">${ic('check-circle-2', 'ic-xs emerald')} บั๊กทั้งหมดถูกแก้เรียบร้อยแล้ว (0 Bugs) พร้อมวางขาย!</div>`;
+
+    this.openModal(
+      `${ic('rocket', 'emerald')} เตรียมวางขาย: ${this._esc(proj.title)}`,
+      `
+      ${bugWarn}
+      <div class="card-grid-2" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="item-card" style="flex-direction:column; align-items:stretch; text-align:center;">
+          <div><h4 style="justify-content:center;">${ic('megaphone', 'muted')} ปากต่อปาก</h4><p>ฟรี • ยอดขายตามรีวิว</p></div>
+          <button class="game-btn success pub-btn" data-mkt="none">วางขายเลย</button>
+        </div>
+        <div class="item-card" style="flex-direction:column; align-items:stretch; text-align:center;">
+          <div><h4 style="justify-content:center;">${ic('share-2', 'blue')} โปรโมตอินดี้</h4><p>ยอดขายเปิดตัว +20%</p></div>
+          <button class="game-btn pub-btn" data-mkt="indie" ${state.cash < 2500 ? 'disabled' : ''}>ใช้ $2,500</button>
+        </div>
+        <div class="item-card" style="flex-direction:column; align-items:stretch; text-align:center;">
+          <div><h4 style="justify-content:center;">${ic('tv', 'purple')} แคมเปญใหญ่</h4><p>ยอดขายเปิดตัว +45%</p></div>
+          <button class="game-btn research pub-btn" data-mkt="big" ${state.cash < 8000 ? 'disabled' : ''}>ใช้ $8,000</button>
+        </div>
+      </div>`
+    );
+    this.modalBody.querySelectorAll('.pub-btn').forEach((btn) => {
+      btn.addEventListener('click', () => onPublish(btn.dataset.mkt));
+    });
+  }
+
+  openMenuModal({ muted, gamesCount }, handlers) {
+    this.openModal(
+      `${ic('menu', 'orange')} เมนูสตูดิโอ`,
+      `
+      <div class="card-grid-2">
+        <button class="item-card" id="menu-history" style="cursor:pointer; text-align:left;">
+          <div><h4>${ic('trophy', 'amber')} ประวัติเกม (${gamesCount})</h4><p>กราฟคะแนนและยอดขายย้อนหลัง</p></div>
+          ${ic('chevron-right', 'muted')}
+        </button>
+        <button class="item-card" id="menu-mute" style="cursor:pointer; text-align:left;">
+          <div><h4>${ic(muted ? 'volume-x' : 'volume-2', 'blue')} ${muted ? 'เปิดเสียงเอฟเฟกต์' : 'ปิดเสียงเอฟเฟกต์'}</h4><p>สลับเสียงประกอบในเกม</p></div>
+          ${ic('chevron-right', 'muted')}
+        </button>
+        <button class="item-card" id="menu-fullscreen" style="cursor:pointer; text-align:left;">
+          <div><h4>${ic('maximize-2', 'emerald')} เต็มจอแนวนอน</h4><p>เหมาะสำหรับเล่นบนมือถือ</p></div>
+          ${ic('chevron-right', 'muted')}
+        </button>
+        <button class="item-card" id="menu-reset" style="cursor:pointer; text-align:left;">
+          <div><h4 style="color:var(--red);">${ic('rotate-ccw', 'red')} รีเซ็ตเซฟใหม่</h4><p>ล้างข้อมูลสตูดิโอทั้งหมด</p></div>
+          ${ic('chevron-right', 'muted')}
+        </button>
+      </div>`
+    );
+    document.getElementById('menu-history').addEventListener('click', handlers.onHistory);
+    document.getElementById('menu-mute').addEventListener('click', handlers.onMute);
+    document.getElementById('menu-fullscreen').addEventListener('click', handlers.onFullscreen);
+    document.getElementById('menu-reset').addEventListener('click', handlers.onReset);
+  }
+
   openEventModal(event, onChoose) {
     const btns = event.choices
       .map(
         (ch, idx) =>
-          `<button class="btn-small ev-choice-btn" data-idx="${idx}" style="width:100%; padding:10px; font-size:13px;">${ch.label}</button>`
+          `<button class="game-btn ev-choice-btn" data-idx="${idx}" style="width:100%; padding:10px; font-size:13px;">${ch.label}</button>`
       )
       .join('');
     this.openModal(
-      event.title,
+      `${ic('sparkles', 'orange')} ${event.title}`,
       `<p style="font-size:13px; color:var(--text-muted); margin-bottom:14px; line-height:1.55;">${event.desc}</p>
-       <div class="card-list">${btns}</div>`
+       <div class="card-grid-2">${btns}</div>`
     );
     this.modalBody.querySelectorAll('.ev-choice-btn').forEach((btn) => {
       btn.addEventListener('click', () => onChoose(Number(btn.dataset.idx)));
@@ -435,15 +563,15 @@ export class GameUI {
   openContractsModal(onTakeContract) {
     const html = CONTRACTS.map(
       (c) => `
-      <div class="item-card">
+      <div class="item-card" style="flex-direction:column; align-items:stretch;">
         <div>
-          <h4>${c.icon} ${c.title}</h4>
+          <h4>${ic('briefcase', 'orange')} ${c.title}</h4>
           <p>${c.desc} (ใช้พลังงาน -${c.energyCost}%)</p>
         </div>
-        <button class="btn-small contract-btn" data-id="${c.id}">+$${c.reward.toLocaleString()}</button>
+        <button class="game-btn success contract-btn" data-id="${c.id}">รับ +$${c.reward.toLocaleString()}</button>
       </div>`
     ).join('');
-    this.openModal('💼 รับงานนอก (ได้เงิน + แต้มวิจัย RP)', `<div class="card-list">${html}</div>`);
+    this.openModal(`${ic('briefcase', 'orange')} รับงานนอก (ได้เงิน + RP)`, `<div class="card-grid-2" style="grid-template-columns:repeat(3,1fr);">${html}</div>`);
     this.modalBody.querySelectorAll('.contract-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const contract = CONTRACTS.find((c) => c.id === btn.dataset.id);
@@ -455,22 +583,24 @@ export class GameUI {
   openHireModal(state, onHire) {
     const cap = getOfficeCapacity(state.officeTier);
     const isFull = state.staff.length >= cap;
-    const listHtml = HIRE_CANDIDATES.map((cand) => {
-      const alreadyHired = state.staff.some((s) => s.id === cand.id);
-      const cantAfford = state.cash < cand.hireCost;
-      const disabled = alreadyHired || isFull || cantAfford;
-      const btnText = alreadyHired ? 'จ้างแล้ว' : isFull ? 'ออฟฟิศเต็ม' : `จ้าง $${cand.hireCost.toLocaleString()}`;
-      return `
-        <div class="item-card">
-          <div>
-            <h4>${cand.avatar} ${this._esc(cand.name)} (${cand.role})</h4>
-            <p>💻 ${cand.code} • 🎨 ${cand.art} • 📝 ${cand.design} • เงินเดือน $${cand.salary.toLocaleString()}/ด.</p>
-          </div>
-          <button class="btn-small hire-btn" data-id="${cand.id}" ${disabled ? 'disabled' : ''}>${btnText}</button>
-        </div>`;
-    }).join('');
+    const listHtml = HIRE_CANDIDATES.slice(0, 6)
+      .map((cand) => {
+        const alreadyHired = state.staff.some((s) => s.id === cand.id);
+        const cantAfford = state.cash < cand.hireCost;
+        const disabled = alreadyHired || isFull || cantAfford;
+        const btnText = alreadyHired ? 'จ้างแล้ว' : isFull ? 'เต็ม' : `$${(cand.hireCost / 1000).toFixed(1)}k`;
+        return `
+          <div class="item-card">
+            <div>
+              <h4>${ic('user', 'blue')} ${this._esc(cand.name)} <span class="phase-tag">${cand.role}</span></h4>
+              <p>Code ${cand.code} • Art ${cand.art} • Design ${cand.design} • $${cand.salary}/ด.</p>
+            </div>
+            <button class="game-btn hire-btn" data-id="${cand.id}" ${disabled ? 'disabled' : ''}>${btnText}</button>
+          </div>`;
+      })
+      .join('');
 
-    this.openModal(`👥 จ้างทีมงาน (${state.staff.length}/${cap} โต๊ะ)`, `<div class="card-list">${listHtml}</div>`);
+    this.openModal(`${ic('users', 'orange')} จ้างทีมงาน (${state.staff.length}/${cap} โต๊ะ)`, `<div class="card-grid-2">${listHtml}</div>`);
     this.modalBody.querySelectorAll('.hire-btn').forEach((btn) => {
       btn.addEventListener('click', () => onHire(btn.dataset.id));
     });
@@ -480,10 +610,10 @@ export class GameUI {
     const current = OFFICE_TIERS.find((o) => o.tier === state.officeTier) || OFFICE_TIERS[0];
     const next = OFFICE_TIERS.find((o) => o.tier === state.officeTier + 1);
     const html = `
-      <div class="card-list">
+      <div class="card-grid-2">
         <div class="item-card">
           <div>
-            <h4>ปัจจุบัน: ${current.name}</h4>
+            <h4>${ic('building-2', 'muted')} ปัจจุบัน: ${current.name}</h4>
             <p>${current.perks}</p>
           </div>
           <span class="phase-tag">ใช้งานอยู่</span>
@@ -493,81 +623,33 @@ export class GameUI {
             ? `
           <div class="item-card">
             <div>
-              <h4>ถัดไป: ${next.name}</h4>
+              <h4>${ic('sparkles', 'orange')} ถัดไป: ${next.name}</h4>
               <p>${next.perks}</p>
             </div>
-            <button class="btn-small" id="btn-do-upgrade" ${state.cash < next.upgradeCost ? 'disabled' : ''}>
-              อัปเกรด $${next.upgradeCost.toLocaleString()}
+            <button class="game-btn success" id="btn-do-upgrade" ${state.cash < next.upgradeCost ? 'disabled' : ''}>
+              $${(next.upgradeCost / 1000).toFixed(0)}k
             </button>
           </div>`
-            : `<p style="text-align:center; color:var(--text-muted); padding:10px;">🎉 คุณอัปเกรดสตูดิโอถึงระดับสูงสุดแล้ว!</p>`
+            : `<div class="item-card"><p>อัปเกรดสตูดิโอถึงระดับสูงสุดแล้ว!</p></div>`
         }
       </div>`;
-    this.openModal('🏢 อัปเกรดออฟฟิศ 3D', html);
+    this.openModal(`${ic('building-2', 'orange')} อัปเกรดออฟฟิศ 3D`, html);
     const btn = document.getElementById('btn-do-upgrade');
     if (btn && next) btn.addEventListener('click', () => onUpgrade(next));
   }
 
-  openPublishModal(state, onPublish) {
-    const proj = state.activeProject;
-    if (!proj) return;
-    const bugWarn =
-      proj.bugs > 0
-        ? `<div class="synergy-banner" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">⚠️ ตอนนี้ยังมีบั๊กเหลือ <b>${proj.bugs} จุด</b> — ถ้ารีบปล่อยคะแนน QA จะโดนหัก (หรือปิดหน้านี้เพื่อรอทีมแก้ให้หมดก่อน)</div>`
-        : `<div class="synergy-banner good">✅ บั๊กทั้งหมดถูกแก้เรียบร้อยแล้ว (0 Bugs) พร้อมปล่อยขาย!</div>`;
-
+  openAwardModal(award) {
     this.openModal(
-      `🚀 เตรียมวางขาย: ${proj.title}`,
+      `${ic('trophy', 'amber')} รางวัลเกมยอดเยี่ยมประจำปีที่ ${award.year}!`,
       `
-      ${bugWarn}
-      <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">เลือกแผนการตลาดก่อนเปิดขายจริง:</p>
-      <div class="card-list">
-        <div class="item-card">
-          <div><h4>📣 ปากต่อปาก (ฟรี)</h4><p>ไม่เสียค่าใช้จ่าย ยอดขายตามฐานแฟนคลับและคะแนนรีวิว</p></div>
-          <button class="btn-small pub-btn" data-mkt="none">วางขายเลย</button>
-        </div>
-        <div class="item-card">
-          <div><h4>📱 โปรโมตอินดี้ ($2,500)</h4><p>ยิงโฆษณาโซเชียล เพิ่มยอดขายเปิดตัว +20%</p></div>
-          <button class="btn-small pub-btn" data-mkt="indie" ${state.cash < 2500 ? 'disabled' : ''}>ใช้ $2.5k</button>
-        </div>
-        <div class="item-card">
-          <div><h4>🎬 แคมเปญใหญ่ ($8,000)</h4><p>จ้างสตรีมเมอร์ + เทรลเลอร์จัดเต็ม เพิ่มยอดขาย +45%</p></div>
-          <button class="btn-small pub-btn" data-mkt="big" ${state.cash < 8000 ? 'disabled' : ''}>ใช้ $8k</button>
-        </div>
+      <div class="review-score-box" style="background:linear-gradient(135deg,#fef3c7,#fde68a);">
+        <h3 style="margin:6px 0;">"${this._esc(award.bestGame.title)}" คว้ารางวัล Game of the Year!</h3>
+        <p style="font-size:13px;">คะแนนเฉลี่ย ★ ${award.bestGame.avgScore}/10</p>
+        <p style="font-size:12px; margin-top:8px; font-weight:700; color:#15803d;">
+          เงินรางวัล +$${award.prizeCash.toLocaleString()} • แฟนคลับ +${award.prizeFans.toLocaleString()} • +25 RP
+        </p>
       </div>`
     );
-    this.modalBody.querySelectorAll('.pub-btn').forEach((btn) => {
-      btn.addEventListener('click', () => onPublish(btn.dataset.mkt));
-    });
-  }
-
-  openMenuModal({ muted, gamesCount }, handlers) {
-    this.openModal(
-      '☰ เมนูสตูดิโอ',
-      `
-      <div class="card-list">
-        <button class="item-card" id="menu-history" style="cursor:pointer; width:100%; text-align:left;">
-          <div><h4>🏆 ประวัติเกมที่วางขาย (${gamesCount} เกม)</h4><p>ดูคะแนนรีวิวและยอดขายย้อนหลังทั้งหมด</p></div>
-          <span>➔</span>
-        </button>
-        <button class="item-card" id="menu-mute" style="cursor:pointer; width:100%; text-align:left;">
-          <div><h4>${muted ? '🔇 เปิดเสียงเอฟเฟกต์' : '🔊 ปิดเสียงเอฟเฟกต์'}</h4><p>สลับเสียงประกอบในเกม</p></div>
-          <span>➔</span>
-        </button>
-        <button class="item-card" id="menu-fullscreen" style="cursor:pointer; width:100%; text-align:left;">
-          <div><h4>📺 เต็มจอแนวนอน (Fullscreen)</h4><p>เหมาะสำหรับเล่นบนมือถือแนวนอน</p></div>
-          <span>➔</span>
-        </button>
-        <button class="item-card" id="menu-reset" style="cursor:pointer; width:100%; text-align:left;">
-          <div><h4 style="color:var(--red);">🔄 รีเซ็ตเซฟและเริ่มใหม่</h4><p>ล้างข้อมูลสตูดิโอทั้งหมด</p></div>
-          <span>➔</span>
-        </button>
-      </div>`
-    );
-    document.getElementById('menu-history').addEventListener('click', handlers.onHistory);
-    document.getElementById('menu-mute').addEventListener('click', handlers.onMute);
-    document.getElementById('menu-fullscreen').addEventListener('click', handlers.onFullscreen);
-    document.getElementById('menu-reset').addEventListener('click', handlers.onReset);
   }
 
   openReleaseModal(report) {
@@ -585,13 +667,13 @@ export class GameUI {
             <h4>${r.critic}</h4>
             <p>"${r.quote}"</p>
           </div>
-          <strong style="font-size:17px; color:var(--accent-hover);">${r.score}/10</strong>
+          <strong style="font-size:16px; color:var(--accent-dark);">${r.score}/10</strong>
         </div>`
       )
       .join('');
 
     this.openModal(
-      `🚀 ผลวิจารณ์เกม: ${report.title}`,
+      `${ic('star', 'amber')} ผลวิจารณ์เกม: ${this._esc(report.title)}`,
       `
       <div class="review-score-box">
         <div style="font-size:12px; color:var(--text-muted); font-weight:700;">คะแนนรีวิวเฉลี่ย (${report.marketingLabel || 'เปิดตัว'})</div>
@@ -603,61 +685,45 @@ export class GameUI {
           <div class="pillar-box"><span>QA/Polish</span><strong>${p.polishScore}</strong></div>
         </div>
         <div style="font-size:12px;">
-          ⭐ แฟนคลับ +${report.fanGain.toLocaleString()} • 🔬 +${report.rpGain || 10} RP
-          ${report.avgScore >= 7.5 ? ' • 🏆 ได้ถ้วยรางวัล 3D!' : ''}
+          แฟนคลับ +${report.fanGain.toLocaleString()} • +${report.rpGain || 10} RP ${report.avgScore >= 7.5 ? '• ได้ถ้วยรางวัล 3D!' : ''}
         </div>
       </div>
-      <div class="card-list">${reviewsHtml}</div>`
-    );
-  }
-
-  openAwardModal(award) {
-    this.openModal(
-      `🏆 รางวัลเกมยอดเยี่ยมประจำปีที่ ${award.year}!`,
-      `
-      <div class="review-score-box" style="background:linear-gradient(135deg,#fef3c7,#fde68a);">
-        <div style="font-size:36px;">🏆✨</div>
-        <h3 style="margin:6px 0;">"${this._esc(award.bestGame.title)}" คว้ารางวัล Game of the Year!</h3>
-        <p style="font-size:13px; color:var(--text-main);">คะแนนเฉลี่ย ⭐ ${award.bestGame.avgScore}/10</p>
-        <p style="font-size:12px; margin-top:8px; font-weight:700; color:#15803d;">
-          💰 เงินรางวัล +$${award.prizeCash.toLocaleString()} • ⭐ แฟนคลับ +${award.prizeFans.toLocaleString()} • 🔬 +25 RP
-        </p>
-      </div>`
+      <div class="card-grid-2">${reviewsHtml}</div>`
     );
   }
 
   openHistoryModal(state) {
     if (state.history.length === 0) {
-      this.openModal('🏆 ประวัติเกมที่วางขาย', '<p style="text-align:center; color:var(--text-muted);">ยังไม่มีเกมที่วางขาย ลองกดสร้างเกมแรกดูเลย!</p>');
+      this.openModal(`${ic('trophy', 'amber')} ประวัติเกมที่วางขาย`, '<p style="text-align:center; color:var(--text-muted);">ยังไม่มีเกมที่วางขาย ลองกดสร้างเกมแรกดูเลย!</p>');
       return;
     }
 
-    // Mini SVG Score Chart (last 6 games)
     const recent = state.history.slice(0, 6).reverse();
     const bars = recent
       .map((g, i) => {
-        const h = Math.max(12, Math.round((g.avgScore / 10) * 64));
+        const h = Math.max(12, Math.round((g.avgScore / 10) * 60));
         const x = 14 + i * 54;
-        return `<rect x="${x}" y="${74 - h}" width="32" height="${h}" rx="6" fill="#f0842c" />
-                <text x="${x + 16}" y="${69 - h}" text-anchor="middle" font-size="10" font-weight="700" fill="#3b2818">${g.avgScore}</text>
-                <text x="${x + 16}" y="88" text-anchor="middle" font-size="9" fill="#7c6450">#${i + 1}</text>`;
+        return `<rect x="${x}" y="${70 - h}" width="32" height="${h}" rx="6" fill="#f08224" />
+                <text x="${x + 16}" y="${65 - h}" text-anchor="middle" font-size="10" font-weight="700" fill="#352315">${g.avgScore}</text>
+                <text x="${x + 16}" y="84" text-anchor="middle" font-size="9" fill="#7a624e">#${i + 1}</text>`;
       })
       .join('');
-    const chartSvg = `<svg viewBox="0 0 340 94" style="width:100%; height:92px; background:#fff; border-radius:12px; border:1px solid rgba(189,154,114,0.3); margin-bottom:10px;">${bars}</svg>`;
+    const chartSvg = `<svg viewBox="0 0 340 90" style="width:100%; height:84px; background:#fff; border-radius:12px; border:1px solid rgba(189,154,114,0.3); margin-bottom:10px;">${bars}</svg>`;
 
     const html = state.history
+      .slice(0, 6)
       .map(
         (g) => `
         <div class="item-card">
           <div>
-            <h4>${this._esc(g.title)} (${g.genre} / ${g.theme})</h4>
-            <p>${g.platform} • ขายได้ ${g.totalUnits.toLocaleString()} ชุด • รายได้ $${g.totalRevenue.toLocaleString()}</p>
+            <h4>${this._esc(g.title)} (${g.genre})</h4>
+            <p>${g.platform} • ${g.totalUnits.toLocaleString()} ชุด • $${g.totalRevenue.toLocaleString()}</p>
           </div>
-          <strong style="color:var(--accent-hover);">⭐ ${g.avgScore}</strong>
+          <strong style="color:var(--accent-dark);">★ ${g.avgScore}</strong>
         </div>`
       )
       .join('');
-    this.openModal('🏆 ประวัติเกมและกราฟคะแนนรีวิว', `${chartSvg}<div class="card-list">${html}</div>`);
+    this.openModal(`${ic('trophy', 'amber')} ประวัติเกมและกราฟคะแนน`, `${chartSvg}<div class="card-grid-2">${html}</div>`);
   }
 
   _esc(str) {

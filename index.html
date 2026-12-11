@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -20,14 +21,16 @@
   </script>
 </head>
 <body>
-  <!-- Mobile Portrait -> Landscape Prompt Overlay -->
+  <!-- Mobile Portrait -> Landscape Prompt -->
   <div id="rotate-overlay" class="rotate-overlay">
     <div class="rotate-card">
-      <div class="rotate-icon">📱🔄</div>
-      <h2>หมุนมือถือเป็นแนวนอนเพื่อภาพ 3D เต็มตา!</h2>
+      <div class="rotate-icon-badge"><i data-lucide="smartphone"></i></div>
+      <h2>หมุนมือถือเป็นแนวนอนเพื่อภาพ 3D เต็มตา</h2>
       <p>เกมนี้ถูกออกแบบให้เล่นในแนวนอนเพื่อให้เห็นออฟฟิศ 3D และปุ่มควบคุมได้ชัดเจนที่สุด</p>
       <div class="rotate-actions">
-        <button class="dock-btn primary" id="btn-lock-landscape">📺 เปิดเต็มจอแนวนอน</button>
+        <button class="dock-btn primary" id="btn-lock-landscape">
+          <i data-lucide="maximize-2"></i><span>เปิดเต็มจอแนวนอน</span>
+        </button>
         <button class="dock-btn" id="btn-dismiss-rotate">เล่นแนวตั้งต่อไป</button>
       </div>
     </div>
@@ -49,28 +52,28 @@
         </button>
         <div class="divider"></div>
         <div class="stat-chip">
-          <span>💰</span>
+          <span class="stat-ic green"><i data-lucide="coins"></i></span>
           <strong class="cash" id="hud-cash">$28,000</strong>
         </div>
         <div class="divider"></div>
         <div class="stat-chip">
-          <span>⭐</span>
+          <span class="stat-ic amber"><i data-lucide="star"></i></span>
           <strong class="fans" id="hud-fans">80</strong>
         </div>
         <div class="divider"></div>
         <div class="stat-chip" title="แต้มวิจัย (Research Points)">
-          <span>🔬</span>
-          <strong class="rp" id="hud-rp">10</strong>
+          <span class="stat-ic purple"><i data-lucide="flask-conical"></i></span>
+          <strong class="rp" id="hud-rp">10 RP</strong>
         </div>
       </div>
 
       <div class="sub-pills-row">
         <div class="trend-pill" id="hud-trend-pill" title="สร้างเกมให้ตรงเทรนด์เพื่อรับโบนัสยอดขาย +25%">
-          <span>🔥</span>
-          <strong id="hud-trend-text">☕ Cozy Life + 🏡 Simulation</strong>
+          <i data-lucide="flame" class="ic-inline orange"></i>
+          <strong id="hud-trend-text">Cozy Life + Simulation</strong>
         </div>
         <div class="goal-pill" id="hud-goal-pill">
-          <span>🎯</span>
+          <i data-lucide="target" class="ic-inline emerald"></i>
           <span id="hud-goal-text">ปล่อยเกมแรกของสตูดิโอ</span>
         </div>
       </div>
@@ -79,45 +82,47 @@
     <!-- Active Project Progress Pill -->
     <div class="project-pill hidden" id="hud-project-pill">
       <div class="project-pill-header">
-        <span id="hud-project-title">กำลังสร้างเกม...</span>
+        <span class="proj-title-wrap"><i data-lucide="gamepad-2" class="ic-inline orange"></i><span id="hud-project-title">กำลังสร้างเกม...</span></span>
         <span id="hud-project-phase" class="phase-tag">Phase 1/3</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="hud-project-progress" style="width: 0%"></div>
       </div>
       <div class="project-stats-mini">
-        <span>💻 <b id="hud-pts-code">0</b></span>
-        <span>🎨 <b id="hud-pts-art">0</b></span>
-        <span>📝 <b id="hud-pts-design">0</b></span>
-        <span class="bug-stat">🐛 <b id="hud-pts-bugs">0</b></span>
+        <span><i data-lucide="code-2" class="ic-xs blue"></i> <b id="hud-pts-code">0</b></span>
+        <span><i data-lucide="palette" class="ic-xs pink"></i> <b id="hud-pts-art">0</b></span>
+        <span><i data-lucide="book-open" class="ic-xs emerald"></i> <b id="hud-pts-design">0</b></span>
+        <span class="bug-stat"><i data-lucide="bug" class="ic-xs red"></i> <b id="hud-pts-bugs">0</b></span>
       </div>
-      <button class="btn-small release-ready-btn hidden" id="btn-open-publish">🚀 วางขายเกมเลย!</button>
+      <button class="game-btn success release-ready-btn hidden" id="btn-open-publish">
+        <i data-lucide="rocket"></i><span>วางขายเกมเลย!</span>
+      </button>
     </div>
 
     <!-- Top Right: Date + Speed + Compact Menu -->
     <div class="hud-bar-pill speed-controls">
-      <span class="date-chip" id="hud-date">Y1 • M1 • W1</span>
+      <span class="date-chip"><i data-lucide="calendar" class="ic-xs muted"></i> <span id="hud-date">Y1 • M1 • W1</span></span>
       <div class="divider"></div>
-      <button class="speed-btn" data-speed="0" title="หยุดชั่วคราว">⏸</button>
+      <button class="speed-btn" data-speed="0" title="หยุดชั่วคราว"><i data-lucide="pause"></i></button>
       <button class="speed-btn active" data-speed="1" title="ความเร็วปกติ">1x</button>
       <button class="speed-btn" data-speed="2" title="เร็ว 2 เท่า">2x</button>
-      <button class="icon-btn" id="btn-menu" title="เมนู / ประวัติ / ตั้งค่า">☰</button>
+      <button class="icon-btn" id="btn-menu" title="เมนู / ประวัติ / ตั้งค่า"><i data-lucide="menu"></i></button>
     </div>
   </header>
 
   <!-- Interactive 3D Staff Inspector Card -->
   <aside class="inspector-card hidden" id="staff-inspector">
     <div class="inspector-header">
-      <div class="inspector-avatar" id="insp-avatar">⭐</div>
+      <div class="inspector-avatar" id="insp-avatar"><i data-lucide="user"></i></div>
       <div>
         <div class="inspector-name" id="insp-name">คุณ (Founder)</div>
         <div class="inspector-role" id="insp-role">Founder • Lv.1</div>
       </div>
-      <button class="mini-close" id="insp-close">✕</button>
+      <button class="mini-close" id="insp-close"><i data-lucide="x"></i></button>
     </div>
     <div class="energy-wrap">
       <div class="energy-label">
-        <span>⚡ พลังงาน</span>
+        <span><i data-lucide="zap" class="ic-xs amber"></i> พลังงาน</span>
         <strong id="insp-energy-text">100%</strong>
       </div>
       <div class="progress-track">
@@ -125,47 +130,47 @@
       </div>
     </div>
     <div class="inspector-stats">
-      <span>💻 <b id="insp-code">2</b></span>
-      <span>🎨 <b id="insp-art">2</b></span>
-      <span>📝 <b id="insp-design">2</b></span>
+      <span><i data-lucide="code-2" class="ic-xs blue"></i> <b id="insp-code">2</b></span>
+      <span><i data-lucide="palette" class="ic-xs pink"></i> <b id="insp-art">2</b></span>
+      <span><i data-lucide="book-open" class="ic-xs emerald"></i> <b id="insp-design">2</b></span>
     </div>
     <div class="inspector-actions">
-      <button class="btn-small coffee" id="btn-give-coffee">☕ กาแฟ $500</button>
-      <button class="btn-small train" id="btn-train-staff">⬆️ ฝึกอบรม</button>
+      <button class="game-btn coffee" id="btn-give-coffee"><i data-lucide="coffee"></i> กาแฟ $500</button>
+      <button class="game-btn train" id="btn-train-staff"><i data-lucide="arrow-up-circle"></i> ฝึกอบรม</button>
     </div>
   </aside>
 
   <!-- Active Sales Ticker -->
   <aside class="sales-ticker hidden" id="sales-ticker">
-    <div class="ticker-title">📈 กำลังวางขาย</div>
+    <div class="ticker-title"><i data-lucide="trending-up" class="ic-xs emerald"></i> กำลังวางขาย</div>
     <div id="sales-ticker-list"></div>
   </aside>
 
-  <!-- Bottom Floating Dock (Progressive Disclosure: Starts Clean!) -->
+  <!-- Bottom Floating Dock (Progressive Disclosure) -->
   <footer class="hud-bottom">
     <button class="dock-btn primary pulse-cta" id="btn-create-game">
-      <span>🎮</span><span id="lbl-create-game">สร้างเกมแรกของคุณ</span>
+      <i data-lucide="gamepad-2"></i><span id="lbl-create-game">สร้างเกมแรกของคุณ</span>
     </button>
     <button class="dock-btn hidden" id="btn-hire-staff">
-      <span>👥</span><span>ทีม (<b id="hud-staff-count">1</b>/<b id="hud-staff-cap">2</b>)</span>
+      <i data-lucide="users"></i><span>ทีม (<b id="hud-staff-count">1</b>/<b id="hud-staff-cap">2</b>)</span>
     </button>
     <button class="dock-btn hidden" id="btn-research">
-      <span>🔬</span><span>วิจัย</span>
+      <i data-lucide="flask-conical"></i><span>วิจัย</span>
     </button>
     <button class="dock-btn hidden" id="btn-contracts">
-      <span>💼</span><span>งานนอก</span>
+      <i data-lucide="briefcase"></i><span>งานนอก</span>
     </button>
     <button class="dock-btn hidden" id="btn-upgrade-office">
-      <span>🏢</span><span>ออฟฟิศ</span>
+      <i data-lucide="building-2"></i><span>ออฟฟิศ</span>
     </button>
   </footer>
 
-  <!-- Modal Overlay -->
+  <!-- Modal Overlay (Wide No-Scroll Game Modal) -->
   <div class="modal-backdrop hidden" id="modal-backdrop">
     <div class="modal-card" id="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h2 id="modal-title">หัวข้อ</h2>
-        <button class="modal-close" id="modal-close" aria-label="ปิด">✕</button>
+        <button class="modal-close" id="modal-close" aria-label="ปิด"><i data-lucide="x"></i></button>
       </div>
       <div class="modal-body" id="modal-body"></div>
     </div>

@@ -631,7 +631,7 @@ export class OfficeScene3D {
 
   _buildCharacter(member, idx) {
     const charGroup = new THREE.Group();
-    charGroup.position.set(0, 0.43, 0.56);
+    charGroup.position.set(0, 0.36, 0.84);
 
     const modelUrl = member.modelUrl || CHARACTER_MODELS[idx % CHARACTER_MODELS.length];
     const holder = { charGroup, mixer: null, actions: {}, currentAction: null };
@@ -641,7 +641,7 @@ export class OfficeScene3D {
       .then((gltf) => {
         if (token !== this.buildToken) return;
         const cloned = SkeletonUtils.clone(gltf.scene);
-        cloned.scale.setScalar(1.52);
+        cloned.scale.setScalar(1.42);
         cloned.rotation.y = Math.PI; // face monitor (-Z)
         cloned.traverse((obj) => {
           if (obj.isMesh) {
@@ -689,13 +689,13 @@ export class OfficeScene3D {
     deskGroup.add(ring);
 
     // Real Kenney CC0 GLB Desk, Chair, Screen, Keyboard, Mouse, Lamp!
-    const deskY = 0.82;
-    this._placeGLBProp(deskGroup, FURN.desk, { x: 0, y: 0.02, z: 0, scale: 2.15, rotY: 0 });
-    this._placeGLBProp(deskGroup, FURN.chair, { x: 0, y: 0.02, z: 0.76, scale: 2.1, rotY: Math.PI });
-    this._placeGLBProp(deskGroup, FURN.screen, { x: 0, y: deskY, z: -0.22, scale: 2.2, rotY: 0 });
-    this._placeGLBProp(deskGroup, FURN.keyboard, { x: -0.06, y: deskY, z: 0.14, scale: 2.1, rotY: 0 });
-    this._placeGLBProp(deskGroup, FURN.mouse, { x: 0.34, y: deskY, z: 0.16, scale: 2.1, rotY: 0 });
-    this._placeGLBProp(deskGroup, FURN.lamp, { x: -0.62, y: deskY, z: -0.2, scale: 1.9, rotY: 0 });
+    const deskY = 0.75;
+    this._placeGLBProp(deskGroup, FURN.desk, { x: 0, y: 0.02, z: -0.06, scale: 1.95, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.chair, { x: 0, y: 0.02, z: 0.96, scale: 2.05, rotY: Math.PI });
+    this._placeGLBProp(deskGroup, FURN.screen, { x: 0, y: deskY, z: -0.28, scale: 2.1, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.keyboard, { x: -0.06, y: deskY, z: 0.1, scale: 2.0, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.mouse, { x: 0.32, y: deskY, z: 0.12, scale: 2.0, rotY: 0 });
+    this._placeGLBProp(deskGroup, FURN.lamp, { x: -0.56, y: deskY, z: -0.24, scale: 1.8, rotY: 0 });
 
     // Live Procedural Glowing Screen Overlay aligned on monitor front
     const screenTex = createScreenTexture(member.role);
@@ -706,8 +706,8 @@ export class OfficeScene3D {
       emissiveIntensity: 0.65,
       roughness: 0.2
     });
-    const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.42), screenMat);
-    screenGlow.position.set(0, deskY + 0.36, -0.15);
+    const screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.4), screenMat);
+    screenGlow.position.set(0, deskY + 0.34, -0.21);
     deskGroup.add(screenGlow);
     this.monitors.push(screenMat);
 
@@ -831,7 +831,7 @@ export class OfficeScene3D {
 
     this.staffUnits.forEach((unit) => {
       const p = unit.phaseOffset;
-      unit.charHolder.charGroup.position.y = this.isDeveloping ? 0.43 + Math.sin(t * 6 + p) * 0.01 : 0.43;
+      unit.charHolder.charGroup.position.y = this.isDeveloping ? 0.36 + Math.sin(t * 6 + p) * 0.01 : 0.36;
     });
 
     this.steamParticles.forEach((sp) => {
