@@ -2,7 +2,7 @@ import { COMMANDER_COLORS, ISLAND_NAMES, TRAITS, UNIT_CLASSES } from './gameData
 
 const SAVE_KEY = 'bad_north_web_save_v1';
 
-const COMMANDER_NAMES = ['BJORN', 'ASTRID', 'LEIF', 'FREYA', 'TORSTEN', 'SIGRID', 'HARALD'];
+const COMMANDER_NAMES = ['บียอร์น', 'แอสทริด', 'ไลฟ์', 'เฟรยา', 'ทอร์สเทน', 'ซิกริด', 'ฮารัลด์'];
 
 export function hasCampaignSave() {
   return Boolean(localStorage.getItem(SAVE_KEY));
@@ -124,7 +124,7 @@ export function promoteCommander(state, cmdId, newClass) {
   const cls = UNIT_CLASSES[newClass];
   if (!cmd || !cls || cmd.unitClass !== 'militia') return { ok: false };
   const cost = cls.upgradeCost || 6;
-  if (cmd.gold < cost) return { ok: false, reason: `Need ${cost} Gold` };
+  if (cmd.gold < cost) return { ok: false, reason: `ต้องการ ${cost} เหรียญทอง` };
   cmd.gold -= cost;
   cmd.unitClass = newClass;
   saveCampaign(state);
@@ -135,7 +135,7 @@ export function levelUpCommander(state, cmdId) {
   const cmd = state.commanders.find((c) => c.id === cmdId);
   if (!cmd || cmd.level >= 3) return { ok: false };
   const cost = cmd.level === 1 ? 8 : 12;
-  if (cmd.gold < cost) return { ok: false, reason: `Need ${cost} Gold` };
+  if (cmd.gold < cost) return { ok: false, reason: `ต้องการ ${cost} เหรียญทอง` };
   cmd.gold -= cost;
   cmd.level += 1;
   saveCampaign(state);

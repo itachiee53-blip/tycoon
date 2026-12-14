@@ -1,7 +1,7 @@
 :root {
-  --sea-dark: #16232e;
-  --sea-mid: #1f3342;
-  --panel-bg: rgba(19, 28, 37, 0.9);
+  --sea-dark: #14222e;
+  --sea-mid: #1f3444;
+  --panel-bg: rgba(17, 27, 37, 0.9);
   --panel-border: rgba(226, 232, 240, 0.22);
   --text-light: #f1f5f9;
   --text-muted: #94a3b8;
@@ -11,11 +11,7 @@
   --emerald: #22c55e;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 html,
 body {
@@ -24,148 +20,174 @@ body {
   overflow: hidden;
   background: var(--sea-dark);
   color: var(--text-light);
-  font-family: "Inter", "Noto Sans Thai", sans-serif;
+  font-family: "Noto Sans Thai", "Cinzel", sans-serif;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-svg.lucide {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2;
-  flex-shrink: 0;
-}
-
+svg.lucide { width: 16px; height: 16px; stroke-width: 2; flex-shrink: 0; }
 .ic-xs { width: 13px !important; height: 13px !important; }
 .hidden { display: none !important; }
 
-#battle-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  touch-action: none;
-}
-
-#world-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  overflow: hidden;
-}
+#battle-canvas { position: fixed; inset: 0; z-index: 1; touch-action: none; }
+#world-overlay { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
 
 .slowmo-vignette {
   position: fixed;
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  background: radial-gradient(circle at center, transparent 52%, rgba(12, 24, 36, 0.55) 100%);
-  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(circle at center, transparent 52%, rgba(10, 20, 32, 0.56) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.16);
 }
+
+/* === MOBILE PORTRAIT -> LANDSCAPE OVERLAY === */
+.rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(11, 19, 28, 0.92);
+  backdrop-filter: blur(8px);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.rotate-overlay.dismissed { display: none !important; }
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .rotate-overlay { display: flex; }
+}
+
+.rotate-card {
+  background: #162330;
+  border: 1.5px solid var(--panel-border);
+  border-radius: 10px;
+  padding: 24px 20px;
+  max-width: 340px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.rotate-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: rgba(234, 179, 8, 0.16);
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rotate-card h2 { font-size: 17px; margin-bottom: 8px; }
+.rotate-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
+.rotate-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* === TUTORIAL COACH BOX === */
+.tutorial-box {
+  position: fixed;
+  top: 66px;
+  left: 16px;
+  z-index: 35;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  background: rgba(15, 23, 34, 0.95);
+  border: 1.5px solid rgba(234, 179, 8, 0.7);
+  border-radius: 8px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+}
+
+.tut-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.tutorial-box h4 { font-size: 14px; margin-bottom: 4px; color: #fff; }
+.tutorial-box p { font-size: 12px; color: #cbd5e1; line-height: 1.45; margin-bottom: 10px; }
+.tut-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
 /* === NORDIC BUTTONS === */
 .bn-btn {
   border: 1.5px solid rgba(241, 245, 249, 0.35);
-  background: rgba(15, 23, 34, 0.72);
+  background: rgba(15, 23, 34, 0.78);
   color: var(--text-light);
-  font-family: "Cinzel", "Noto Sans Thai", serif;
+  font-family: "Noto Sans Thai", "Cinzel", sans-serif;
   font-weight: 700;
   font-size: 14px;
-  letter-spacing: 1.5px;
-  padding: 12px 24px;
-  border-radius: 4px;
+  padding: 11px 22px;
+  border-radius: 5px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: all 0.16s ease;
+  transition: all 0.15s ease;
 }
 
-.bn-btn:hover:not(:disabled) {
-  background: rgba(248, 250, 252, 0.15);
-  border-color: #fff;
-  transform: translateY(-1px);
-}
-
+.bn-btn:hover:not(:disabled) { background: rgba(248, 250, 252, 0.16); border-color: #fff; transform: translateY(-1px); }
 .bn-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .bn-btn.primary { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
 .bn-btn.primary:hover:not(:disabled) { background: #e2e8f0; }
-.bn-btn.danger { background: rgba(220, 38, 38, 0.85); border-color: #ef4444; color: #fff; }
 .bn-btn.ghost { border-color: transparent; background: transparent; color: var(--text-muted); font-size: 12px; }
-.bn-btn.small { padding: 8px 14px; font-size: 12px; letter-spacing: 1px; }
+.bn-btn.small { padding: 7px 13px; font-size: 12px; }
 
 .bn-icon-btn {
   width: 34px;
   height: 34px;
-  border-radius: 4px;
+  border-radius: 5px;
   border: 1px solid var(--panel-border);
   background: var(--panel-bg);
   color: var(--text-light);
-  font-family: "Inter", sans-serif;
+  font-family: "Noto Sans Thai", sans-serif;
   font-weight: 700;
   font-size: 12px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.14s ease;
 }
 
 .bn-icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
 .bn-icon-btn.active { background: #f8fafc; color: #0f172a; }
 
 /* === TITLE SCREEN === */
-.screen-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-}
-
+.screen-overlay { position: fixed; inset: 0; z-index: 20; }
 .title-screen {
-  background: radial-gradient(circle at center, rgba(22, 35, 46, 0.22) 0%, rgba(11, 19, 26, 0.78) 100%);
+  background: radial-gradient(circle at center, rgba(22, 35, 46, 0.16) 0%, rgba(10, 18, 26, 0.78) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
 }
 
-.title-content {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.viking-crest { margin-bottom: 10px; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.5)); }
+.title-content { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.viking-crest { margin-bottom: 8px; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55)); }
 
 .bn-logo {
   font-family: "Cinzel", serif;
-  font-size: clamp(38px, 6vw, 62px);
+  font-size: clamp(34px, 6vw, 60px);
   font-weight: 800;
   letter-spacing: 8px;
   color: #f8fafc;
   text-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
 }
 
-.bn-subtitle {
-  font-family: "Cinzel", serif;
-  font-size: 13px;
-  letter-spacing: 4px;
-  color: #cbd5e1;
-  margin-bottom: 30px;
-}
-
-.title-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 240px;
-}
+.bn-subtitle { font-size: 13px; letter-spacing: 2px; color: #cbd5e1; margin-bottom: 24px; }
+.title-menu { display: flex; flex-direction: column; gap: 9px; width: 250px; }
+.title-sub-row { display: flex; justify-content: center; gap: 8px; }
 
 /* === CAMPAIGN WORLD MAP === */
 .campaign-screen {
-  background: radial-gradient(circle at 40% 50%, #243b4d 0%, #152430 100%);
+  background: radial-gradient(circle at 40% 50%, #243c4e 0%, #14222e 100%);
   display: flex;
   flex-direction: column;
 }
@@ -174,16 +196,16 @@ svg.lucide {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 22px;
-  background: rgba(13, 21, 29, 0.82);
+  padding: 10px 18px;
+  background: rgba(13, 21, 29, 0.85);
   border-bottom: 1px solid var(--panel-border);
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.camp-eyebrow { font-size: 10px; letter-spacing: 2.5px; color: var(--text-muted); display: block; }
-.camp-title-block h2 { font-family: "Cinzel", serif; font-size: 18px; letter-spacing: 2px; }
-.camp-header-actions { display: flex; align-items: center; gap: 8px; }
+.camp-eyebrow { font-size: 10px; letter-spacing: 1.5px; color: var(--text-muted); display: block; }
+.camp-title-block h2 { font-size: 17px; font-weight: 800; }
+.camp-header-actions { display: flex; align-items: center; gap: 7px; }
 
 .camp-map-wrap {
   flex: 1;
@@ -192,39 +214,35 @@ svg.lucide {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 18px;
+  padding: 6px 14px;
 }
 
-.camp-map-svg {
-  width: 100%;
-  height: 100%;
-  max-height: 560px;
-}
-
-.island-node { cursor: pointer; transition: transform 0.15s ease; }
+.camp-map-svg { width: 100%; height: 100%; max-height: 520px; }
+.island-node { cursor: pointer; }
 .island-node:hover .island-ring { stroke: #f8fafc; stroke-width: 3; }
-.island-node.conquered { opacity: 0.45; cursor: default; }
+.island-node.conquered { opacity: 0.42; cursor: default; }
 
 .camp-roster-bar {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 10px 16px;
-  background: rgba(13, 21, 29, 0.88);
+  gap: 8px;
+  padding: 8px 14px;
+  background: rgba(13, 21, 29, 0.9);
   border-top: 1px solid var(--panel-border);
-  flex-wrap: wrap;
+  overflow-x: auto;
 }
 
 .roster-chip {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 12px;
-  background: rgba(30, 44, 58, 0.85);
+  gap: 8px;
+  padding: 6px 11px;
+  background: rgba(30, 44, 58, 0.88);
   border: 1px solid var(--panel-border);
   border-radius: 6px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .roster-chip:hover { border-color: #f8fafc; }
@@ -232,14 +250,14 @@ svg.lucide {
 .roster-chip.dead { opacity: 0.3; text-decoration: line-through; }
 
 .crest-dot {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 2px solid #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   color: #fff;
 }
@@ -247,9 +265,9 @@ svg.lucide {
 /* === IN-BATTLE HUD === */
 .battle-hud-top {
   position: fixed;
-  top: 12px;
-  left: 16px;
-  right: 16px;
+  top: 10px;
+  left: 14px;
+  right: 14px;
   z-index: 12;
   display: flex;
   justify-content: space-between;
@@ -261,11 +279,10 @@ svg.lucide {
   pointer-events: auto;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
-  border-radius: 4px;
-  padding: 7px 14px;
-  font-family: "Cinzel", "Noto Sans Thai", serif;
+  border-radius: 5px;
+  padding: 6px 13px;
   font-size: 12px;
-  letter-spacing: 1.2px;
+  font-weight: 700;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -277,33 +294,29 @@ svg.lucide {
 
 .tactical-hint {
   position: fixed;
-  top: 56px;
+  top: 52px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
-  background: rgba(15, 23, 34, 0.84);
+  background: rgba(15, 23, 34, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.25);
   padding: 5px 14px;
-  border-radius: 4px;
+  border-radius: 5px;
   font-size: 11px;
-  letter-spacing: 1px;
   color: #e2e8f0;
   pointer-events: none;
+  white-space: nowrap;
 }
 
 .battle-hud-bottom {
   position: fixed;
-  bottom: 14px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
 }
 
-.commander-banners {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
+.commander-banners { display: flex; align-items: flex-end; gap: 8px; }
 
 .cmd-banner {
   position: relative;
@@ -311,40 +324,24 @@ svg.lucide {
   background: var(--panel-bg);
   border: 2px solid var(--panel-border);
   border-radius: 6px;
-  padding: 8px 8px 7px;
+  padding: 7px 7px 6px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
 .cmd-banner:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.65); }
-.cmd-banner.selected {
-  transform: translateY(-7px);
-  border-color: #f8fafc;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(248, 250, 252, 0.35);
-}
+.cmd-banner.selected { transform: translateY(-7px); border-color: #f8fafc; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55); }
 .cmd-banner.dead { opacity: 0.35; pointer-events: none; filter: grayscale(1); }
 
 .cmd-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
-.cmd-class { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+.cmd-class { font-size: 10px; color: var(--text-muted); }
 
-.soldier-dots {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 3px;
-  max-width: 92px;
-}
-
-.s-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #f8fafc;
-}
+.soldier-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 92px; }
+.s-dot { width: 6px; height: 6px; border-radius: 50%; background: #f8fafc; }
 .s-dot.lost { background: rgba(255, 255, 255, 0.18); }
 
 .skill-mini-btn {
@@ -354,14 +351,13 @@ svg.lucide {
   color: #fef08a;
   font-size: 10px;
   font-weight: 700;
-  padding: 4px 4px;
+  padding: 3px 4px;
   border-radius: 4px;
   cursor: pointer;
 }
 .skill-mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .skill-mini-btn.armed { background: #eab308; color: #0f172a; }
 
-/* Horizon Warning & World Markers */
 .horizon-warn {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -382,18 +378,6 @@ svg.lucide {
   50% { transform: translate(-50%, -50%) scale(1.08); }
 }
 
-.replenish-tag {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  background: rgba(22, 163, 74, 0.92);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
 /* === MODAL === */
 .modal-backdrop {
   position: fixed;
@@ -404,7 +388,7 @@ svg.lucide {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 12px;
 }
 
 .bn-modal {
@@ -415,7 +399,7 @@ svg.lucide {
   background: #16222d;
   border: 1.5px solid var(--panel-border);
   border-radius: 8px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
@@ -423,52 +407,39 @@ svg.lucide {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 10px;
-  margin-bottom: 14px;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
   border-bottom: 1px solid var(--panel-border);
 }
 
-.bn-modal-header h3 { font-family: "Cinzel", "Noto Sans Thai", serif; font-size: 17px; letter-spacing: 1.5px; }
+.bn-modal-header h3 { font-size: 16px; font-weight: 800; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
 
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .bn-card {
   background: rgba(28, 42, 56, 0.85);
   border: 1px solid var(--panel-border);
   border-radius: 6px;
-  padding: 12px;
+  padding: 11px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
-.bn-card h4 { font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+.bn-card h4 { font-size: 13px; display: flex; align-items: center; justify-content: space-between; }
 .bn-card p { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
 .tag-gold { color: var(--gold); font-weight: 700; font-size: 12px; }
 .tag-red { color: #f87171; font-weight: 700; font-size: 11px; }
 
-.toast-container {
-  position: fixed;
-  top: 64px;
-  right: 16px;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: none;
-}
+.toast-container { position: fixed; top: 58px; right: 14px; z-index: 50; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.toast { background: rgba(15, 23, 34, 0.94); border-left: 3px solid var(--gold); color: #f8fafc; padding: 8px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
 
-.toast {
-  background: rgba(15, 23, 34, 0.94);
-  border-left: 3px solid var(--gold);
-  color: #f8fafc;
-  padding: 8px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-}
-
-@media (max-width: 720px) {
-  .grid-2 { grid-template-columns: 1fr; }
-  .cmd-banner { width: 88px; padding: 6px; }
+/* Mobile Landscape Compact Adjustments */
+@media (max-height: 500px) {
+  .camp-header { padding: 6px 14px; }
+  .camp-title-block h2 { font-size: 14px; }
+  .camp-roster-bar { padding: 5px 10px; }
+  .cmd-banner { width: 92px; padding: 5px; gap: 3px; }
+  .tutorial-box { top: 48px; width: 280px; padding: 9px 11px; }
+  .bn-logo { font-size: 36px; }
+  .bn-subtitle { margin-bottom: 14px; }
 }
