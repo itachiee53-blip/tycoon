@@ -1,24 +1,20 @@
-import { VOCAB_PACKS, WEAPONS } from './vocabData.js';
+import { VOCAB_PACKS, WEAPONS, BASE_DEFENSES } from './vocabData.js';
 import { sfx } from './audio.js';
 import { BunkerScene3D } from './scene3d.js';
 import { BunkerWordGame } from './game.js';
 
 const TUTORIAL_STEPS = [
   {
-    title: 'อ่านโจทย์ศัพท์อังกฤษบนหัวซอมบี้',
-    desc: 'ซอมบี้จะเดินออกมาจากป่าพร้อมคำศัพท์ภาษาอังกฤษ กดปุ่ม "ฟังเสียง" ด้านบนหรือปุ่ม Space เพื่อฟังสำเนียงอ่านได้ทันที'
+    title: 'ยิงตัวและหัวซอมบี้ได้อิสระทุกตัว!',
+    desc: 'ไม่มีป้าย A/B/C บังแล้ว! หันกล้องเล็งยิงตัวซอมบี้หรือเล็งหัว (Headshot แรง x2.4!) ได้ทุกตัวทันที เมื่อยิงตายจะขึ้นคำแปลและเสียงอ่านให้จำเองอัตโนมัติ'
   },
   {
-    title: 'เล็งยิงป้ายตัวเลือก A / B / C ที่แปลถูก',
-    desc: 'หันเป้าเล็งไปที่แผ่นป้ายคำแปลภาษาไทยที่ถูกต้องบนตัวซอมบี้แล้วกดยิง! (ยิงถูกได้คอมโบและเหรียญ / ยิงผิดซอมบี้จะคลั่งวิ่งเร็วขึ้น)'
+    title: 'ล่า "คำศัพท์ค่าหัว x3" + ตัวช่วยมือใหม่',
+    desc: 'ดูคำแปลค่าหัวด้านบน ถ้ายิงซอมบี้ตัวที่ถือคำอังกฤษตรงกันจะได้เหรียญ x3 และสายฟ้าฟาดชิ่ง! (คนไม่เก่งอังกฤษกดปุ่มประกายดาวเพื่อเปิดคำแปลไทยบนหัวซอมบี้ได้เลย)'
   },
   {
-    title: 'เกราะแตกแล้วเล็งยิงหัว (Headshot x2.5!)',
-    desc: 'ซอมบี้ตัวใหญ่หรือบอสที่เลือดยังเหลือ เมื่อป้ายคำศัพท์แตกแล้วหัวจะมีวงแหวนสีแดง เล็งยิงซ้ำที่หัวเพื่อทำดาเมจคูณ 2.5!'
-  },
-  {
-    title: 'คลังแสง ปืนสไนเปอร์ และบอสทุก 5 เวฟ',
-    desc: 'นำเหรียญไปเปิด "คลังแสง" เพื่อซื้อลูกซอง ไรเฟิล สไนเปอร์ ระเบิด EMP และเตรียมขัดจังหวะท่าไม้ตายบอสใหญ่ทุกๆ 5 เวฟ!'
+    title: 'สร้างป้อมปืน รั้วไฟฟ้า กับดัก & ซื้อปืนเทพ',
+    desc: 'กดปุ่มสีเหลือง "ฐานทัพ & อาวุธ" เพื่อสร้างป้อมปืนกลอัตโนมัติ รั้วสายฟ้าช็อต ทุ่นระเบิด ทหารซุ่มยิงบนหอคอย และซื้อปืนใหม่รับมือคืนพระจันทร์สีเลือด!'
   }
 ];
 
@@ -51,6 +47,7 @@ const stageEl = $('game-stage');
 const scene3d = new BunkerScene3D(stageEl);
 
 let selectedPackId = 'basic';
+let shopActiveTab = 'base'; // 'base' | 'weapons'
 let selectedArmoryWeaponId = 'pistol';
 let vocabModalPack = 'basic';
 let vocabModalPage = 0;
@@ -75,6 +72,7 @@ const uiHooks = {
 
 const game = new BunkerWordGame(scene3d, uiHooks);
 selectedPackId = game.packId;
+$('chk-title-assist').checked = game.beginnerAssist;
 
 // === PRELOAD ALL KENNEY 3D MODELS ===
 scene3d.preloadAll((ratio) => {
@@ -88,7 +86,7 @@ scene3d.preloadAll((ratio) => {
   refreshIcons();
 });
 
-// === TITLE SCREEN SETUP ===
+// === TITLE SCREEN ===
 function renderPackCards() {
   const wrap = $('pack-choices');
   wrap.innerHTML = '';
@@ -114,6 +112,12 @@ function updateTitleVocabCount() {
   $('title-vocab-count').textContent = game.learnedWords.size;
 }
 
+$('chk-title-assist').addEventListener('change', (e) => {
+  if (game.beginnerAssist !== e.target.checked) {
+    game.toggleBeginnerAssist();
+  }
+});
+
 $('btn-lock-landscape').addEventListener('click', () => {
   requestLandscapeFullscreen();
   $('rotate-overlay').classList.add('dismissed');
@@ -138,17 +142,9 @@ $('btn-title-voice').addEventListener('click', () => {
   showToast(on ? 'เปิดเสียงอ่านภาษาอังกฤษ (TTS)' : 'ปิดเสียงอ่านภาษาอังกฤษ');
 });
 
-$('btn-start-game').addEventListener('click', () => {
-  startGameplay();
-});
-
-$('btn-open-vocab').addEventListener('click', () => {
-  openVocabModal(selectedPackId);
-});
-
-$('btn-open-howto').addEventListener('click', () => {
-  openHowToModal();
-});
+$('btn-start-game').addEventListener('click', () => startGameplay());
+$('btn-open-vocab').addEventListener('click', () => openVocabModal(selectedPackId));
+$('btn-open-howto').addEventListener('click', () => openHowToModal());
 
 function startGameplay() {
   $('title-screen').classList.add('hidden');
@@ -171,6 +167,23 @@ function startGameplay() {
   }
 }
 
+function returnToHomeScreen() {
+  if (document.pointerLockElement) {
+    try { document.exitPointerLock(); } catch {}
+  }
+  game.stopToHome();
+  closeModal();
+  $('game-hud').classList.add('hidden');
+  $('fps-footer').classList.add('hidden');
+  $('fps-reticle').classList.add('hidden');
+  $('pointer-hint').classList.add('hidden');
+  $('tutorial-box').classList.add('hidden');
+  $('sniper-overlay').classList.add('hidden');
+  $('title-screen').classList.remove('hidden');
+  $('chk-title-assist').checked = game.beginnerAssist;
+  updateTitleVocabCount();
+}
+
 // === HUD & RETICLE UPDATES ===
 function renderWeaponSlots() {
   const wrap = $('weapon-slots');
@@ -180,7 +193,7 @@ function renderWeaponSlots() {
     const active = game.currentWeaponId === w.id;
     const btn = document.createElement('button');
     btn.className = `w-slot ${active ? 'active' : ''} ${owned ? '' : 'locked'}`;
-    btn.innerHTML = `<span class="slot-num">[${w.slot}]</span> <span class="w-name">${w.name}</span>`;
+    btn.innerHTML = `<span>${w.slot}</span><span class="w-name">${w.name}</span>`;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       game.selectWeapon(w.id);
@@ -194,7 +207,6 @@ function renderHud() {
   $('hud-hp-bar').style.width = `${hpPct}%`;
   $('hud-hp-text').textContent = `${game.hp}/${game.maxHp}`;
   $('hud-coins').textContent = game.coins;
-  $('hud-combo').textContent = `x${game.combo}`;
   $('hud-wave').textContent = game.wave;
 
   const remain = game.waveQueue.length + game.zombies.length;
@@ -205,19 +217,19 @@ function renderHud() {
   $('hud-ammo-max').textContent = stats.magSize;
   $('hud-grenades').textContent = game.grenades;
 
-  if (game.focusedWord) {
-    $('focus-word-bar').classList.remove('hidden');
-    $('focus-en-word').textContent = game.focusedWord.en.toUpperCase();
-    $('focus-pos').textContent = game.focusedWord.pos;
+  if (game.bountyWord) {
+    $('bounty-bar').classList.remove('hidden');
+    $('bounty-thai-txt').textContent = game.bountyWord.th;
+    $('bounty-pos-txt').textContent = game.bountyWord.pos;
   } else {
-    $('focus-word-bar').classList.add('hidden');
+    $('bounty-bar').classList.add('hidden');
   }
 
+  $('btn-assist-toggle').classList.toggle('active', game.beginnerAssist);
   renderWeaponSlots();
 }
 
 function syncFrameHud() {
-  // Reload indicator pill
   if (game.reloadTimer > 0) {
     $('reload-ring').classList.remove('hidden');
     $('reload-ring').textContent = `กำลังรีโหลด... ${game.reloadTimer.toFixed(1)}s`;
@@ -225,13 +237,13 @@ function syncFrameHud() {
     $('reload-ring').classList.add('hidden');
   }
 
-  // Dynamic crosshair target feedback
-  const ch = $('crosshair');
+  // Kenney Crosshair dynamic color highlight on zombie head vs body
+  const ch = $('crosshair-img');
   const hov = scene3d.hoveredMesh;
-  ch.classList.remove('on-plate', 'on-head');
+  ch.classList.remove('on-body', 'on-head');
   if (hov && hov.userData) {
-    if (hov.userData.hitType === 'plate') ch.classList.add('on-plate');
-    else if (hov.userData.hitType === 'head') ch.classList.add('on-head');
+    if (hov.userData.hitType === 'head') ch.classList.add('on-head');
+    else if (hov.userData.hitType === 'body') ch.classList.add('on-body');
   }
 
   // Boss Top HP & Special Attack Cast Bar
@@ -258,15 +270,19 @@ function syncScopeAndReticle() {
   const showSniper = scene3d.isAds && stats.sniperScope;
   $('sniper-overlay').classList.toggle('hidden', !showSniper);
   $('btn-act-ads').classList.toggle('active', scene3d.isAds);
+  $('crosshair-img').src =
+    stats.id === 'shotgun'
+      ? 'assets/ui/kenney/crosshair026.png'
+      : 'assets/ui/kenney/crosshair010.png';
   renderWeaponSlots();
 }
 
 function flashHitmarker(isCrit = false) {
-  const hm = $('hitmarker');
+  const hm = $('hitmarker-img');
   hm.classList.toggle('crit', !!isCrit);
   hm.classList.add('show');
   clearTimeout(hm._t);
-  hm._t = setTimeout(() => hm.classList.remove('show'), 110);
+  hm._t = setTimeout(() => hm.classList.remove('show'), 105);
 }
 
 function flashDamageVignette() {
@@ -319,12 +335,12 @@ function showTutorialStep() {
     return;
   }
   $('tutorial-box').classList.remove('hidden');
-  $('tut-step-txt').textContent = `ฝึกสอน ${tutorialIdx + 1}/${TUTORIAL_STEPS.length}`;
+  $('tut-step-txt').textContent = `สอนเล่น ${tutorialIdx + 1}/${TUTORIAL_STEPS.length}`;
   $('tut-title').textContent = step.title;
   $('tut-desc').textContent = step.desc;
   $('btn-tut-next').innerHTML =
     tutorialIdx === TUTORIAL_STEPS.length - 1
-      ? 'เริ่มลุยเลย! <i data-lucide="check" class="ic-xs"></i>'
+      ? 'ลุยเลย! <i data-lucide="check" class="ic-xs"></i>'
       : 'ถัดไป <i data-lucide="arrow-right" class="ic-xs"></i>';
   refreshIcons();
 }
@@ -339,27 +355,21 @@ $('btn-tut-skip').addEventListener('click', () => {
 });
 
 // === HUD ACTION BUTTONS ===
-$('btn-speak-focus').addEventListener('click', () => game.speakFocusedWord());
-$('btn-open-shop').addEventListener('click', () => openArmoryModal());
-$('btn-game-vocab').addEventListener('click', () => openVocabModal(game.packId));
-$('btn-game-pause').addEventListener('click', () => openPauseModal());
-$('btn-game-home').addEventListener('click', () => {
-  if (document.pointerLockElement) {
-    try { document.exitPointerLock(); } catch {}
-  }
-  game.stopToHome();
-  closeModal();
-  $('game-hud').classList.add('hidden');
-  $('fps-footer').classList.add('hidden');
-  $('fps-reticle').classList.add('hidden');
-  $('pointer-hint').classList.add('hidden');
-  $('tutorial-box').classList.add('hidden');
-  $('sniper-overlay').classList.add('hidden');
-  $('title-screen').classList.remove('hidden');
-  updateTitleVocabCount();
+$('btn-bounty-speak').addEventListener('click', () => game.revealBountyHintNow());
+$('btn-assist-toggle').addEventListener('click', () => {
+  const on = game.toggleBeginnerAssist();
+  showToast(on ? 'เปิดโหมดมือใหม่: แสดงคำแปลไทยบนหัวซอมบี้' : 'ปิดคำแปลบนหัวซอมบี้ (โหมดท้าทายความจำ)');
 });
+$('btn-open-shop').addEventListener('click', () => openCommandCenterModal('base'));
+$('btn-game-vocab').addEventListener('click', () => openVocabModal(game.packId));
+$('btn-game-light').addEventListener('click', () => {
+  const on = scene3d.toggleFlashlight();
+  $('btn-game-light').style.opacity = on ? '1' : '0.5';
+  showToast(on ? 'เปิดไฟฉายติดปืนแล้ว' : 'ปิดไฟฉายติดปืนแล้ว');
+});
+$('btn-game-pause').addEventListener('click', () => openPauseModal());
 
-// Bottom Action Cluster (Touch + Mouse hold support)
+// Bottom Kenney Round Action Cluster
 const fireBtn = $('btn-act-fire');
 fireBtn.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -385,10 +395,10 @@ $('btn-act-reload').addEventListener('click', (e) => {
 
 $('btn-act-grenade').addEventListener('click', (e) => {
   e.stopPropagation();
-  game.throwEmpGrenade();
+  game.throwFragGrenade();
 });
 
-// === DESKTOP POINTER LOCK + TOUCH / DRAG / TAP-PLATE HYBRID AIMING ===
+// === DESKTOP POINTER LOCK + MOBILE MULTI-TOUCH AIM & SHOOT ===
 const keysDown = new Set();
 
 document.addEventListener('pointerlockchange', () => {
@@ -398,19 +408,15 @@ document.addEventListener('pointerlockchange', () => {
   }
 });
 
-// Mouse move in Pointer Lock
 document.addEventListener('mousemove', (e) => {
   if (!game.running || game.paused) return;
   if (document.pointerLockElement === stageEl) {
-    const sens = scene3d.isAds ? 0.0011 : 0.0021;
+    const sens = scene3d.isAds ? 0.0012 : 0.0024;
     scene3d.rotateAim(-e.movementX * sens, -e.movementY * sens);
   }
 });
 
-// Stage Pointer / Touch Aim & Shoot
 let activeAimPointerId = null;
-let dragStartX = 0;
-let dragStartY = 0;
 let lastAimX = 0;
 let lastAimY = 0;
 let pointerMovedDist = 0;
@@ -421,7 +427,6 @@ stageEl.addEventListener('contextmenu', (e) => e.preventDefault());
 stageEl.addEventListener('mousedown', (e) => {
   if (!game.running || game.paused) return;
   if (e.button === 2) {
-    // Right-click toggles ADS / Sniper Scope
     if (game.reloadTimer <= 0) {
       scene3d.setAds(!scene3d.isAds);
       syncScopeAndReticle();
@@ -439,7 +444,6 @@ stageEl.addEventListener('pointerdown', (e) => {
   if (document.pointerLockElement === stageEl) return;
   if (e.button === 2) return;
 
-  // On desktop mouse click when not pointer-locked: lock pointer (and also fire if clicked directly on a 3D plate!)
   if (e.pointerType === 'mouse' && stageEl.requestPointerLock) {
     const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
     const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -451,11 +455,10 @@ stageEl.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  // Touch / Pen / Unlocked Drag Aiming
   if (activeAimPointerId === null) {
     activeAimPointerId = e.pointerId;
-    dragStartX = lastAimX = e.clientX;
-    dragStartY = lastAimY = e.clientY;
+    lastAimX = e.clientX;
+    lastAimY = e.clientY;
     pointerMovedDist = 0;
     pointerDownTime = performance.now();
   }
@@ -469,7 +472,7 @@ window.addEventListener('pointermove', (e) => {
   lastAimY = e.clientY;
   pointerMovedDist += Math.hypot(dx, dy);
 
-  const sens = scene3d.isAds ? 0.0022 : 0.0042;
+  const sens = scene3d.isAds ? 0.0026 : 0.0048;
   scene3d.rotateAim(-dx * sens, -dy * sens);
 });
 
@@ -478,7 +481,7 @@ window.addEventListener('pointerup', (e) => {
   const elapsed = performance.now() - pointerDownTime;
   activeAimPointerId = null;
 
-  // Quick tap directly on a 3D A/B/C plate on touch screen -> snap gun & shoot!
+  // Quick tap directly on a zombie on touchscreen -> snap aim & fire!
   if (game.running && !game.paused && pointerMovedDist < 14 && elapsed < 240) {
     const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
     const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -500,8 +503,8 @@ window.addEventListener('keydown', (e) => {
   if (!game.running) return;
 
   if (e.code === 'KeyB') {
-    if (activeModalType === 'armory') closeModal();
-    else openArmoryModal();
+    if (activeModalType === 'command') closeModal();
+    else openCommandCenterModal('base');
     return;
   }
   if (e.code === 'KeyV') {
@@ -523,10 +526,15 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'Digit4') game.selectWeapon('sniper');
   else if (e.code === 'Digit5') game.selectWeapon('plasma');
   else if (e.code === 'KeyR') game.startReload();
-  else if (e.code === 'KeyG') game.throwEmpGrenade();
-  else if (e.code === 'Space') {
+  else if (e.code === 'KeyG') game.throwFragGrenade();
+  else if (e.code === 'KeyF') {
+    const on = scene3d.toggleFlashlight();
+    $('btn-game-light').style.opacity = on ? '1' : '0.5';
+  } else if (e.code === 'KeyH') {
+    game.toggleBeginnerAssist();
+  } else if (e.code === 'Space') {
     e.preventDefault();
-    game.speakFocusedWord();
+    game.revealBountyHintNow();
   }
 });
 
@@ -534,7 +542,6 @@ window.addEventListener('keyup', (e) => {
   keysDown.delete(e.code);
 });
 
-// Mouse wheel weapon switch
 window.addEventListener('wheel', (e) => {
   if (!game.running || game.paused) return;
   const ownedList = WEAPONS.filter((w) => game.ownedWeapons.has(w.id));
@@ -568,149 +575,212 @@ function closeModal() {
 
 $('modal-close').addEventListener('click', closeModal);
 
-// 1. ARMORY & UPGRADE SHOP MODAL (2-Column No-Scroll Layout)
-function openArmoryModal() {
+// 1. DUAL-TAB COMMAND CENTER: 3D BASE DEFENSES & FPS WEAPONS
+function openCommandCenterModal(defaultTab = 'base') {
+  shopActiveTab = defaultTab;
   selectedArmoryWeaponId = game.currentWeaponId;
-  renderArmoryModal();
+  renderCommandCenterModal();
 }
 
-function renderArmoryModal() {
-  openModalShell('armory', 'คลังแสงและอัปเกรดบังเกอร์', `เหรียญที่มี: ${game.coins} เหรียญ`);
-  const stats = game.getWeaponStats(selectedArmoryWeaponId);
-  const owned = game.ownedWeapons.has(selectedArmoryWeaponId);
-  const equipped = game.currentWeaponId === selectedArmoryWeaponId;
+function renderCommandCenterModal() {
+  openModalShell('command', 'ศูนย์บัญชาการฐานทัพ & คลังอาวุธ', `เหรียญทองที่มี: ${game.coins} เหรียญ`);
+  const armorCost = 140 * game.bunkerArmorLv;
 
-  const dmgCost = 110 + stats.dmgLv * 85;
-  const magCost = 110 + stats.magLv * 85;
-  const armorCost = 150 * game.bunkerArmorLv;
-
-  $('modal-body').innerHTML = `
-    <div class="armory-layout">
-      <div class="armory-list">
-        ${WEAPONS.map((w) => {
-          const isOwned = game.ownedWeapons.has(w.id);
-          const isEq = game.currentWeaponId === w.id;
-          return `
-            <button class="armory-tab ${w.id === selectedArmoryWeaponId ? 'selected' : ''}" data-wid="${w.id}">
-              <div>
-                <div class="armory-tab-name">[${w.slot}] ${w.name}</div>
-                <div class="armory-tab-sub">${w.enName}</div>
-              </div>
-              <span class="status-chip ${isOwned ? '' : 'cost'}">
-                ${isEq ? 'ถืออยู่' : isOwned ? 'มีแล้ว' : `${w.cost} เหรียญ`}
-              </span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-
-      <div class="armory-detail">
-        <div class="detail-head">
-          <div>
-            <h4>${stats.name} <span class="pos-tag">${stats.auto ? 'ยิงรัวอัตโนมัติ' : stats.sniperScope ? 'ลำกล้องซูมไกล' : 'กึ่งอัตโนมัติ'}</span></h4>
-            <p>${stats.desc}</p>
-          </div>
-          <div>
-            ${
-              equipped
-                ? `<button class="btn sm" disabled>กำลังใช้งาน</button>`
-                : owned
-                ? `<button class="btn primary sm" id="arm-btn-equip">ติดตั้งปืนนี้</button>`
-                : `<button class="btn success sm" id="arm-btn-buy" ${game.coins < stats.cost ? 'disabled' : ''}>ซื้อปืน (${stats.cost} เหรียญ)</button>`
-            }
-          </div>
-        </div>
-
-        <div class="stat-pills">
-          <div class="stat-box"><span>พลังทำลายต่อครั้ง</span><b>${stats.dmg}${stats.pellets > 1 ? ` (${stats.pellets} เม็ด)` : ''}</b></div>
-          <div class="stat-box"><span>ความจุแม็กกาซีน</span><b>${stats.magSize} นัด</b></div>
-          <div class="stat-box"><span>เวลาบรรจุกระสุน</span><b>${stats.reloadTime} วินาที</b></div>
-        </div>
-
-        <div class="upgrade-row">
-          <div class="upg-card">
-            <div class="upg-info">
-              <b>อัปเกรดลำกล้องปืน (Lv.${stats.dmgLv}/5)</b>
-              <span>พลังโจมตี +26% ต่อระดับ</span>
-            </div>
-            <button class="btn primary sm" id="arm-upg-dmg" ${!owned || stats.dmgLv >= 5 || game.coins < dmgCost ? 'disabled' : ''}>
-              ${stats.dmgLv >= 5 ? 'เต็ม MAX' : `${dmgCost} เหรียญ`}
-            </button>
-          </div>
-          <div class="upg-card">
-            <div class="upg-info">
-              <b>อัปเกรดแม็กกาซีนไว (Lv.${stats.magLv}/5)</b>
-              <span>กระสุน +25% & รีโหลดไวขึ้น</span>
-            </div>
-            <button class="btn primary sm" id="arm-upg-mag" ${!owned || stats.magLv >= 5 || game.coins < magCost ? 'disabled' : ''}>
-              ${stats.magLv >= 5 ? 'เต็ม MAX' : `${magCost} เหรียญ`}
-            </button>
-          </div>
-        </div>
-
-        <div class="supply-strip">
-          <button class="supply-btn" id="sup-grenade" ${game.coins < 85 ? 'disabled' : ''}>
-            <span>ระเบิด EMP +1 (มี ${game.grenades})</span>
-            <span class="gold">85 เหรียญ</span>
-          </button>
-          <button class="supply-btn" id="sup-repair" ${game.hp >= game.maxHp || game.coins < 75 ? 'disabled' : ''}>
-            <span>ซ่อมบังเกอร์ +45 HP</span>
-            <span class="gold">75 เหรียญ</span>
-          </button>
-          <button class="supply-btn" id="sup-armor" ${game.bunkerArmorLv >= 5 || game.coins < armorCost ? 'disabled' : ''}>
-            <span>เสริมเหล็ก Lv.${game.bunkerArmorLv}/5 (+30 HP)</span>
-            <span class="gold">${game.bunkerArmorLv >= 5 ? 'MAX' : `${armorCost} เหรียญ`}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div class="armory-footer">
-      <button class="btn primary" id="arm-resume">กลับเข้าสู่สนามรบ</button>
+  const topTabsHtml = `
+    <div class="cmd-tabs">
+      <button class="k-btn ${shopActiveTab === 'base' ? 'yellow' : 'grey'} sm" id="tab-cmd-base">
+        <i data-lucide="shield" class="ic-xs"></i> สร้าง & อัปเกรดฐานทัพ 3D
+      </button>
+      <button class="k-btn ${shopActiveTab === 'weapons' ? 'blue' : 'grey'} sm" id="tab-cmd-weapons">
+        <i data-lucide="crosshair" class="ic-xs"></i> ซื้อ & อัปเกรดปืน FPS (5 กระบอก)
+      </button>
     </div>
   `;
 
-  $('modal-body').querySelectorAll('.armory-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      selectedArmoryWeaponId = tab.dataset.wid;
-      renderArmoryModal();
-    });
-  });
+  const supplyStripHtml = `
+    <div class="supply-strip">
+      <button class="supply-btn" id="sup-grenade" ${game.coins < 80 ? 'disabled' : ''}>
+        <span>ระเบิดสังหาร +1 (มี ${game.grenades})</span>
+        <span class="gold">80 เหรียญ</span>
+      </button>
+      <button class="supply-btn" id="sup-repair" ${game.hp >= game.maxHp || game.coins < 70 ? 'disabled' : ''}>
+        <span>ซ่อมฐานทัพ +50 HP (${game.hp}/${game.maxHp})</span>
+        <span class="gold">70 เหรียญ</span>
+      </button>
+      <button class="supply-btn" id="sup-armor" ${game.bunkerArmorLv >= 5 || game.coins < armorCost ? 'disabled' : ''}>
+        <span>เสริมเกราะฐาน Lv.${game.bunkerArmorLv}/5 (+35 Max HP)</span>
+        <span class="gold">${game.bunkerArmorLv >= 5 ? 'MAX' : `${armorCost} เหรียญ`}</span>
+      </button>
+    </div>
+    <div class="armory-footer">
+      <button class="k-btn green sm" id="cmd-resume">กลับไปลุยต่อ!</button>
+    </div>
+  `;
 
-  const btnBuy = $('arm-btn-buy');
-  if (btnBuy) {
-    btnBuy.addEventListener('click', () => {
-      game.buyOrEquipWeapon(selectedArmoryWeaponId);
-      renderArmoryModal();
+  if (shopActiveTab === 'base') {
+    $('modal-body').innerHTML = `
+      ${topTabsHtml}
+      <div class="base-grid">
+        ${BASE_DEFENSES.map((def) => {
+          const lv = game.baseLevels[def.id] || 0;
+          const cost = game.getDefenseUpgradeCost(def.id);
+          const pips = Array.from({ length: def.maxLv }, (_, i) => `<span class="lv-pip ${i < lv ? 'on' : ''}"></span>`).join('');
+          return `
+            <div class="def-card">
+              <div class="def-info">
+                <h4>
+                  <i data-lucide="${def.icon}" class="ic-xs cyan"></i>
+                  ${def.name}
+                  <span class="lv-pips">${pips}</span>
+                </h4>
+                <p>${def.desc}</p>
+              </div>
+              <button class="k-btn green sm btn-upg-def" data-did="${def.id}" ${lv >= def.maxLv || game.coins < cost ? 'disabled' : ''}>
+                ${lv >= def.maxLv ? 'เต็ม MAX' : lv === 0 ? `สร้าง (${cost})` : `อัป Lv.${lv + 1} (${cost})`}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      ${supplyStripHtml}
+    `;
+
+    $('modal-body').querySelectorAll('.btn-upg-def').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (game.upgradeBaseDefense(btn.dataset.did)) {
+          renderCommandCenterModal();
+        }
+      });
+    });
+  } else {
+    const stats = game.getWeaponStats(selectedArmoryWeaponId);
+    const owned = game.ownedWeapons.has(selectedArmoryWeaponId);
+    const equipped = game.currentWeaponId === selectedArmoryWeaponId;
+    const dmgCost = 100 + stats.dmgLv * 80;
+    const magCost = 100 + stats.magLv * 80;
+
+    $('modal-body').innerHTML = `
+      ${topTabsHtml}
+      <div class="armory-layout">
+        <div class="armory-list">
+          ${WEAPONS.map((w) => {
+            const isOwned = game.ownedWeapons.has(w.id);
+            const isEq = game.currentWeaponId === w.id;
+            return `
+              <button class="armory-tab ${w.id === selectedArmoryWeaponId ? 'selected' : ''}" data-wid="${w.id}">
+                <div>
+                  <div class="armory-tab-name">[${w.slot}] ${w.name}</div>
+                  <div class="armory-tab-sub">${w.enName}</div>
+                </div>
+                <span class="status-chip ${isOwned ? '' : 'cost'}">
+                  ${isEq ? 'ถืออยู่' : isOwned ? 'มีแล้ว' : `${w.cost} เหรียญ`}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="armory-detail">
+          <div class="detail-head">
+            <div>
+              <h4>${stats.name} <span class="pos-tag">${stats.auto ? 'กดค้างยิงรัว' : stats.sniperScope ? 'ลำกล้องซูมไกล' : 'แม่นยำสูง'}</span></h4>
+              <p>${stats.desc}</p>
+            </div>
+            <div>
+              ${
+                equipped
+                  ? `<button class="k-btn grey sm" disabled>ถือใช้งานอยู่</button>`
+                  : owned
+                  ? `<button class="k-btn blue sm" id="arm-btn-equip">เลือกถือปืนนี้</button>`
+                  : `<button class="k-btn green sm" id="arm-btn-buy" ${game.coins < stats.cost ? 'disabled' : ''}>ซื้อ (${stats.cost} เหรียญ)</button>`
+              }
+            </div>
+          </div>
+
+          <div class="stat-pills">
+            <div class="stat-box"><span>พลังยิงต่อเม็ด</span><b>${stats.dmg}${stats.pellets > 1 ? ` x${stats.pellets}` : ''}</b></div>
+            <div class="stat-box"><span>ยิงหัว (Headshot)</span><b>${Math.round(stats.dmg * 2.4)} ดาเมจ</b></div>
+            <div class="stat-box"><span>แม็กกาซีน / รีโหลด</span><b>${stats.magSize} นัด / ${stats.reloadTime}s</b></div>
+          </div>
+
+          <div class="upgrade-row">
+            <div class="upg-card">
+              <div class="upg-info">
+                <b>อัปเกรดกระสุนแรง (Lv.${stats.dmgLv}/5)</b>
+                <span>พลังโจมตี +25% ต่อระดับ</span>
+              </div>
+              <button class="k-btn blue sm" id="arm-upg-dmg" ${!owned || stats.dmgLv >= 5 || game.coins < dmgCost ? 'disabled' : ''}>
+                ${stats.dmgLv >= 5 ? 'MAX' : `${dmgCost} เหรียญ`}
+              </button>
+            </div>
+            <div class="upg-card">
+              <div class="upg-info">
+                <b>อัปเกรดแม็กกาซีนไว (Lv.${stats.magLv}/5)</b>
+                <span>กระสุน +25% & รีโหลดไวขึ้น</span>
+              </div>
+              <button class="k-btn blue sm" id="arm-upg-mag" ${!owned || stats.magLv >= 5 || game.coins < magCost ? 'disabled' : ''}>
+                ${stats.magLv >= 5 ? 'MAX' : `${magCost} เหรียญ`}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      ${supplyStripHtml}
+    `;
+
+    $('modal-body').querySelectorAll('.armory-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        selectedArmoryWeaponId = tab.dataset.wid;
+        renderCommandCenterModal();
+      });
+    });
+
+    const btnBuy = $('arm-btn-buy');
+    if (btnBuy) {
+      btnBuy.addEventListener('click', () => {
+        game.buyOrEquipWeapon(selectedArmoryWeaponId);
+        renderCommandCenterModal();
+      });
+    }
+    const btnEquip = $('arm-btn-equip');
+    if (btnEquip) {
+      btnEquip.addEventListener('click', () => {
+        game.selectWeapon(selectedArmoryWeaponId);
+        renderCommandCenterModal();
+      });
+    }
+    $('arm-upg-dmg').addEventListener('click', () => {
+      if (game.upgradeWeaponStat(selectedArmoryWeaponId, 'dmg')) renderCommandCenterModal();
+    });
+    $('arm-upg-mag').addEventListener('click', () => {
+      if (game.upgradeWeaponStat(selectedArmoryWeaponId, 'mag')) renderCommandCenterModal();
     });
   }
-  const btnEquip = $('arm-btn-equip');
-  if (btnEquip) {
-    btnEquip.addEventListener('click', () => {
-      game.selectWeapon(selectedArmoryWeaponId);
-      renderArmoryModal();
-    });
-  }
 
-  $('arm-upg-dmg').addEventListener('click', () => {
-    if (game.upgradeWeaponStat(selectedArmoryWeaponId, 'dmg')) renderArmoryModal();
+  $('tab-cmd-base').addEventListener('click', () => {
+    shopActiveTab = 'base';
+    renderCommandCenterModal();
   });
-  $('arm-upg-mag').addEventListener('click', () => {
-    if (game.upgradeWeaponStat(selectedArmoryWeaponId, 'mag')) renderArmoryModal();
+  $('tab-cmd-weapons').addEventListener('click', () => {
+    shopActiveTab = 'weapons';
+    renderCommandCenterModal();
   });
+
   $('sup-grenade').addEventListener('click', () => {
-    if (game.buySupply('grenade')) renderArmoryModal();
+    if (game.buySupply('grenade')) renderCommandCenterModal();
   });
   $('sup-repair').addEventListener('click', () => {
-    if (game.buySupply('repair')) renderArmoryModal();
+    if (game.buySupply('repair')) renderCommandCenterModal();
   });
   $('sup-armor').addEventListener('click', () => {
-    if (game.buySupply('armor')) renderArmoryModal();
+    if (game.buySupply('armor')) renderCommandCenterModal();
   });
-  $('arm-resume').addEventListener('click', closeModal);
+  $('cmd-resume').addEventListener('click', closeModal);
+
   refreshIcons();
 }
 
-// 2. VOCABULARY NOTEBOOK MODAL (Paged 3x3 Grid — Zero Vertical Scrolling!)
+// 2. VOCABULARY NOTEBOOK MODAL (Paged 3x3 Grid)
 function openVocabModal(packId = 'basic') {
   vocabModalPack = VOCAB_PACKS[packId] ? packId : 'basic';
   vocabModalPage = 0;
@@ -741,8 +811,8 @@ function renderVocabModal() {
           )
           .join('')}
       </div>
-      <button class="btn ghost sm" id="btn-toggle-reveal">
-        ${vocabRevealAll ? 'แสดงเฉพาะคำที่ยิงผ่านแล้ว' : 'เปิดดูคำแปลทั้งหมดเพื่อทบทวน'}
+      <button class="k-btn grey sm" id="btn-toggle-reveal">
+        ${vocabRevealAll ? 'ซ่อนคำที่ยังไม่เจอ' : 'เปิดดูคำแปลทั้งหมด'}
       </button>
     </div>
 
@@ -755,9 +825,9 @@ function renderVocabModal() {
             <div class="vocab-item ${unlocked ? 'unlocked' : ''}">
               <div>
                 <div class="vocab-en">${w.en} <span class="pos-tag">${w.pos}</span></div>
-                <div class="vocab-th">${showMeaning ? w.th : '??? (ยิงป้ายคำศัพท์นี้เพื่อปลดล็อก)'}</div>
+                <div class="vocab-th">${showMeaning ? w.th : '??? (กำจัดซอมบี้คำนี้เพื่อปลดล็อก)'}</div>
               </div>
-              <button class="btn-icon vocab-speak" data-word="${w.en}" title="ฟังเสียงอ่าน">
+              <button class="k-sq blue vocab-speak" data-word="${w.en}" title="ฟังเสียงอ่าน">
                 <i data-lucide="volume-2"></i>
               </button>
             </div>
@@ -767,9 +837,9 @@ function renderVocabModal() {
     </div>
 
     <div class="vocab-pager">
-      <button class="btn sm" id="v-prev" ${vocabModalPage === 0 ? 'disabled' : ''}>ก่อนหน้า</button>
-      <span>หน้า ${vocabModalPage + 1} / ${totalPages} (กดไอคอนลำโพงเพื่อฝึกฟังเสียงอ่าน)</span>
-      <button class="btn sm" id="v-next" ${vocabModalPage >= totalPages - 1 ? 'disabled' : ''}>ถัดไป</button>
+      <button class="k-btn grey sm" id="v-prev" ${vocabModalPage === 0 ? 'disabled' : ''}>ก่อนหน้า</button>
+      <span>หน้า ${vocabModalPage + 1} / ${totalPages}</span>
+      <button class="k-btn grey sm" id="v-next" ${vocabModalPage >= totalPages - 1 ? 'disabled' : ''}>ถัดไป</button>
     </div>
   `;
 
@@ -801,59 +871,58 @@ function renderVocabModal() {
   refreshIcons();
 }
 
-// 3. HOW-TO-PLAY & PAUSE MODALS
+// 3. HOW-TO-PLAY, PAUSE & GAME OVER MODALS
 function openHowToModal() {
-  openModalShell('howto', 'วิธีเล่น BUNKER WORD OPS 3D', 'คู่มือพลปืนป้องกันค่ายทหาร');
+  openModalShell('howto', 'วิธีเล่น BUNKER WORD OPS 3D', 'คนไม่เก่งอังกฤษก็เล่นมันส์และเก่งศัพท์ขึ้นทุกเวฟ!');
   $('modal-body').innerHTML = `
-    <div class="upgrade-row" style="margin-bottom:10px">
-      <div class="upg-card">
-        <div class="upg-info">
-          <b>1. เล็งยิงแผ่นป้าย A / B / C ที่แปลถูก</b>
-          <span>ดูคำศัพท์อังกฤษด้านบนซอมบี้ แล้วยิงป้ายคำแปลไทยที่ตรงกันเพื่อทำดาเมจและทำลายเกราะ</span>
+    <div class="base-grid" style="margin-bottom:10px">
+      <div class="def-card">
+        <div class="def-info">
+          <h4>1. ยิงตัวและหัวซอมบี้ได้เลย 100%</h4>
+          <p>ซอมบี้ทุกตัวยิงเข้าทันที (เล็งหัว Headshot แรง x2.4!) ตอนซอมบี้ตายจะบอกคำแปลพร้อมเสียงอ่านให้จำง่ายๆ</p>
         </div>
       </div>
-      <div class="upg-card">
-        <div class="upg-info">
-          <b>2. ยิงซ้ำที่หัวซอมบี้ (Headshot x2.5)</b>
-          <span>เมื่อป้ายแตกแล้ว ซอมบี้ที่ยังไม่ตายจะเปิดจุดอ่อนสีแดงที่หัว ยิงซ้ำเพื่อทำดาเมจรุนแรง 2.5 เท่า!</span>
+      <div class="def-card">
+        <div class="def-info">
+          <h4>2. ล่า "คำค่าหัว x3" + โหมดมือใหม่</h4>
+          <p>ยิงซอมบี้ตัวที่ตรงคำแปลค่าหัวด้านบน รับเหรียญ x3 + สายฟ้าชิ่ง! มือใหม่เปิด "ตัวช่วยแปล" เพื่อดูคำแปลบนหัวซอมบี้ได้ตลอด</p>
         </div>
       </div>
-      <div class="upg-card">
-        <div class="upg-info">
-          <b>3. การควบคุมบนคอมพิวเตอร์ (PC)</b>
-          <span>คลิกฉากเพื่อล็อกเมาส์หันปืน · คลิกซ้ายยิง · คลิกขวาซูม · R รีโหลด · G ระเบิด · 1–5 สลับปืน · Space ฟังเสียง</span>
+      <div class="def-card">
+        <div class="def-info">
+          <h4>3. สร้างฐานทัพ 3D อัตโนมัติ</h4>
+          <p>นำเหรียญไปสร้างป้อมปืนกลคู่ รั้วสายฟ้าช็อต ทุ่นระเบิด และอัปเกรดพลซุ่มยิงบนหอคอยให้ช่วยสาดกระสุนคุ้มกันฐาน</p>
         </div>
       </div>
-      <div class="upg-card">
-        <div class="upg-info">
-          <b>4. การควบคุมบนมือถือแนวนอน</b>
-          <span>ลากหน้าจอเพื่อหันกล้องเล็ง แล้วกดปุ่ม "ยิง!" ขวาล่าง (หรือแตะที่แผ่นป้าย A/B/C บนตัวซอมบี้โดยตรงก็ได้!)</span>
+      <div class="def-card">
+        <div class="def-info">
+          <h4>4. สภาพอากาศ & คืนพระจันทร์สีเลือด</h4>
+          <p>บรรยากาศเปลี่ยนจากพลบค่ำ -> หมอกมืดเปิดไฟฉาย -> คืนพระจันทร์สีเลือดพร้อมบอสยักษ์ทุกๆ 5 เวฟ!</p>
         </div>
       </div>
     </div>
     <div class="armory-footer">
-      <button class="btn primary" id="howto-close-btn">เข้าใจแล้ว พร้อมลุย!</button>
+      <button class="k-btn green sm" id="howto-close-btn">เข้าใจแล้ว พร้อมลุย!</button>
     </div>
   `;
   $('howto-close-btn').addEventListener('click', closeModal);
 }
 
 function openPauseModal() {
-  openModalShell('pause', 'พักการรบชั่วคราว', `เวฟที่ ${game.wave} · เหรียญ ${game.coins}`);
+  openModalShell('pause', 'พักการรบ / ตั้งค่า', `เวฟที่ ${game.wave} · เหรียญ ${game.coins}`);
   $('modal-body').innerHTML = `
     <div class="stat-pills" style="margin-bottom:12px">
-      <div class="stat-box"><span>ซอมบี้ที่กำจัดแล้ว</span><b>${game.kills} ตัว</b></div>
-      <div class="stat-box"><span>ตอบศัพท์ถูกในรอบนี้</span><b>${game.wordsSolvedThisRun} คำ</b></div>
+      <div class="stat-box"><span>กำจัดซอมบี้แล้ว</span><b>${game.kills} ตัว</b></div>
+      <div class="stat-box"><span>ล่าค่าหัวคำศัพท์สำเร็จ</span><b>${game.bountiesClaimed} ครั้ง</b></div>
       <div class="stat-box"><span>คอมโบสูงสุด</span><b>x${game.bestCombo}</b></div>
     </div>
-    <div class="armory-footer" style="justify-content:space-between">
+    <div class="armory-footer" style="justify-content:space-between;flex-wrap:wrap">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="pause-sound-btn">${sfx.muted ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'}</button>
-        <button class="btn" id="pause-tut-btn">เปิดคำแนะนำสอนเล่น</button>
+        <button class="k-btn grey sm" id="pause-sound-btn">${sfx.muted ? 'เปิดเสียงเกม' : 'ปิดเสียงเกม'}</button>
+        <button class="k-btn grey sm" id="pause-tut-btn">ดูคำแนะนำสอนเล่น</button>
+        <button class="k-btn red sm" id="pause-home-btn">กลับหน้าแรก</button>
       </div>
-      <div style="display:flex;gap:8px">
-        <button class="btn primary" id="pause-resume-btn">เล่นต่อ</button>
-      </div>
+      <button class="k-btn green sm" id="pause-resume-btn">กลับไปเล่นต่อ</button>
     </div>
   `;
   $('pause-sound-btn').addEventListener('click', () => {
@@ -866,22 +935,25 @@ function openPauseModal() {
     tutorialIdx = 0;
     showTutorialStep();
   });
+  $('pause-home-btn').addEventListener('click', returnToHomeScreen);
   $('pause-resume-btn').addEventListener('click', closeModal);
 }
 
 function openGameOverModal() {
-  openModalShell('gameover', 'บังเกอร์ถูกตีแตก! สรุปผลการรบ', `ไปถึงเวฟที่ ${game.wave}`, false);
+  openModalShell('gameover', 'ฐานทัพพ่ายแพ้! สรุปผลการรบ', `ยืนหยัดถึงเวฟที่ ${game.wave}`, false);
   $('modal-body').innerHTML = `
     <div class="stat-pills" style="margin-bottom:14px">
       <div class="stat-box"><span>เวฟที่ไปถึง</span><b>เวฟ ${game.wave}</b></div>
-      <div class="stat-box"><span>กำจัดซอมบี้</span><b>${game.kills} ตัว</b></div>
-      <div class="stat-box"><span>ตอบคำศัพท์ถูกต้อง</span><b>${game.wordsSolvedThisRun} คำ</b></div>
+      <div class="stat-box"><span>ซอมบี้ที่กำจัด</span><b>${game.kills} ตัว</b></div>
+      <div class="stat-box"><span>ล่าค่าหัวคำศัพท์</span><b>${game.bountiesClaimed} ครั้ง</b></div>
     </div>
     <div class="armory-footer">
-      <button class="btn" id="go-vocab-btn">เปิดสมุดทบทวนคำศัพท์</button>
-      <button class="btn primary" id="go-retry-btn">เริ่มตั้งป้อมสู้อีกครั้ง!</button>
+      <button class="k-btn grey sm" id="go-home-btn">กลับหน้าหลัก</button>
+      <button class="k-btn blue sm" id="go-vocab-btn">เปิดสมุดคำศัพท์</button>
+      <button class="k-btn green sm" id="go-retry-btn">ตั้งป้อมสู้อีกครั้ง!</button>
     </div>
   `;
+  $('go-home-btn').addEventListener('click', returnToHomeScreen);
   $('go-vocab-btn').addEventListener('click', () => openVocabModal(game.packId));
   $('go-retry-btn').addEventListener('click', () => startGameplay());
 }
@@ -893,13 +965,12 @@ function animate(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  // Keyboard panning backup (A/D or Left/Right/Up/Down arrows)
   if (game.running && !game.paused) {
-    const keySpeed = (scene3d.isAds ? 0.65 : 1.25) * dt;
+    const keySpeed = (scene3d.isAds ? 0.7 : 1.45) * dt;
     if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) scene3d.rotateAim(keySpeed, 0);
     if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) scene3d.rotateAim(-keySpeed, 0);
-    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) scene3d.rotateAim(0, keySpeed * 0.7);
-    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) scene3d.rotateAim(0, -keySpeed * 0.7);
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) scene3d.rotateAim(0, keySpeed * 0.75);
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) scene3d.rotateAim(0, -keySpeed * 0.75);
   }
 
   game.update(dt);

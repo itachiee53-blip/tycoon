@@ -86,49 +86,57 @@ class ShooterAudio {
 
   shoot(weaponId = 'pistol') {
     if (weaponId === 'shotgun') {
-      this.noise(0.18, 0.16, 950);
-      this.tone(170, 0.16, 'square', 0.1, 48);
+      this.noise(0.19, 0.16, 950);
+      this.tone(165, 0.16, 'square', 0.1, 48);
     } else if (weaponId === 'rifle') {
-      this.noise(0.08, 0.1, 2200);
-      this.tone(420, 0.075, 'sawtooth', 0.075, 130);
+      this.noise(0.075, 0.095, 2200);
+      this.tone(410, 0.07, 'sawtooth', 0.07, 130);
     } else if (weaponId === 'sniper') {
-      this.noise(0.22, 0.17, 2800);
-      this.tone(680, 0.19, 'sawtooth', 0.11, 75);
+      this.noise(0.22, 0.17, 2900);
+      this.tone(690, 0.19, 'sawtooth', 0.11, 72);
     } else if (weaponId === 'plasma') {
-      this.tone(880, 0.1, 'sawtooth', 0.08, 220);
-      this.tone(440, 0.11, 'sine', 0.07, 150);
+      this.tone(860, 0.095, 'sawtooth', 0.075, 210);
+      this.tone(420, 0.1, 'sine', 0.065, 140);
     } else {
-      this.noise(0.075, 0.09, 1800);
-      this.tone(520, 0.08, 'triangle', 0.085, 145);
+      this.noise(0.07, 0.09, 1800);
+      this.tone(520, 0.075, 'triangle', 0.08, 145);
     }
+  }
+
+  turretPop() {
+    this.noise(0.045, 0.04, 1700);
+    this.tone(620, 0.045, 'square', 0.032, 220);
+  }
+
+  electricZap() {
+    this.noise(0.06, 0.045, 3400);
+    this.tone(1240, 0.06, 'sawtooth', 0.04, 480);
+  }
+
+  bountyJackpot() {
+    this.noise(0.16, 0.1, 2600);
+    this.tone(587, 0.08, 'triangle', 0.09, null, 0);
+    this.tone(880, 0.09, 'triangle', 0.095, null, 0.06);
+    this.tone(1174, 0.16, 'sine', 0.1, 1396, 0.12);
   }
 
   reload() {
     this.tone(320, 0.05, 'square', 0.045, 220, 0);
-    this.tone(480, 0.06, 'triangle', 0.05, 620, 0.18);
+    this.tone(490, 0.06, 'triangle', 0.05, 640, 0.18);
   }
 
   emptyClick() {
     this.tone(780, 0.03, 'square', 0.04, 420);
   }
 
-  ricochet() {
-    this.tone(1350, 0.09, 'sine', 0.055, 580);
-  }
-
-  hitCorrect(isBullseye = false) {
-    this.tone(660, 0.07, 'sine', 0.08, 740, 0);
-    this.tone(990, 0.11, 'sine', 0.085, isBullseye ? 1320 : 1080, 0.05);
+  bodyHit() {
+    this.noise(0.045, 0.055, 1200);
+    this.tone(240, 0.045, 'triangle', 0.05, 120);
   }
 
   headshot() {
-    this.noise(0.07, 0.08, 2500);
-    this.tone(1180, 0.11, 'triangle', 0.09, 1560);
-  }
-
-  hitWrong() {
-    this.tone(185, 0.16, 'sawtooth', 0.09, 110, 0);
-    this.tone(140, 0.18, 'sawtooth', 0.09, 85, 0.08);
+    this.noise(0.07, 0.085, 2600);
+    this.tone(1180, 0.1, 'triangle', 0.09, 1580);
   }
 
   explosion() {
@@ -142,9 +150,9 @@ class ShooterAudio {
   }
 
   bossSiren() {
-    this.tone(340, 0.38, 'sawtooth', 0.09, 620, 0);
-    this.tone(620, 0.38, 'sawtooth', 0.09, 340, 0.38);
-    this.tone(340, 0.42, 'sawtooth', 0.095, 660, 0.78);
+    this.tone(320, 0.36, 'sawtooth', 0.09, 590, 0);
+    this.tone(590, 0.36, 'sawtooth', 0.09, 320, 0.36);
+    this.tone(320, 0.42, 'sawtooth', 0.095, 640, 0.74);
   }
 
   waveClear() {
