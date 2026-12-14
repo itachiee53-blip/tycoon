@@ -1,8 +1,9 @@
 import { sfx } from './audio.js';
-import { ZombieWordGame } from './game.js';
+import { ZombieWordGame3D } from './game.js';
+import { ArenaScene3D } from './scene3d.js';
 import { VOCAB_PACKS, WEAPONS } from './vocabData.js';
 
-const VOCAB_SAVE_KEY = 'zombie_word_hunter_vocab_v1';
+const VOCAB_SAVE_KEY = 'zombie_word_hunter_3d_vocab_v1';
 
 const titleScreen = document.getElementById('title-screen');
 const gameHud = document.getElementById('game-hud');
@@ -22,9 +23,9 @@ const tutDesc = document.getElementById('tut-desc');
 const btnTutNext = document.getElementById('btn-tut-next');
 
 const TUT_STEPS = [
-  { title: '1. ดูคำแปลภาษาไทยด้านบน', desc: 'สังเกตคำแปลภาษาไทยที่กรอบสีทองด้านบน เช่น "แอปเปิ้ล" หรือกดปุ่มลำโพงเพื่อฟังเสียงอ่าน' },
-  { title: '2. ยิงซอมบี้ที่ถือคำศัพท์ตรงกัน!', desc: 'แตะ/คลิกยิงซอมบี้ที่มีคำภาษาอังกฤษตรงกับคำแปลด้านบน (ถ้ายิงถูกจะได้คอมโบและฟังเสียงอ่านจริง!)' },
-  { title: '3. ใช้ระเบิดคลื่นเสียง & อัปเกรดปืน', desc: 'ยิงถูกต่อเนื่องเพื่อชาร์จ "ระเบิดคลื่นเสียง" เคลียร์ซอมบี้ทั้งจอ และใช้เหรียญทองอัปเกรดปืนหลังจบเวฟ!' }
+  { title: '1. ดูคำแปลภาษาไทยด้านบน', desc: 'สังเกตคำแปลภาษาไทยที่กรอบสีทองด้านบน หรือกดปุ่มลำโพงเพื่อฟังเสียงอ่านภาษาอังกฤษ' },
+  { title: '2. ยิงซอมบี้ 3D ที่มีคำตรงกัน!', desc: 'แตะ/คลิกที่ตัวซอมบี้ 3D หรือป้ายคำศัพท์ภาษาอังกฤษที่ตรงกับคำแปลด้านบน' },
+  { title: '3. ระเบิดคลื่นเสียง & อัปเกรดปืน 3D', desc: 'ยิงถูกต่อเนื่องเพื่อชาร์จระเบิดล้างหน้าจอ และนำเหรียญทองไปซื้อปืนใหม่หลังจบเวฟ!' }
 ];
 
 let tutActive = false;
@@ -51,7 +52,6 @@ document.getElementById('btn-tut-skip').addEventListener('click', () => {
 });
 btnTutNext.addEventListener('click', () => showTut(tutIdx + 1));
 
-// Landscape Fullscreen
 async function enterLandscapeFullscreen() {
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -96,7 +96,6 @@ function closeModal() {
 
 document.getElementById('modal-close').addEventListener('click', closeModal);
 
-// Load saved vocab notebook
 let savedVocab = [];
 try {
   savedVocab = JSON.parse(localStorage.getItem(VOCAB_SAVE_KEY) || '[]');
@@ -106,7 +105,6 @@ document.getElementById('title-vocab-count').textContent = savedVocab.length;
 let selectedPack = 'starter';
 let selectedMode = 'click';
 
-// Render Pack Choices
 const packContainer = document.getElementById('pack-choices');
 packContainer.innerHTML = Object.values(VOCAB_PACKS)
   .map(
@@ -130,8 +128,10 @@ document.querySelectorAll('#mode-choices .pill-btn').forEach((btn) => {
   });
 });
 
-// Initialize Game Engine
-const game = new ZombieWordGame(document.getElementById('game-canvas'), {
+// Initialize 3D Scene & Game Controller
+const scene3d = new ArenaScene3D(document.getElementById('game-stage'), document.getElementById('world-overlay'));
+
+const game = new ZombieWordGame3D(scene3d, document.getElementById('world-overlay'), {
   onHUDUpdate: (g) => {
     document.getElementById('hud-hp-text').textContent = g.hp;
     document.getElementById('hud-hp-bar').style.width = `${Math.round((g.hp / g.maxHp) * 100)}%`;
@@ -173,7 +173,7 @@ function openArmoryModal(g) {
   }).join('');
 
   openModal(
-    `จบเวฟที่ ${g.wave} — คลังอาวุธ (คุณมี ${g.coins} เหรียญ)`,
+    `จบเวฟที่ ${g.wave} — คลังอาวุธ 3D (คุณมี ${g.coins} เหรียญ)`,
     `
     <div class="grid-2" style="margin-bottom:12px;">
       ${wCards}
@@ -200,6 +200,7 @@ function openArmoryModal(g) {
         g.ownedWeapons.add(w.id);
       }
       g.weaponId = w.id;
+      scene3d.setWeaponModel(w.id);
       g.callbacks.onHUDUpdate?.(g);
       openArmoryModal(g);
     });
@@ -229,9 +230,7 @@ function openArmoryModal(g) {
 }
 
 function openVocabModal() {
-  const wasActive = game.active && !game.paused;
-  if (wasActive) game.paused = true;
-
+  if (game.active && !game.paused) game.paused = true;
   const listHtml = savedVocab.length
     ? savedVocab
         .map(
@@ -274,7 +273,6 @@ function openGameOverModal(g) {
   });
 }
 
-// Button Bindings
 document.getElementById('btn-start-game').addEventListener('click', () => {
   titleScreen.classList.add('hidden');
   gameHud.classList.remove('hidden');
@@ -316,9 +314,7 @@ document.getElementById('btn-game-home').addEventListener('click', () => {
 });
 
 typingInput.addEventListener('input', () => {
-  if (game.handleTypedWord(typingInput.value)) {
-    typingInput.value = '';
-  }
+  if (game.handleTypedWord(typingInput.value)) typingInput.value = '';
 });
 
 window.addEventListener('keydown', (e) => {
@@ -328,7 +324,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Main 60fps Loop
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
