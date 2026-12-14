@@ -1,343 +1,772 @@
 import * as THREE from 'three';
+import { VOCAB_PACKS, WEAPONS, ZOMBIE_ARCHETYPES } from './vocabData.js';
 import { sfx } from './audio.js';
-import { VOCAB_PACKS, WEAPONS } from './vocabData.js';
 
-export class ZombieWordGame3D {
-  constructor(scene3d, overlayEl, callbacks) {
+const STORAGE_KEY = 'bunker_word_ops_save_v1';
+
+export class BunkerWordGame {
+  constructor(scene3d, uiHooks) {
     this.scene3d = scene3d;
-    this.overlayEl = overlayEl;
-    this.callbacks = callbacks;
+    this.ui = uiHooks;
 
-    this.active = false;
+    this.packId = 'basic';
+    this.running = false;
     this.paused = false;
-    this.packId = 'starter';
-    this.mode = 'click';
 
-    this.hp = 100;
-    this.maxHp = 100;
-    this.coins = 0;
-    this.score = 0;
-    this.combo = 1;
-    this.wave = 1;
-    this.bombCharge = 0;
-    this.weaponId = 'pistol';
-    this.ownedWeapons = new Set(['pistol']);
-    this.dmgBonus = 0;
+    // Persistent unlocked vocabulary across sessions
+    this.learnedWords = new Set();
+    this._loadProgress();
 
-    this.zombies = [];
-    this.tracers = [];
-    this.targetWord = null;
-    this.waveRemaining = 0;
-    this.spawnTimer = 0;
-    this.learnedWords = new Map();
-
-    this.raycaster = new THREE.Raycaster();
-    this.pointer = new THREE.Vector2();
-    this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    this._bindInput();
+    this.resetMatchState();
   }
 
-  _bindInput() {
-    const dom = this.scene3d.renderer.domElement;
-
-    dom.addEventListener('pointermove', (e) => {
-      if (!this.active || this.paused) return;
-      const rect = dom.getBoundingClientRect();
-      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      this.raycaster.setFromCamera(this.pointer, this.scene3d.camera);
-      const pt = new THREE.Vector3();
-      if (this.raycaster.ray.intersectPlane(this.groundPlane, pt)) {
-        this.scene3d.soldierPivot.rotation.y = Math.atan2(pt.x, pt.z);
-      }
-    });
-
-    dom.addEventListener('pointerdown', (e) => {
-      if (!this.active || this.paused || this.mode !== 'click') return;
-      const rect = dom.getBoundingClientRect();
-      this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      this.raycaster.setFromCamera(this.pointer, this.scene3d.camera);
-
-      const hitboxes = this.zombies.map((z) => z.entity.hitbox);
-      const hits = this.raycaster.intersectObjects(hitboxes, false);
-      if (hits.length > 0) {
-        const zId = hits[0].object.userData.zombieId;
-        const z = this.zombies.find((item) => item.id === zId);
-        if (z) this.shootZombie(z);
-      } else {
-        const pt = new THREE.Vector3();
-        if (this.raycaster.ray.intersectPlane(this.groundPlane, pt)) {
-          this.scene3d.soldierPivot.rotation.y = Math.atan2(pt.x, pt.z);
-          sfx.shoot(this.weaponId);
-          this.tracers.push(this.scene3d.spawnTracer(pt, 0x38bdf8));
+  _loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.learned)) {
+          parsed.learned.forEach((w) => this.learnedWords.add(w));
+        }
+        if (parsed.lastPack && VOCAB_PACKS[parsed.lastPack]) {
+          this.packId = parsed.lastPack;
         }
       }
-    });
+    } catch {}
   }
 
-  startNewGame(packId, mode) {
-    this.packId = packId;
-    this.mode = mode;
-    this.active = true;
-    this.paused = false;
+  _saveProgress() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          learned: Array.from(this.learnedWords),
+          lastPack: this.packId
+        })
+      );
+    } catch {}
+  }
+
+  resetMatchState() {
     this.hp = 100;
     this.maxHp = 100;
-    this.coins = 0;
-    this.score = 0;
+    this.bunkerArmorLv = 1;
+    this.coins = 120;
     this.combo = 1;
+    this.bestCombo = 1;
+    this.score = 0;
+    this.kills = 0;
+    this.wordsSolvedThisRun = 0;
+
     this.wave = 1;
-    this.bombCharge = 25;
-    this.weaponId = 'pistol';
+    this.waveQueue = [];
+    this.spawnTimer = 0;
+    this.betweenWaveTimer = 0;
+
+    this.grenades = 2;
     this.ownedWeapons = new Set(['pistol']);
-    this.dmgBonus = 0;
-    this.scene3d.setWeaponModel('pistol');
+    this.weaponUpgrades = {};
+    WEAPONS.forEach((w) => {
+      this.weaponUpgrades[w.id] = { dmgLv: 1, magLv: 1 };
+    });
+
+    this.currentWeaponId = 'pistol';
+    this.ammoMap = {};
+    WEAPONS.forEach((w) => {
+      this.ammoMap[w.id] = this.getWeaponStats(w.id).magSize;
+    });
+
+    this.fireCooldown = 0;
+    this.reloadTimer = 0;
+    this.isTriggerHeld = false;
 
     this.zombies = [];
-    this.tracers = [];
-    this.scene3d.clearZombies();
+    this.nextZombieId = 1;
+    this.focusedWord = null;
+  }
 
+  getWeaponStats(weaponId = this.currentWeaponId) {
+    const base = WEAPONS.find((w) => w.id === weaponId) || WEAPONS[0];
+    const upg = this.weaponUpgrades[base.id] || { dmgLv: 1, magLv: 1 };
+    const dmg = Math.round(base.dmg * (1 + (upg.dmgLv - 1) * 0.26));
+    const magSize = Math.round(base.magSize * (1 + (upg.magLv - 1) * 0.25));
+    const reloadTime = +(base.reloadTime * Math.pow(0.9, upg.magLv - 1)).toFixed(2);
+    return {
+      ...base,
+      dmg,
+      magSize,
+      reloadTime,
+      dmgLv: upg.dmgLv,
+      magLv: upg.magLv
+    };
+  }
+
+  startNewGame(packId) {
+    if (VOCAB_PACKS[packId]) {
+      this.packId = packId;
+      this._saveProgress();
+    }
+    this.scene3d.clearAllZombies();
+    this.resetMatchState();
+    this.running = true;
+    this.paused = false;
+
+    this.scene3d.setAds(false);
+    this.scene3d.equipWeaponModel('pistol');
     this._startWave(1);
-    this.callbacks.onHUDUpdate?.(this);
+    this.ui.onHudUpdate();
   }
 
-  stop() {
-    this.active = false;
-    this.zombies = [];
-    this.scene3d.clearZombies();
+  stopToHome() {
+    this.running = false;
+    this.paused = false;
+    this.isTriggerHeld = false;
+    this.scene3d.setAds(false);
+    this.scene3d.clearAllZombies();
   }
 
-  _getPackWords() {
-    return (VOCAB_PACKS[this.packId] || VOCAB_PACKS.starter).words;
+  setPaused(flag) {
+    this.paused = flag;
+    if (flag) {
+      this.isTriggerHeld = false;
+    }
+  }
+
+  // ========= WAVE & QUIZ GENERATION =========
+  _makeQuiz() {
+    const pack = VOCAB_PACKS[this.packId] || VOCAB_PACKS.basic;
+    const activeEns = new Set(this.zombies.filter((z) => z.quiz).map((z) => z.quiz.word.en));
+    const pool = pack.words.filter((w) => !activeEns.has(w.en));
+    const source = pool.length > 0 ? pool : pack.words;
+    const word = source[Math.floor(Math.random() * source.length)];
+
+    // Pick 2 distinct Thai distractors
+    const distractors = pack.words
+      .filter((w) => w.en !== word.en && w.th !== word.th)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 2);
+
+    const choices = [
+      { th: word.th, isCorrect: true },
+      ...distractors.map((d) => ({ th: d.th, isCorrect: false }))
+    ].sort(() => Math.random() - 0.5);
+
+    return { word, choices };
   }
 
   _startWave(waveNum) {
     this.wave = waveNum;
-    this.waveRemaining = 5 + waveNum * 2;
-    this.spawnTimer = 0.4;
-    this.zombies = [];
-    this.scene3d.clearZombies();
-    this._spawnZombie(true);
-    this._pickNextTargetWord();
-    this.callbacks.onHUDUpdate?.(this);
+    this.waveQueue = [];
+    const isBossWave = waveNum % 5 === 0;
+
+    if (isBossWave) {
+      // Boss Wave every 5 waves!
+      this.waveQueue.push('boss');
+      const escorts = Math.min(4, 1 + Math.floor(waveNum / 5));
+      for (let i = 0; i < escorts; i++) {
+        this.waveQueue.push(i % 2 === 0 ? 'runner' : 'mutant');
+      }
+      sfx.bossSiren();
+      this.ui.showWaveBanner(`เวฟบอสที่ ${waveNum}`, 'ระวัง! บอสไททันกลายพันธุ์ปรากฏตัว!', true);
+    } else {
+      const total = 4 + Math.min(10, Math.floor(waveNum * 1.4));
+      for (let i = 0; i < total; i++) {
+        if (waveNum >= 4 && i % 4 === 3) this.waveQueue.push('brute');
+        else if (waveNum >= 3 && i % 3 === 2) this.waveQueue.push('mutant');
+        else if (waveNum >= 2 && i % 2 === 1) this.waveQueue.push('runner');
+        else this.waveQueue.push('walker');
+      }
+      this.ui.showWaveBanner(`เวฟที่ ${waveNum}`, VOCAB_PACKS[this.packId].name, false);
+    }
+
+    this.spawnTimer = 0.6;
+    this.ui.onHudUpdate();
   }
 
-  _pickNextTargetWord() {
-    if (this.zombies.length === 0) return;
-    const z = this.zombies[Math.floor(Math.random() * this.zombies.length)];
-    this.targetWord = z.word;
-    this.callbacks.onTargetWord?.(this.targetWord);
-  }
+  _spawnNextZombie() {
+    if (this.waveQueue.length === 0) return;
+    const archKey = this.waveQueue.shift();
+    const arch = ZOMBIE_ARCHETYPES[archKey] || ZOMBIE_ARCHETYPES.walker;
 
-  _spawnZombie(forceTarget = false) {
-    const words = this._getPackWords();
-    const used = new Set(this.zombies.map((z) => z.word.en));
-    const pool = words.filter((w) => !used.has(w.en));
-    const word =
-      forceTarget && this.targetWord
-        ? this.targetWord
-        : (pool.length ? pool : words)[Math.floor(Math.random() * (pool.length ? pool.length : words.length))];
-
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 12.5 + Math.random() * 2.5;
-    const x = Math.cos(angle) * dist;
-    const z = Math.sin(angle) * dist;
-
-    const isRunner = this.wave >= 2 && Math.random() < 0.25;
-    const isTank = this.wave >= 3 && Math.random() < 0.18;
-    const speed = (isRunner ? 2.1 : isTank ? 0.95 : 1.35) + this.wave * 0.08;
-    const maxHp = isTank ? 200 : isRunner ? 80 : 100;
-
-    const zData = {
-      id: Math.random().toString(36).slice(2),
-      x,
-      z,
-      hp: maxHp,
-      maxHp,
-      speed,
-      kind: isTank ? 'tank' : isRunner ? 'runner' : 'normal',
-      word,
-      entity: null
-    };
-
-    zData.entity = this.scene3d.spawnZombieEntity(zData);
-    // Allow clicking the floating word pill directly to shoot that 3D zombie!
-    zData.entity.labelEl.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      if (this.active && !this.paused && this.mode === 'click') {
-        this.shootZombie(zData);
+    // Pick a lane least crowded near spawn zone so 3D A/B/C plates stay clean and separated
+    const lanes = arch.isBoss ? [0] : [-6.6, -3.3, 0, 3.3, 6.6];
+    let bestLane = lanes[Math.floor(Math.random() * lanes.length)];
+    let bestDist = -1;
+    lanes.forEach((lx) => {
+      let nearest = 999;
+      this.zombies.forEach((z) => {
+        if (!z.dying) {
+          nearest = Math.min(nearest, Math.hypot(z.x - lx, z.z - -24.5));
+        }
+      });
+      if (nearest > bestDist) {
+        bestDist = nearest;
+        bestLane = lx;
       }
     });
 
-    this.zombies.push(zData);
-  }
+    const waveScale = 1 + (this.wave - 1) * 0.16;
+    const maxHp = Math.round(95 * arch.hpMult * waveScale);
+    const quiz = this._makeQuiz();
 
-  shootZombie(z) {
-    if (!this.active || this.paused) return;
-    const weapon = WEAPONS.find((w) => w.id === this.weaponId) || WEAPONS[0];
-    this.scene3d.soldierPivot.rotation.y = Math.atan2(z.x, z.z);
-    sfx.shoot(weapon.id);
+    const z = {
+      id: this.nextZombieId++,
+      archetype: archKey,
+      isBoss: !!arch.isBoss,
+      name: arch.name,
+      x: bestLane + (arch.isBoss ? 0 : (Math.random() - 0.5) * 0.6),
+      z: arch.isBoss ? -23.5 : -24.5 - Math.random() * 2.5,
+      hp: maxHp,
+      maxHp,
+      speed: arch.speed * (1 + Math.min(0.45, (this.wave - 1) * 0.025)),
+      dmg: arch.dmg,
+      reward: arch.reward,
+      quiz,
+      shieldBroken: false,
+      vulnerableTimer: 0,
+      enragedTimer: 0,
+      stunTimer: 0,
+      atBunker: false,
+      attackTimer: 0,
+      bossSkillCooldown: 7.5,
+      bossCasting: false,
+      bossCastElapsed: 0,
+      bossCastDuration: 6.0,
+      dying: false
+    };
 
-    const tracer = this.scene3d.spawnTracer(new THREE.Vector3(z.x, 0, z.z), weapon.color);
-    this.tracers.push(tracer);
+    this.zombies.push(z);
+    this.scene3d.spawnZombieVisual(z);
 
-    const isMatch = (this.targetWord && z.word.en === this.targetWord.en) || this.mode === 'type';
-    if (isMatch) {
-      z.hp -= weapon.dmg + this.dmgBonus;
-      sfx.hitCorrect();
-      sfx.speakWord(z.word.en);
-      this._recordLearned(z.word);
-      this.scene3d.spawnBurst(z.x, z.z, 0x22c55e, 14);
-
-      if (z.hp <= 0) {
-        this.scene3d.removeZombieEntity(z.entity);
-        this.zombies = this.zombies.filter((item) => item.id !== z.id);
-        const coinGain = 15 + this.combo * 3;
-        this.coins += coinGain;
-        this.score += 100 * this.combo;
-        this.combo = Math.min(10, this.combo + 1);
-        this.bombCharge = Math.min(100, this.bombCharge + 20);
-        this._spawnFloatingText(z.x, 2.2, z.z, `✓ ${z.word.en} +$${coinGain}`, '#4ade80');
-
-        if (this.zombies.length === 0 && this.waveRemaining > 0) {
-          this.waveRemaining -= 1;
-          this._spawnZombie(false);
-        }
-        this._pickNextTargetWord();
-      }
-    } else {
-      sfx.hitWrong();
-      this.combo = 1;
-      z.speed *= 1.15;
-      this.scene3d.spawnBurst(z.x, z.z, 0xef4444, 8);
-      this._spawnFloatingText(z.x, 2.2, z.z, `✗ ผิดตัว! (${z.word.th})`, '#f87171');
+    if (!this.focusedWord) {
+      this.focusedWord = z.quiz.word;
     }
-
-    this.callbacks.onHUDUpdate?.(this);
+    this.ui.onHudUpdate();
   }
 
-  handleTypedWord(text) {
-    if (!this.active || this.paused) return false;
-    const clean = text.trim().toLowerCase();
-    if (!clean) return false;
-    const match = this.zombies.find((z) => z.word.en.toLowerCase() === clean);
-    if (!match) return false;
-    this.shootZombie(match);
+  // ========= WEAPON SWITCHING, RELOAD, SHOOTING & GRENADES =========
+  selectWeapon(weaponId) {
+    if (!this.ownedWeapons.has(weaponId)) {
+      const w = WEAPONS.find((item) => item.id === weaponId);
+      if (w) this.ui.toast(`ยังไม่ได้ปลดล็อก ${w.name} (เปิดคลังแสงเพื่อซื้อ)`);
+      return false;
+    }
+    if (this.currentWeaponId === weaponId) return true;
+    this.currentWeaponId = weaponId;
+    this.reloadTimer = 0;
+    this.scene3d.cancelReloadAnim();
+    this.scene3d.setAds(false);
+    this.scene3d.equipWeaponModel(weaponId);
+    this.ui.onWeaponChanged();
+    this.ui.onHudUpdate();
     return true;
   }
 
-  triggerWordBomb() {
-    if (!this.active || this.bombCharge < 100) return;
-    this.bombCharge = 0;
-    sfx.explosion();
-    this.scene3d.shake = 0.55;
-    this.scene3d.spawnBurst(0, 0, 0xf97316, 36);
+  startReload() {
+    if (!this.running || this.paused || this.reloadTimer > 0) return;
+    const stats = this.getWeaponStats();
+    if (this.ammoMap[this.currentWeaponId] >= stats.magSize) return;
 
-    for (const z of this.zombies) {
-      this._recordLearned(z.word);
-      this.scene3d.spawnBurst(z.x, z.z, 0x22c55e, 12);
-      this.scene3d.removeZombieEntity(z.entity);
-      this.coins += 12;
-      this.score += 50;
+    this.reloadTimer = stats.reloadTime;
+    this.scene3d.setAds(false);
+    this.scene3d.triggerReloadAnim(stats.reloadTime);
+    sfx.reload();
+    this.ui.onWeaponChanged();
+    this.ui.onHudUpdate();
+  }
+
+  shootAtNdc(ndcX = 0, ndcY = 0, snapCamera = false) {
+    if (!this.running || this.paused) return;
+    if (this.reloadTimer > 0 || this.fireCooldown > 0) return;
+
+    const stats = this.getWeaponStats();
+    const curAmmo = this.ammoMap[this.currentWeaponId];
+    if (curAmmo <= 0) {
+      sfx.emptyClick();
+      this.startReload();
+      return;
     }
-    this.zombies = [];
-    this.waveRemaining = 0;
-    this._spawnFloatingText(0, 2.5, 0, 'WORD BOMB! ล้างบางซอมบี้!', '#facc15');
-    this.callbacks.onHUDUpdate?.(this);
-  }
 
-  _recordLearned(word) {
-    const prev = this.learnedWords.get(word.en) || { ...word, hits: 0 };
-    prev.hits += 1;
-    this.learnedWords.set(word.en, prev);
-    this.callbacks.onVocabLearned?.(Array.from(this.learnedWords.values()));
-  }
+    this.ammoMap[this.currentWeaponId] = curAmmo - 1;
+    this.fireCooldown = stats.fireRate;
+    sfx.shoot(stats.id);
 
-  _spawnFloatingText(x, y, z, text, color) {
-    const p = this.scene3d.projectToScreen(x, y, z);
-    if (!p.visible) return;
-    const el = document.createElement('div');
-    el.className = 'float-feedback';
-    el.textContent = text;
-    el.style.color = color;
-    el.style.left = `${p.x}px`;
-    el.style.top = `${p.y}px`;
-    this.overlayEl.appendChild(el);
-    setTimeout(() => el.remove(), 1100);
-  }
+    const pellets = stats.pellets || 1;
+    const spread = this.scene3d.isAds ? stats.spread * 0.3 : stats.spread;
+    const tracePoints = [];
 
-  update(dt) {
-    if (this.active && !this.paused) {
-      if (this.waveRemaining > 0) {
-        this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0 && this.zombies.length < 5 + this.wave) {
-          this.waveRemaining -= 1;
-          this._spawnZombie(false);
-          if (!this.targetWord || !this.zombies.some((z) => z.word.en === this.targetWord.en)) {
-            this._pickNextTargetWord();
-          }
-          this.spawnTimer = Math.max(1.0, 2.6 - this.wave * 0.2);
+    // Collect hits across pellets (for shotgun, aggregate damage cleanly onto hit target)
+    let primaryHit = null;
+    let pelletHitCount = 0;
+
+    for (let i = 0; i < pellets; i++) {
+      const res = this.scene3d.raycastFromNdc(ndcX, ndcY, i === 0 ? 0 : spread * 2.2);
+      tracePoints.push(res.point);
+      if (res.hit) {
+        pelletHitCount++;
+        if (!primaryHit || (res.data.hitType === 'plate' && primaryHit.data.hitType !== 'plate')) {
+          primaryHit = res;
         }
-      } else if (this.zombies.length === 0) {
-        this.paused = true;
-        this.callbacks.onWaveClear?.(this);
       }
+    }
 
-      // Move 3D zombies & update projected word pills
-      for (let i = this.zombies.length - 1; i >= 0; i--) {
-        const z = this.zombies[i];
-        const dist = Math.hypot(z.x, z.z);
-        if (dist < 1.35) {
-          sfx.hurt();
-          this.scene3d.shake = 0.4;
-          this.hp = Math.max(0, this.hp - 18);
-          this.combo = 1;
-          this.scene3d.spawnBurst(z.x, z.z, 0xef4444, 14);
-          this.scene3d.removeZombieEntity(z.entity);
-          this.zombies.splice(i, 1);
+    if (snapCamera && primaryHit) {
+      this.scene3d.snapAimTowardWorldPoint(primaryHit.point);
+    }
 
-          if (this.zombies.length > 0 && (!this.targetWord || !this.zombies.some((zb) => zb.word.en === this.targetWord.en))) {
-            this._pickNextTargetWord();
-          }
-          this.callbacks.onHUDUpdate?.(this);
-          if (this.hp <= 0) {
-            this.active = false;
-            this.callbacks.onGameOver?.(this);
-            break;
-          }
+    this.scene3d.fireWeaponVisual(stats, tracePoints);
+
+    if (primaryHit) {
+      const pelletFactor = pellets > 1 ? 0.55 + 0.45 * (pelletHitCount / pellets) : 1.0;
+      this._resolveBulletHit(primaryHit, stats, pelletFactor);
+    }
+
+    if (this.ammoMap[this.currentWeaponId] <= 0) {
+      setTimeout(() => {
+        if (this.ammoMap[this.currentWeaponId] <= 0) this.startReload();
+      }, 160);
+    }
+
+    this.ui.onHudUpdate();
+  }
+
+  _resolveBulletHit(hitRes, weaponStats, pelletFactor = 1) {
+    const { data, point, isBullseye } = hitRes;
+    const z = this.zombies.find((item) => item.id === data.zombieId && !item.dying);
+    if (!z) return;
+
+    // Focus pronunciation helper on this zombie
+    if (z.quiz && z.quiz.word) {
+      this.focusedWord = z.quiz.word;
+    }
+
+    // CASE 1: Shooting one of the 3D A / B / C Answer Plates
+    if (data.hitType === 'plate') {
+      if (data.isCorrect) {
+        const solvedWord = z.quiz ? z.quiz.word : null;
+        sfx.hitCorrect(isBullseye);
+        if (solvedWord) {
+          sfx.speakWord(solvedWord.en);
+          this._recordWordLearned(solvedWord.en);
+        }
+
+        this.wordsSolvedThisRun++;
+        this.combo = Math.min(12, this.combo + 1);
+        this.bestCombo = Math.max(this.bestCombo, this.combo);
+
+        let dmg = Math.round(weaponStats.dmg * pelletFactor * (isBullseye ? 1.3 : 1.0));
+
+        // Interrupting Boss Special Attack deals massive bonus explosion damage!
+        if (z.isBoss && z.bossCasting) {
+          z.bossCasting = false;
+          z.bossSkillCooldown = 8.5;
+          this.scene3d.setBossCastingVisual(z.id, false);
+          dmg = Math.round(dmg * 1.85);
+          z.stunTimer = 3.2;
+          sfx.explosion();
+          this.scene3d.spawnShatterFX(point, 0xfacc15, 22);
+          this.ui.spawnFloatText(point, `ขัดจังหวะท่าบอสสำเร็จ! -${dmg}`, '#fde047');
         } else {
-          const vx = (-z.x / dist) * z.speed;
-          const vz = (-z.z / dist) * z.speed;
-          z.x += vx * dt;
-          z.z += vz * dt;
-          z.entity.holder.position.set(z.x, 0, z.z);
-          z.entity.holder.rotation.y = Math.atan2(-z.x, -z.z);
+          this.scene3d.spawnShatterFX(point, 0x22c55e, 16);
+          const tag = isBullseye ? 'เข้าเป้ากลางป้าย!' : 'แปลถูกต้อง!';
+          const wordNote = solvedWord ? `${solvedWord.en} = ${solvedWord.th}` : '';
+          this.ui.spawnFloatText(point, `${tag} -${dmg} (${wordNote})`, '#4ade80');
+        }
 
-          const scr = this.scene3d.projectToScreen(z.x, z.kind === 'tank' ? 2.8 : 2.35, z.z);
-          if (scr.visible) {
-            z.entity.labelEl.style.display = 'block';
-            z.entity.labelEl.style.left = `${scr.x}px`;
-            z.entity.labelEl.style.top = `${scr.y}px`;
-          } else {
-            z.entity.labelEl.style.display = 'none';
+        this.ui.flashHitmarker(isBullseye);
+
+        // Shotgun knockback
+        if (weaponStats.id === 'shotgun' && !z.isBoss) {
+          z.z = Math.max(-25, z.z - 1.15);
+        }
+
+        // Plasma LMG shockwave splash to nearby zombies
+        if (weaponStats.splashRadius) {
+          this.zombies.forEach((other) => {
+            if (other.id !== z.id && !other.dying) {
+              const d = Math.hypot(other.x - z.x, other.z - z.z);
+              if (d <= weaponStats.splashRadius) {
+                this._applyDamageToZombie(other, Math.round(dmg * 0.45));
+              }
+            }
+          });
+        }
+
+        const killed = this._applyDamageToZombie(z, dmg);
+        if (!killed) {
+          // Shield breaks! Expose glowing red Headshot Weak-Point!
+          z.shieldBroken = true;
+          z.quiz = null;
+          this.scene3d.setZombieShieldBroken(z.id, true);
+          if (z.isBoss) {
+            z.vulnerableTimer = 4.5;
+          }
+          this.ui.spawnFloatText(
+            point.clone().add(new THREE.Vector3(0, 0.45, 0)),
+            'เกราะแตก! เล็งยิงหัว x2.5!',
+            '#f87171'
+          );
+        }
+      } else {
+        // WRONG A/B/C Plate!
+        sfx.hitWrong();
+        this.combo = 1;
+        z.enragedTimer = 2.4;
+        this.scene3d.removeSinglePlate(z.id, data.choiceIndex, 0xef4444);
+        this.ui.spawnFloatText(point, `ป้าย [${data.letter}] ผิด! ซอมบี้พุ่งไวขึ้น!`, '#f87171');
+      }
+      return;
+    }
+
+    // CASE 2: Shooting Head or Body
+    if (!z.shieldBroken) {
+      sfx.ricochet();
+      this.scene3d.spawnShatterFX(point, 0x38bdf8, 5);
+      this.ui.spawnFloatText(point, 'ติดเกราะคำศัพท์! ยิงป้าย A / B / C ที่แปลถูกก่อน', '#7dd3fc');
+      return;
+    }
+
+    // Shield is broken -> Direct Headshot (2.5x) or Body shot (1.0x)!
+    const isHead = data.hitType === 'head';
+    const mult = isHead ? 2.5 : 1.0;
+    const dmg = Math.round(weaponStats.dmg * pelletFactor * mult);
+
+    if (isHead) {
+      sfx.headshot();
+      this.scene3d.spawnShatterFX(point, 0xef4444, 10);
+      this.ui.spawnFloatText(point, `HEADSHOT! -${dmg}`, '#fb7185');
+    } else {
+      this.scene3d.spawnShatterFX(point, 0xfacc15, 6);
+      this.ui.spawnFloatText(point, `-${dmg}`, '#facc15');
+    }
+    this.ui.flashHitmarker(isHead);
+    this._applyDamageToZombie(z, dmg);
+  }
+
+  _applyDamageToZombie(z, dmg) {
+    z.hp -= dmg;
+    if (z.hp <= 0) {
+      z.hp = 0;
+      z.dying = true;
+      this.kills++;
+      const coinGain = Math.round(z.reward * (1 + (this.combo - 1) * 0.12));
+      this.coins += coinGain;
+      this.score += coinGain * 10;
+      this.scene3d.killAndRemoveZombie(z.id);
+
+      const idx = this.zombies.indexOf(z);
+      if (idx !== -1) this.zombies.splice(idx, 1);
+
+      // Update focused word to next nearest zombie with an active quiz
+      const nextZ = this._findNearestQuizZombie();
+      this.focusedWord = nextZ ? nextZ.quiz.word : null;
+      this.ui.onHudUpdate();
+      return true;
+    }
+    return false;
+  }
+
+  _recordWordLearned(enWord) {
+    if (!this.learnedWords.has(enWord)) {
+      this.learnedWords.add(enWord);
+      this._saveProgress();
+    }
+  }
+
+  throwEmpGrenade() {
+    if (!this.running || this.paused) return;
+    if (this.grenades <= 0) {
+      this.ui.toast('ระเบิด EMP หมด! ซื้อเพิ่มได้ในคลังแสง');
+      return;
+    }
+    this.grenades--;
+    this.ui.onHudUpdate();
+
+    this.scene3d.throwGrenade3D((blastCenter) => {
+      sfx.explosion();
+      const targets = [...this.zombies];
+      let hitAny = false;
+      targets.forEach((z) => {
+        if (z.dying) return;
+        const dist = Math.hypot(z.x - blastCenter.x, z.z - blastCenter.z);
+        if (dist <= 6.8) {
+          hitAny = true;
+          if (z.quiz && z.quiz.word) {
+            this._recordWordLearned(z.quiz.word.en);
+          }
+          if (z.bossCasting) {
+            z.bossCasting = false;
+            this.scene3d.setBossCastingVisual(z.id, false);
+          }
+          z.shieldBroken = true;
+          z.quiz = null;
+          z.stunTimer = 2.6;
+          if (z.isBoss) z.vulnerableTimer = 5.0;
+          this.scene3d.setZombieShieldBroken(z.id, true);
+          this._applyDamageToZombie(z, 260);
+        }
+      });
+      if (hitAny) {
+        this.ui.spawnFloatText(
+          blastCenter.clone().add(new THREE.Vector3(0, 1.4, 0)),
+          'EMP ระเบิดเกราะคำศัพท์!',
+          '#38bdf8'
+        );
+      }
+    });
+  }
+
+  speakFocusedWord() {
+    const z = this._findNearestQuizZombie();
+    const wordObj = z ? z.quiz.word : this.focusedWord;
+    if (wordObj) {
+      sfx.speakWord(wordObj.en);
+    }
+  }
+
+  _findNearestQuizZombie() {
+    let best = null;
+    let maxZ = -999;
+    this.zombies.forEach((z) => {
+      if (!z.dying && z.quiz && z.z > maxZ) {
+        maxZ = z.z;
+        best = z;
+      }
+    });
+    return best;
+  }
+
+  // ========= SHOP & UPGRADES =========
+  buyOrEquipWeapon(weaponId) {
+    const w = WEAPONS.find((item) => item.id === weaponId);
+    if (!w) return false;
+    if (this.ownedWeapons.has(weaponId)) {
+      this.selectWeapon(weaponId);
+      return true;
+    }
+    if (this.coins < w.cost) {
+      this.ui.toast('เหรียญไม่พอซื้ออาวุธนี้!');
+      return false;
+    }
+    this.coins -= w.cost;
+    this.ownedWeapons.add(weaponId);
+    this.ammoMap[weaponId] = this.getWeaponStats(weaponId).magSize;
+    this.selectWeapon(weaponId);
+    sfx.hitCorrect(true);
+    this.ui.toast(`ปลดล็อก ${w.name} เรียบร้อย!`);
+    return true;
+  }
+
+  upgradeWeaponStat(weaponId, type) {
+    if (!this.ownedWeapons.has(weaponId)) return false;
+    const upg = this.weaponUpgrades[weaponId];
+    const lv = type === 'dmg' ? upg.dmgLv : upg.magLv;
+    if (lv >= 5) return false;
+    const cost = 110 + lv * 85;
+    if (this.coins < cost) {
+      this.ui.toast('เหรียญไม่พอสำหรับอัปเกรด!');
+      return false;
+    }
+    this.coins -= cost;
+    if (type === 'dmg') upg.dmgLv++;
+    else {
+      upg.magLv++;
+      this.ammoMap[weaponId] = this.getWeaponStats(weaponId).magSize;
+    }
+    sfx.hitCorrect(false);
+    this.ui.onHudUpdate();
+    return true;
+  }
+
+  buySupply(kind) {
+    if (kind === 'grenade') {
+      if (this.coins < 85) {
+        this.ui.toast('เหรียญไม่พอซื้อระเบิด EMP!');
+        return false;
+      }
+      this.coins -= 85;
+      this.grenades++;
+      sfx.hitCorrect(false);
+    } else if (kind === 'repair') {
+      if (this.hp >= this.maxHp || this.coins < 75) return false;
+      this.coins -= 75;
+      this.hp = Math.min(this.maxHp, this.hp + 45);
+      sfx.hitCorrect(false);
+    } else if (kind === 'armor') {
+      if (this.bunkerArmorLv >= 5) return false;
+      const cost = 150 * this.bunkerArmorLv;
+      if (this.coins < cost) return false;
+      this.coins -= cost;
+      this.bunkerArmorLv++;
+      this.maxHp += 30;
+      this.hp = Math.min(this.maxHp, this.hp + 30);
+      sfx.hitCorrect(true);
+    }
+    this.ui.onHudUpdate();
+    return true;
+  }
+
+  // ========= MAIN FRAME UPDATE =========
+  update(dt) {
+    if (!this.running || this.paused) return;
+
+    if (this.fireCooldown > 0) this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+
+    if (this.reloadTimer > 0) {
+      this.reloadTimer -= dt;
+      if (this.reloadTimer <= 0) {
+        this.reloadTimer = 0;
+        const stats = this.getWeaponStats();
+        this.ammoMap[this.currentWeaponId] = stats.magSize;
+        this.ui.onWeaponChanged();
+        this.ui.onHudUpdate();
+      }
+    }
+
+    // Auto-fire while trigger held for automatic blasters
+    if (this.isTriggerHeld && this.fireCooldown <= 0 && this.reloadTimer <= 0) {
+      const stats = this.getWeaponStats();
+      if (stats.auto) {
+        this.shootAtNdc(0, 0, false);
+      }
+    }
+
+    // Wave Spawning (keep battlefield readable: max 4 simultaneous zombies, or 3 during Boss)
+    const hasBossAlive = this.zombies.some((z) => z.isBoss && !z.dying);
+    const maxOnField = hasBossAlive ? 3 : Math.min(5, 2 + Math.floor(this.wave / 2));
+
+    if (this.waveQueue.length > 0 && this.zombies.length < maxOnField) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this._spawnNextZombie();
+        this.spawnTimer = Math.max(1.35, 2.5 - this.wave * 0.08);
+      }
+    }
+
+    // Wave Clear Check
+    if (this.waveQueue.length === 0 && this.zombies.length === 0) {
+      if (this.betweenWaveTimer <= 0) {
+        const bonus = 45 + this.wave * 15;
+        this.coins += bonus;
+        sfx.waveClear();
+        this.ammoMap[this.currentWeaponId] = this.getWeaponStats().magSize;
+        this.reloadTimer = 0;
+        this.scene3d.cancelReloadAnim();
+        this.ui.toast(`เคลียร์เวฟที่ ${this.wave}! โบนัส +${bonus} เหรียญ`);
+        this.betweenWaveTimer = 2.5;
+        this.ui.onHudUpdate();
+      } else {
+        this.betweenWaveTimer -= dt;
+        if (this.betweenWaveTimer <= 0) {
+          this.betweenWaveTimer = 0;
+          this._startWave(this.wave + 1);
+        }
+      }
+      return;
+    }
+
+    // Update Zombies
+    const bunkerLineZ = 6.25;
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const z = this.zombies[i];
+      if (z.dying) continue;
+
+      if (z.enragedTimer > 0) z.enragedTimer = Math.max(0, z.enragedTimer - dt);
+      if (z.stunTimer > 0) z.stunTimer = Math.max(0, z.stunTimer - dt);
+
+      // Boss shield regeneration & Special Explosive Barrel Attack
+      if (z.isBoss) {
+        if (z.shieldBroken) {
+          z.vulnerableTimer -= dt;
+          if (z.vulnerableTimer <= 0) {
+            z.shieldBroken = false;
+            z.quiz = this._makeQuiz();
+            this.focusedWord = z.quiz.word;
+            this.scene3d.setZombieShieldBroken(z.id, false);
+            this.scene3d.rebuildZombieQuizPlates(z.id, z.quiz, false);
+          }
+        } else if (z.bossCasting) {
+          z.bossCastElapsed += dt;
+          if (z.bossCastElapsed >= z.bossCastDuration) {
+            // Boss hurls explosive barrel at player's bunker!
+            z.bossCasting = false;
+            z.bossSkillCooldown = 8.5;
+            z.quiz = this._makeQuiz();
+            this.scene3d.rebuildZombieQuizPlates(z.id, z.quiz, false);
+            this.scene3d.launchBossProjectile(z.id, () => {
+              this._damageBunker(24);
+            });
+          }
+        } else if (z.stunTimer <= 0 && z.z > -18) {
+          z.bossSkillCooldown -= dt;
+          if (z.bossSkillCooldown <= 0) {
+            z.bossCasting = true;
+            z.bossCastElapsed = 0;
+            z.quiz = this._makeQuiz();
+            this.focusedWord = z.quiz.word;
+            sfx.bossSiren();
+            this.scene3d.setBossCastingVisual(z.id, true);
+            this.scene3d.rebuildZombieQuizPlates(z.id, z.quiz, true);
           }
         }
       }
 
-      // Update tracers
-      for (let i = this.tracers.length - 1; i >= 0; i--) {
-        const tr = this.tracers[i];
-        const step = tr.speed * dt;
-        tr.pos.addScaledVector(tr.dir, step);
-        tr.distLeft -= step;
-        tr.mesh.position.copy(tr.pos);
-        if (tr.distLeft <= 0) {
-          this.scene3d.fxGroup.remove(tr.mesh);
-          this.tracers.splice(i, 1);
+      // Movement toward Bunker
+      if (z.z < bunkerLineZ) {
+        if (z.stunTimer <= 0 && !z.bossCasting) {
+          const speedMult = z.enragedTimer > 0 ? 1.48 : 1.0;
+          z.z = Math.min(bunkerLineZ, z.z + z.speed * speedMult * dt);
         }
+        z.atBunker = false;
+      } else {
+        z.atBunker = true;
+        if (z.stunTimer <= 0 && !z.bossCasting) {
+          z.attackTimer += dt;
+          if (z.attackTimer >= 1.45) {
+            z.attackTimer = 0;
+            this._damageBunker(z.dmg);
+          }
+        }
+      }
+
+      this.scene3d.syncZombieState(z);
+    }
+
+    // Keep HUD focused word synced to whatever zombie player is aiming near or closest zombie
+    const hovered = this.scene3d.hoveredMesh;
+    if (hovered && hovered.userData && hovered.userData.zombieId) {
+      const hz = this.zombies.find((item) => item.id === hovered.userData.zombieId);
+      if (hz && hz.quiz && hz.quiz.word && this.focusedWord !== hz.quiz.word) {
+        this.focusedWord = hz.quiz.word;
+        this.ui.onHudUpdate();
+      }
+    } else if (!this.focusedWord) {
+      const nz = this._findNearestQuizZombie();
+      if (nz) {
+        this.focusedWord = nz.quiz.word;
+        this.ui.onHudUpdate();
       }
     }
 
-    this.scene3d.update(this.paused ? 0 : dt);
+    this.ui.onFrameHudSync();
+  }
+
+  _damageBunker(amount) {
+    if (!this.running) return;
+    this.hp = Math.max(0, this.hp - amount);
+    this.combo = 1;
+    sfx.hurt();
+    this.scene3d.addShake(0.16);
+    this.ui.flashBunkerDamage();
+    this.ui.onHudUpdate();
+
+    if (this.hp <= 0) {
+      this.running = false;
+      this.isTriggerHeld = false;
+      if (document.pointerLockElement) {
+        try { document.exitPointerLock(); } catch {}
+      }
+      this.ui.onGameOver();
+    }
   }
 }
