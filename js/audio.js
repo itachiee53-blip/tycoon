@@ -1,6 +1,7 @@
-class NordicAudio {
+class ShooterAudio {
   constructor() {
     this.muted = false;
+    this.voiceOn = true;
     this.ctx = null;
   }
 
@@ -19,7 +20,19 @@ class NordicAudio {
     return this.muted;
   }
 
-  tone(freq, dur = 0.12, type = 'triangle', vol = 0.08, endFreq = null) {
+  speakWord(word) {
+    if (this.muted || !this.voiceOn || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = 'en-US';
+      u.rate = 0.95;
+      u.volume = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  tone(freq, dur = 0.1, type = 'triangle', vol = 0.08, endFreq = null) {
     const ctx = this._ctx();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -36,36 +49,29 @@ class NordicAudio {
     osc.stop(now + dur);
   }
 
-  horn() {
-    // Deep Nordic War Horn
-    this.tone(110, 0.85, 'sawtooth', 0.06, 98);
-    this.tone(165, 0.85, 'triangle', 0.05, 147);
+  shoot(weaponId = 'pistol') {
+    if (weaponId === 'laser') this.tone(920, 0.11, 'sawtooth', 0.07, 260);
+    else if (weaponId === 'plasma') this.tone(440, 0.16, 'sine', 0.09, 120);
+    else if (weaponId === 'shotgun') this.tone(180, 0.14, 'square', 0.09, 60);
+    else this.tone(520, 0.08, 'triangle', 0.08, 160);
   }
 
-  order() {
-    this.tone(240, 0.09, 'triangle', 0.07, 320);
+  hitCorrect() {
+    this.tone(660, 0.07, 'sine', 0.07);
+    setTimeout(() => this.tone(990, 0.1, 'sine', 0.07), 55);
   }
 
-  clash() {
-    this.tone(420 + Math.random() * 240, 0.06, 'square', 0.03, 180);
+  hitWrong() {
+    this.tone(160, 0.18, 'sawtooth', 0.08, 90);
   }
 
-  bow() {
-    this.tone(320, 0.07, 'sine', 0.04, 160);
+  explosion() {
+    this.tone(130, 0.35, 'sawtooth', 0.11, 40);
   }
 
-  splash() {
-    this.tone(180, 0.16, 'sine', 0.06, 70);
-  }
-
-  coin() {
-    this.tone(780, 0.08, 'sine', 0.06);
-    setTimeout(() => this.tone(1040, 0.14, 'sine', 0.06), 70);
-  }
-
-  victory() {
-    [220, 277, 330, 440].forEach((f, i) => setTimeout(() => this.tone(f, 0.3, 'triangle', 0.08), i * 110));
+  hurt() {
+    this.tone(140, 0.15, 'square', 0.08, 75);
   }
 }
 
-export const sfx = new NordicAudio();
+export const sfx = new ShooterAudio();
