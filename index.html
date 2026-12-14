@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BAD NORTH — Web Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen 3D Diorama Viewport -->
+  <div id="battle-canvas"></div>
+
+  <!-- 3D Projected Overlays (Horizon Warnings, House Replenish Rings, Skill Prompts) -->
+  <div id="world-overlay" aria-hidden="true"></div>
+
+  <!-- Slow-Mo Vignette Overlay -->
+  <div id="slowmo-vignette" class="slowmo-vignette hidden"></div>
+
+  <!-- === 1. TITLE SCREEN === -->
+  <section id="title-screen" class="screen-overlay title-screen">
+    <div class="title-content">
+      <div class="viking-crest">
+        <svg viewBox="0 0 64 64" width="66" height="66" fill="none">
+          <path d="M12 24 C6 18 6 8 14 6 C14 14 18 18 22 20" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M52 24 C58 18 58 8 50 6 C50 14 46 18 42 20" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M18 32 C18 20 24 14 32 14 C40 14 46 20 46 32 L46 46 C46 52 40 56 32 56 C24 56 18 52 18 46 Z" fill="#1e293b" stroke="#f8fafc" stroke-width="3"/>
+          <path d="M32 14 L32 42 M18 32 L46 32" stroke="#f8fafc" stroke-width="3"/>
+          <circle cx="25" cy="39" r="2.5" fill="#f8fafc"/>
+          <circle cx="39" cy="39" r="2.5" fill="#f8fafc"/>
+        </svg>
+      </div>
+      <h1 class="bn-logo">BAD NORTH</h1>
+      <div class="bn-subtitle">JOTUNN WEB EDITION</div>
+      <div class="title-menu">
+        <button class="bn-btn primary" id="btn-new-campaign">NEW CAMPAIGN</button>
+        <button class="bn-btn" id="btn-continue-campaign">CONTINUE</button>
+        <button class="bn-btn ghost" id="btn-toggle-sound">SOUND: ON</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- === 2. CAMPAIGN WORLD MAP SCREEN === -->
+  <section id="campaign-screen" class="screen-overlay campaign-screen hidden">
+    <header class="camp-header">
+      <div class="camp-title-block">
+        <span class="camp-eyebrow">ARCHIPELAGO CAMPAIGN</span>
+        <h2>TURN <span id="camp-turn">1</span> • DEFEND THE REALM</h2>
+      </div>
+      <div class="camp-header-actions">
+        <button class="bn-btn small" id="btn-camp-upgrades">
+          <i data-lucide="shield"></i><span>COMMANDERS & UPGRADES</span>
+        </button>
+        <button class="bn-btn small primary" id="btn-camp-endturn">
+          <i data-lucide="compass"></i><span>END TURN</span>
+        </button>
+        <button class="bn-icon-btn" id="btn-camp-home" title="Main Menu"><i data-lucide="home"></i></button>
+      </div>
+    </header>
+
+    <div class="camp-map-wrap">
+      <svg id="camp-map-svg" class="camp-map-svg" viewBox="0 0 1100 540" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <!-- Bottom Commander Roster Strip on Campaign Map -->
+    <footer class="camp-roster-bar" id="camp-roster-bar"></footer>
+  </section>
+
+  <!-- === 3. IN-BATTLE HUD (Minimalist Bad North Style) === -->
+  <header id="battle-hud-top" class="battle-hud-top hidden">
+    <div class="battle-info-pill">
+      <span id="battle-island-name">NORTHERN FJORD</span>
+      <span class="sep">•</span>
+      <span id="battle-wave-text">WAVE 1 / 4</span>
+      <span class="sep">•</span>
+      <span class="gold-text"><i data-lucide="home" class="ic-xs"></i> <b id="battle-houses-alive">3</b></span>
+    </div>
+    <div class="battle-top-controls">
+      <button class="bn-icon-btn" id="btn-cam-left" title="Rotate Left (Q)"><i data-lucide="rotate-ccw"></i></button>
+      <button class="bn-icon-btn" id="btn-cam-right" title="Rotate Right (E)"><i data-lucide="rotate-cw"></i></button>
+      <button class="bn-icon-btn" id="btn-battle-speed" title="Toggle 2x Speed">1x</button>
+      <button class="bn-icon-btn" id="btn-battle-pause" title="Pause"><i data-lucide="pause"></i></button>
+      <button class="bn-icon-btn" id="btn-battle-retreat" title="Return to Map"><i data-lucide="flag"></i></button>
+    </div>
+  </header>
+
+  <!-- Tactical Hint Bar (shown only when a squad is selected) -->
+  <div id="tactical-hint" class="tactical-hint hidden">
+    <span id="tactical-hint-text">CLICK A TILE TO MOVE • CLICK AN INTACT HOUSE TO REPLENISH</span>
+  </div>
+
+  <!-- Bottom Commander Banners (Signature Bad North HUD) -->
+  <footer id="battle-hud-bottom" class="battle-hud-bottom hidden">
+    <div id="commander-banners" class="commander-banners"></div>
+  </footer>
+
+  <!-- === GENERIC NORDIC MODAL === -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="bn-modal" role="dialog" aria-modal="true">
+      <div class="bn-modal-header">
+        <h3 id="modal-title">ISLAND INTEL</h3>
+        <button class="bn-icon-btn" id="modal-close"><i data-lucide="x"></i></button>
+      </div>
+      <div id="modal-body" class="bn-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
