@@ -1,7 +1,9 @@
 import { TitleCityDiorama } from './titleScene.js';
 import { BOOK_VOCAB_GROUPS, ALL_VOCAB_WORDS } from './vocabData.js';
 import { ShopController } from './shopUI.js';
+import { GameController } from './gameUI.js';
 import { audioManager } from './audioManager.js';
+import { createDefaultSave, persistPlayerSave } from './shopData.js';
 
 const SETTINGS_KEY = 'zombie_word_shooter_settings_v1';
 const $ = (id) => document.getElementById(id);
@@ -106,6 +108,8 @@ function syncBgmHudButton() {
 const diorama = new TitleCityDiorama($('title-stage'));
 diorama.setShadowQuality(settings.shadows);
 
+let resumeGameAfterShop = false;
+
 const shop = new ShopController({
   onCoinsChange: (coins) => {
     const el = $('title-coins-text');
@@ -113,6 +117,28 @@ const shop = new ShopController({
   },
   showToast,
 });
+
+const game = new GameController({
+  onExitToTitle: () => {
+    audioManager.setScreen('title');
+  },
+  onOpenShopFromGame: (fromGameOver = false) => {
+    resumeGameAfterShop = !fromGameOver;
+    shop.open();
+  },
+  speakWord,
+  showToast,
+});
+
+const origShopClose = shop.close.bind(shop);
+shop.close = () => {
+  origShopClose();
+  if (resumeGameAfterShop && game.isOpen) {
+    resumeGameAfterShop = false;
+    audioManager.setScreen('game');
+    game.refreshEquippedLoadout();
+  }
+};
 
 syncBgmHudButton();
 audioManager.setScreen('title');
@@ -165,34 +191,10 @@ $('modal-close').addEventListener('click', () => {
   closeModal();
 });
 
-// === BUTTON 1: START GAME (Step 1 Notice) ===
+// === BUTTON 1: START GAME (3D FPS Zombie + 4-Word English Vocab Defense) ===
 $('btn-play').addEventListener('click', () => {
   playClickSound();
-  openModal(
-    'หน้าเริ่มเกมพร้อมแล้ว! (ขั้นตอนที่ 1)',
-    `คำศัพท์ในเกมตอนนี้: ${ALL_VOCAB_WORDS.length} คำ (จากหนังสือหน้า 31–33)`
-  );
-  $('modal-body').innerHTML = `
-    <div class="setting-card" style="margin-bottom:10px">
-      <div>
-        <h4>คลังคำศัพท์ทั้ง ${ALL_VOCAB_WORDS.length} คำพร้อมใช้งานบนทุกเครื่องแล้ว</h4>
-        <p>ตอนนี้เราสร้าง "หน้าเริ่มเกม 3D" เสร็จเรียบร้อย หากคุณดูมุมกล้องและปุ่มหน้าเริ่มเกมแล้วถูกใจ บอกผมได้เลย เพื่อเริ่มสร้างฉากเล่นเกมยิงซอมบี้อัปเกรดฐานในขั้นตอนที่ 2 ครับ!</p>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="k-btn blue sm" id="play-go-vocab"><i data-lucide="book-open" class="ic-xs"></i> ดูคำศัพท์ทั้ง ${ALL_VOCAB_WORDS.length} คำ</button>
-      <button class="k-btn green sm" id="play-ok-close">ตกลง</button>
-    </div>
-  `;
-  $('play-go-vocab').addEventListener('click', () => {
-    playClickSound();
-    openVocabViewer();
-  });
-  $('play-ok-close').addEventListener('click', () => {
-    playClickSound();
-    closeModal();
-  });
-  refreshIcons();
+  game.startNewRun();
 });
 
 // === BUTTON 2: SHOP (3D Modular Character + Gear + Weapons) ===
@@ -347,6 +349,7 @@ function openSettingsModal() {
       </div>
     </div>
     <div class="modal-footer">
+      <button class="k-btn red sm" id="set-reset-save">รีเซ็ตเซฟ</button>
       <button class="k-btn blue sm" id="set-full"><i data-lucide="maximize-2" class="ic-xs"></i> สลับเต็มจอแนวนอน</button>
       <button class="k-btn green sm" id="set-close">บันทึกและปิด</button>
     </div>
@@ -378,9 +381,18 @@ function openSettingsModal() {
   $('set-shadows').addEventListener('click', () => {
     settings.shadows = !settings.shadows;
     diorama.setShadowQuality(settings.shadows);
+    game.scene.setShadowQuality(settings.shadows);
     saveSettings();
     playClickSound();
     openSettingsModal();
+  });
+  $('set-reset-save').addEventListener('click', () => {
+    const fresh = createDefaultSave();
+    persistPlayerSave(fresh);
+    shop.save = fresh;
+    shop._syncCoinsDisplay();
+    playClickSound();
+    showToast('รีเซ็ตข้อมูลเหรียญและอุปกรณ์เป็นค่าเริ่มต้นแล้ว (300 เหรียญ)');
   });
   $('set-full').addEventListener('click', toggleFullscreenLandscape);
   $('set-close').addEventListener('click', () => {
@@ -398,6 +410,8 @@ function animate(now) {
   lastTime = now;
   if (shop.isOpen) {
     shop.update(dt);
+  } else if (game.isOpen) {
+    game.update(dt);
   } else {
     diorama.update(dt);
   }

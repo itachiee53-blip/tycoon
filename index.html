@@ -178,7 +178,56 @@
     </div>
   </section>
 
-  <!-- Wide No-Scroll Modal (Built-in Book Vocab Viewer / Settings / Step-1 Preview) -->
+  <!-- === FPS ZOMBIE SHOOTER + ENGLISH VOCABULARY GAMEPLAY SCREEN === -->
+  <section id="game-screen" class="game-screen hidden" aria-label="ฉากเล่นเกมยิงซอมบี้">
+    <div id="game-stage" class="game-stage"></div>
+    <div id="game-zombie-labels" class="game-zombie-labels"></div>
+    <div class="game-crosshair" aria-hidden="true"></div>
+
+    <!-- Top Compact Tactical HUD -->
+    <header class="game-top-hud">
+      <div class="hud-left">
+        <div class="hud-hp-card">
+          <i data-lucide="shield" class="ic-xs"></i>
+          <div class="hud-hp-track"><div id="hud-hp-fill" class="hud-hp-fill" style="width:100%"></div></div>
+          <span id="hud-hp-text">100 / 100</span>
+          <span class="hud-tag" id="hud-armor-name">ไม่มีเกราะ</span>
+        </div>
+        <div class="hud-pill" id="hud-wave-text">เวฟ 1</div>
+        <div class="hud-pill sub" id="game-zone-pill">โซน 1: ถนนเมืองร้าง</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill gold"><i data-lucide="coins" class="ic-2xs"></i> <span id="hud-coins-text">300</span></div>
+        <div class="hud-pill cyan" id="hud-combo-text">สังหาร 0</div>
+        <button class="k-btn blue sm" id="btn-game-reload" title="รีโหลดกระสุน">
+          <i data-lucide="rotate-cw" class="ic-2xs"></i> <span id="hud-ammo-text">12/12</span>
+        </button>
+        <button class="k-sq blue" id="btn-game-pause" title="หยุดเกมชั่วคราว">
+          <i data-lucide="pause"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom 4-Choice English Vocabulary Lock & Shoot Bar -->
+    <footer class="game-bottom-dock">
+      <div class="target-prompt-bar">
+        <span class="target-lbl"><i data-lucide="crosshair" class="ic-2xs"></i> ซอมบี้เป้าหมาย:</span>
+        <strong id="game-target-meaning">กำลังรอซอมบี้...</strong>
+        <button class="k-sq blue sm-sq" id="btn-game-speak-target" title="ฟังเสียงคำอ่านภาษาอังกฤษ">
+          <i data-lucide="volume-2"></i>
+        </button>
+      </div>
+      <div id="game-vocab-choices" class="game-vocab-choices"></div>
+    </footer>
+
+    <!-- Pause / Between-Wave Base Upgrades / Game Over Overlay -->
+    <div id="game-modal-overlay" class="game-modal-overlay hidden">
+      <div id="game-modal-body" class="game-modal-card"></div>
+    </div>
+  </section>
+
+  <!-- Wide No-Scroll Modal (Built-in Book Vocab Viewer / Settings) -->
   <div id="modal-backdrop" class="modal-backdrop hidden">
     <div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">

@@ -113,7 +113,7 @@ export const SHOP_WEAPONS = [
 
 export function createDefaultSave() {
   return {
-    coins: 1500,
+    coins: 300,
     equippedChar: 'char_b',
     equippedArmor: 'none',
     equippedWeapon: 'pistol',

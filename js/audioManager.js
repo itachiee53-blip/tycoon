@@ -272,6 +272,14 @@ class GameAudioManager {
   playUiConfirm() { this._playBufferOrTag('ui_confirm', 0.62, 1.0); }
   playReload()    { this._playBufferOrTag('gun_reload', 0.68, 1.0); }
 
+  playSupportShot(kind = 'pistol') {
+    if (kind === 'turret') {
+      this._playBufferOrTag('gun_smg', 0.25, 1.15);
+    } else {
+      this._playBufferOrTag('gun_pistol', 0.26, 1.04 + Math.random() * 0.06);
+    }
+  }
+
   playGunshot(weaponId = 'pistol') {
     const jitter = 0.96 + Math.random() * 0.08;
     clearTimeout(this._rackTimer);
