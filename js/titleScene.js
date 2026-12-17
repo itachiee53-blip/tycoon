@@ -3,13 +3,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const DIORAMA_ASSETS = [
-  // Custom Blender-Sculpted Hero Characters & Zombies (Match Reference Image!)
-  'assets/models/custom/survivor_left.glb',
-  'assets/models/custom/survivor_right.glb',
-  'assets/models/custom/survivor_back.glb',
-  'assets/models/custom/zombie_a.glb',
-  'assets/models/custom/zombie_b.glb',
-  'assets/models/custom/zombie_c.glb',
+  // Authentic Kenney Blocky Characters 2.0 + Blender Modular Armor & Weapons
+  'assets/models/characters/survivor_left.glb',
+  'assets/models/characters/survivor_right.glb',
+  'assets/models/characters/survivor_back.glb',
+  'assets/models/characters/zombie_a.glb',
+  'assets/models/characters/zombie_b.glb',
+  'assets/models/characters/zombie_c.glb',
   // Custom Blender Vehicles, Ruined Buildings, Sandbags & Street Trees
   'assets/models/custom/police_car.glb',
   'assets/models/custom/city_bus.glb',
@@ -165,7 +165,12 @@ export class TitleCityDiorama {
               c.castShadow = true;
               c.receiveShadow = true;
               if (c.material) {
-                c.material.roughness = Math.max(0.5, c.material.roughness || 0.8);
+                c.material.roughness = Math.max(0.55, c.material.roughness || 0.8);
+                if (url.includes('characters/') && c.material.map) {
+                  c.material.map.magFilter = THREE.NearestFilter;
+                  c.material.map.minFilter = THREE.NearestFilter;
+                  c.material.map.needsUpdate = true;
+                }
               }
             }
           });
@@ -346,21 +351,22 @@ export class TitleCityDiorama {
     // 3. Layered Sandbag Barricade in Foreground Center
     this._placeGrounded('assets/models/custom/sandbag_wall.glb', 0.95, 0.35, 1.12, -0.32, 0.0);
 
-    // 4. Armed Hero Survivors (Exact Stylized Low-Poly Proportion, Caps, Vests, Backpacks, Pistols!)
-    this._spawnCharacter('assets/models/custom/survivor_left.glb', -0.95, 2.55, 1.05, -0.45, 'AimIdle', 0.0);
-    this._spawnCharacter('assets/models/custom/survivor_right.glb', 0.28, 2.15, 1.05, -0.52, 'AimIdle', 0.45);
-    this._spawnCharacter('assets/models/custom/survivor_back.glb', -1.85, -0.55, 1.02, -0.48, 'AimIdle', 0.9);
+    // 4. Armed Kenney Blocky Survivors Behind Police Car & Sandbag Barricade
+    // (Kenney +Z faces forward, so Math.PI turns them away from camera toward zombies!)
+    this._spawnCharacter('assets/models/characters/survivor_left.glb',  -0.95, 2.55, 0.72, Math.PI - 0.35, 'holding-right', 0.0);
+    this._spawnCharacter('assets/models/characters/survivor_right.glb',  0.28, 2.15, 0.72, Math.PI - 0.42, 'holding-both',  0.35);
+    this._spawnCharacter('assets/models/characters/survivor_back.glb',  -1.85,-0.55, 0.70, Math.PI - 0.38, 'holding-right', 0.70);
 
-    // 5. Green Blocky Zombies Shambling Forward Down the Street!
+    // 5. Kenney Blocky Green Zombies Shambling Forward Down the Street (+Z)!
     const zombieSpawns = [
-      { url: 'assets/models/custom/zombie_a.glb', x: 1.95, z: -2.6, s: 1.02, speed: 0.45, minZ: -9.8,  maxZ: -1.8, off: 0.0 },
-      { url: 'assets/models/custom/zombie_b.glb', x: 3.15, z: -3.9, s: 1.00, speed: 0.42, minZ: -10.8, maxZ: -2.4, off: 0.45 },
-      { url: 'assets/models/custom/zombie_c.glb', x: 1.15, z: -4.8, s: 1.03, speed: 0.48, minZ: -11.5, maxZ: -2.8, off: 0.9 },
-      { url: 'assets/models/custom/zombie_a.glb', x: 2.65, z: -6.2, s: 1.01, speed: 0.44, minZ: -12.4, maxZ: -3.6, off: 1.3 },
-      { url: 'assets/models/custom/zombie_b.glb', x: 0.45, z: -7.1, s: 1.00, speed: 0.46, minZ: -12.8, maxZ: -4.2, off: 0.6 },
-      { url: 'assets/models/custom/zombie_c.glb', x: 3.65, z: -8.3, s: 1.02, speed: 0.43, minZ: -13.5, maxZ: -5.0, off: 1.6 },
-      { url: 'assets/models/custom/zombie_a.glb', x: 1.75, z: -9.4, s: 1.01, speed: 0.47, minZ: -14.2, maxZ: -5.8, off: 0.2 },
-      { url: 'assets/models/custom/zombie_b.glb', x: -0.35, z: -10.5, s: 1.00, speed: 0.45, minZ: -15.0, maxZ: -6.4, off: 1.1 }
+      { url: 'assets/models/characters/zombie_a.glb', x:  1.95, z: -2.6, s: 0.72, speed: 0.45, minZ: -9.8,  maxZ: -1.8, off: 0.0 },
+      { url: 'assets/models/characters/zombie_b.glb', x:  3.15, z: -3.9, s: 0.71, speed: 0.42, minZ: -10.8, maxZ: -2.4, off: 0.45 },
+      { url: 'assets/models/characters/zombie_c.glb', x:  1.15, z: -4.8, s: 0.73, speed: 0.48, minZ: -11.5, maxZ: -2.8, off: 0.9 },
+      { url: 'assets/models/characters/zombie_a.glb', x:  2.65, z: -6.2, s: 0.71, speed: 0.44, minZ: -12.4, maxZ: -3.6, off: 1.3 },
+      { url: 'assets/models/characters/zombie_b.glb', x:  0.45, z: -7.1, s: 0.70, speed: 0.46, minZ: -12.8, maxZ: -4.2, off: 0.6 },
+      { url: 'assets/models/characters/zombie_c.glb', x:  3.65, z: -8.3, s: 0.72, speed: 0.43, minZ: -13.5, maxZ: -5.0, off: 1.6 },
+      { url: 'assets/models/characters/zombie_a.glb', x:  1.75, z: -9.4, s: 0.72, speed: 0.47, minZ: -14.2, maxZ: -5.8, off: 0.2 },
+      { url: 'assets/models/characters/zombie_b.glb', x: -0.35, z: -10.5, s: 0.70, speed: 0.45, minZ: -15.0, maxZ: -6.4, off: 1.1 }
     ];
     zombieSpawns.forEach((zs) => {
       const root = this._spawnCharacter(
@@ -368,22 +374,36 @@ export class TitleCityDiorama {
         zs.x,
         zs.z,
         zs.s,
-        Math.PI - 0.35, // Facing toward the defenders & foreground!
-        'ZombieWalk',
+        -0.28, // Facing +Z toward defenders & barricade!
+        'walk',
         zs.off
       );
-      if (root) this.zombies.push({ root, ...zs });
+      if (root) {
+        // Slightly raise zombie arms in classic shambling pose while walking
+        root.traverse((c) => {
+          if (c.name === 'arm-left' || c.name === 'arm-right') {
+            c.userData.zombieArm = true;
+          }
+        });
+        this.zombies.push({ root, ...zs });
+      }
     });
   }
 
   update(dt) {
     this.mixers.forEach((m) => m.update(dt));
+    const tNow = performance.now() * 0.0025;
 
-    this.zombies.forEach((z) => {
+    this.zombies.forEach((z, idx) => {
       z.root.position.z += z.speed * dt;
       if (z.root.position.z > z.maxZ) {
         z.root.position.z = z.minZ;
       }
+      z.root.traverse((c) => {
+        if (c.userData?.zombieArm) {
+          c.rotation.x = -1.28 + Math.sin(tNow + idx + (c.name === 'arm-left' ? 0 : 1.4)) * 0.14;
+        }
+      });
     });
 
     this.clouds.forEach((c) => {

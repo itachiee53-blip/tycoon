@@ -57,11 +57,15 @@
         <div class="logo-sub-pill">เกมยิงซอมบี้อัปเกรดฐาน · ฝึกคำศัพท์อังกฤษ 60 คำ</div>
       </div>
 
-      <!-- Left Translucent Dark Menu Card with 3 Stacked Kenney Buttons -->
+      <!-- Left Translucent Dark Menu Card with 4 Stacked Kenney Buttons -->
       <nav class="menu-card" aria-label="เมนูหลัก">
         <button class="k-btn green menu-btn" id="btn-play">
           <i data-lucide="play" class="ic-md"></i>
           <span>เริ่มเกม</span>
+        </button>
+        <button class="k-btn yellow menu-btn" id="btn-shop">
+          <i data-lucide="shopping-bag" class="ic-md"></i>
+          <span>ร้านค้า</span>
         </button>
         <button class="k-btn blue menu-btn" id="btn-vocab">
           <i data-lucide="book-open" class="ic-md"></i>
@@ -72,6 +76,17 @@
           <span>ตั้งค่า</span>
         </button>
       </nav>
+    </div>
+
+    <!-- Top-Right Coins + Soft Title Music Toggle -->
+    <div class="top-right-hud">
+      <div class="coin-pill" id="title-coin-pill" title="เหรียญของคุณสำหรับซื้อชุดและปืนในร้านค้า">
+        <i data-lucide="coins" class="ic-xs"></i>
+        <span id="title-coins-text">1,500</span>
+      </div>
+      <button class="k-sq blue" id="btn-title-bgm" title="เปิด/ปิดเพลงหน้าแรก">
+        <i data-lucide="music"></i>
+      </button>
     </div>
 
     <!-- Bottom-Right Built-in Vocab Chip + Fullscreen Button -->
@@ -85,6 +100,96 @@
       </button>
     </div>
   </main>
+
+  <!-- === INTERACTIVE 3D CHARACTER & WEAPON SHOP === -->
+  <section id="shop-screen" class="shop-screen hidden" aria-label="ร้านค้าและแต่งตัวละคร">
+    <header class="shop-header">
+      <div class="shop-header-left">
+        <button class="k-btn red sm" id="btn-shop-back">
+          <i data-lucide="arrow-left" class="ic-xs"></i>
+          <span>กลับหน้าหลัก</span>
+        </button>
+        <div class="shop-title-wrap">
+          <h2>ร้านค้ายุทโธปกรณ์</h2>
+          <span class="shop-sub">เปลี่ยนชุด เกราะ และอาวุธปืน — ตัวละคร 3D เปลี่ยนตามทันที</span>
+        </div>
+      </div>
+      <div class="shop-header-right">
+        <div class="coin-pill lg">
+          <i data-lucide="coins" class="ic-sm"></i>
+          <span id="shop-coins-text">1,500 เหรียญ</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="shop-layout">
+      <!-- Left 38%: Live 3D Character Pedestal Stage -->
+      <div class="shop-preview-col">
+        <div class="shop-stage-box">
+          <div id="shop-3d-stage" class="shop-3d-stage"></div>
+          <div class="stage-chip top-left">
+            <i data-lucide="rotate-3d" class="ic-xs"></i>
+            <span>ลากเพื่อหมุนตัว 360°</span>
+          </div>
+          <div class="stage-chip top-right" id="shop-armor-badge">
+            <i data-lucide="shield" class="ic-xs"></i>
+            <span>+0 HP เกราะ</span>
+          </div>
+          <button class="k-btn yellow sm stage-fire-btn" id="btn-test-fire" title="ทดลองยิงด้วยปืนที่ถืออยู่">
+            <i data-lucide="crosshair" class="ic-xs"></i>
+            <span>ทดลองยิง</span>
+          </button>
+        </div>
+
+        <div class="loadout-summary-bar" id="shop-loadout-summary">
+          <div class="loadout-stat"><span class="lbl">ชุด:</span> <strong id="sum-skin">-</strong></div>
+          <div class="loadout-stat"><span class="lbl">เกราะ:</span> <strong id="sum-armor">-</strong></div>
+          <div class="loadout-stat"><span class="lbl">ปืน:</span> <strong id="sum-weapon">-</strong></div>
+        </div>
+      </div>
+
+      <!-- Right 62%: Categories, Item Grid & Buy/Equip Bar -->
+      <div class="shop-catalog-col">
+        <div class="shop-tabs-row">
+          <div class="shop-tabs" role="tablist">
+            <button class="s-tab active" data-tab="skins">
+              <i data-lucide="shirt" class="ic-xs"></i>
+              <span>ชุดตัวละคร</span>
+            </button>
+            <button class="s-tab" data-tab="armors">
+              <i data-lucide="shield-check" class="ic-xs"></i>
+              <span>เกราะป้องกัน</span>
+            </button>
+            <button class="s-tab" data-tab="weapons">
+              <i data-lucide="crosshair" class="ic-xs"></i>
+              <span>อาวุธปืน</span>
+            </button>
+          </div>
+          <div class="shop-pager" id="shop-pager">
+            <button class="k-btn grey sm" id="shop-prev-page"><i data-lucide="chevron-left" class="ic-xs"></i></button>
+            <span id="shop-page-label">1 / 2</span>
+            <button class="k-btn grey sm" id="shop-next-page"><i data-lucide="chevron-right" class="ic-xs"></i></button>
+          </div>
+        </div>
+
+        <div id="shop-grid" class="shop-grid"></div>
+
+        <div class="shop-action-bar">
+          <div class="action-item-info">
+            <div class="action-title-row">
+              <strong id="shop-sel-name">-</strong>
+              <span class="action-stat-badge" id="shop-sel-stat">-</span>
+            </div>
+            <p id="shop-sel-desc">-</p>
+          </div>
+          <button class="k-btn green" id="btn-shop-action">
+            <i data-lucide="check" class="ic-sm"></i>
+            <span>สวมใส่อยู่</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Wide No-Scroll Modal (Built-in Book Vocab Viewer / Settings / Step-1 Preview) -->
   <div id="modal-backdrop" class="modal-backdrop hidden">

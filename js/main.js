@@ -1,5 +1,7 @@
 import { TitleCityDiorama } from './titleScene.js';
 import { BOOK_VOCAB_GROUPS, ALL_VOCAB_WORDS } from './vocabData.js';
+import { ShopController } from './shopUI.js';
+import { audioManager } from './audioManager.js';
 
 const SETTINGS_KEY = 'zombie_word_shooter_settings_v1';
 const $ = (id) => document.getElementById(id);
@@ -32,10 +34,11 @@ async function toggleFullscreenLandscape() {
   } catch {}
 }
 
-// Block unintended swipe-scrolling on mobile browsers completely
+// Block unintended swipe-scrolling on mobile browsers completely (allow range slider drag)
 document.addEventListener(
   'touchmove',
   (e) => {
+    if (e.target && e.target.type === 'range') return;
     e.preventDefault();
   },
   { passive: false }
@@ -44,6 +47,9 @@ document.addEventListener(
 // === SETTINGS STATE ===
 let settings = {
   sound: true,
+  sfxVolume: 75,
+  bgm: true,
+  bgmVolume: 35, // Gentle non-startling default level for Title BGM
   tts: true,
   ttsRate: 0.9,
   shadows: true
@@ -57,7 +63,20 @@ function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {}
+  audioManager.applySettings({
+    sfx: settings.sound,
+    sfxVolume: settings.sfxVolume,
+    bgm: settings.bgm,
+    bgmVolume: settings.bgmVolume,
+  });
 }
+
+audioManager.applySettings({
+  sfx: settings.sound,
+  sfxVolume: settings.sfxVolume,
+  bgm: settings.bgm,
+  bgmVolume: settings.bgmVolume,
+});
 
 function speakWord(word) {
   if (!settings.tts || !word || !('speechSynthesis' in window)) return;
@@ -70,34 +89,33 @@ function speakWord(word) {
   } catch {}
 }
 
-let audioCtx = null;
 function playClickSound() {
-  if (!settings.sound) return;
-  try {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (!audioCtx) return;
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(760, now + 0.055);
-    g.gain.setValueAtTime(0.06, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-    osc.connect(g);
-    g.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.07);
-  } catch {}
+  audioManager.playUiClick();
 }
 
-// === INIT DIORAMA (LOCKED CAMERA, ELEVATED DIAGONAL VIEW) ===
+function syncBgmHudButton() {
+  const btn = $('btn-title-bgm');
+  if (!btn) return;
+  btn.classList.toggle('blue', settings.bgm);
+  btn.classList.toggle('red', !settings.bgm);
+  btn.innerHTML = `<i data-lucide="${settings.bgm ? 'music' : 'volume-x'}"></i>`;
+  refreshIcons();
+}
+
+// === INIT DIORAMA & INTERACTIVE 3D SHOP ===
 const diorama = new TitleCityDiorama($('title-stage'));
 diorama.setShadowQuality(settings.shadows);
+
+const shop = new ShopController({
+  onCoinsChange: (coins) => {
+    const el = $('title-coins-text');
+    if (el) el.textContent = coins.toLocaleString();
+  },
+  showToast,
+});
+
+syncBgmHudButton();
+audioManager.setScreen('title');
 
 diorama
   .loadAll((ratio) => {
@@ -109,7 +127,10 @@ diorama
     $('loading-overlay').classList.add('hidden');
     $('corner-deck-text').textContent = `คลังคำศัพท์ในเกม: ${ALL_VOCAB_WORDS.length} คำ`;
     refreshIcons();
+    audioManager.tryStartTitleMusic();
   });
+
+window.addEventListener('resize', () => shop.resize());
 
 // === ROTATE & FULLSCREEN ===
 $('btn-lock-landscape').addEventListener('click', () => {
@@ -175,7 +196,20 @@ $('btn-play').addEventListener('click', () => {
   refreshIcons();
 });
 
-// === BUTTON 2: BUILT-IN VOCABULARY BOOK VIEWER (Zero Scroll on Mobile Landscape!) ===
+// === BUTTON 2: SHOP (3D Modular Character + Gear + Weapons) ===
+$('btn-shop').addEventListener('click', () => {
+  shop.open();
+});
+
+$('btn-title-bgm').addEventListener('click', () => {
+  settings.bgm = !settings.bgm;
+  saveSettings();
+  syncBgmHudButton();
+  playClickSound();
+  showToast(settings.bgm ? 'เปิดเพลงหน้าแรกแล้ว (ระดับนุ่มนวล)' : 'ปิดเพลงหน้าแรกแล้ว');
+});
+
+// === BUTTON 3: BUILT-IN VOCABULARY BOOK VIEWER (Zero Scroll on Mobile Landscape!) ===
 $('btn-vocab').addEventListener('click', () => {
   playClickSound();
   openVocabViewer();
@@ -271,17 +305,30 @@ $('btn-settings').addEventListener('click', () => {
 });
 
 function openSettingsModal() {
-  openModal('ตั้งค่าเกม', 'ปรับแต่งเสียงอ่าน กราฟิก 3D และหน้าจอ');
+  openModal('ตั้งค่าเกม', 'ปรับแต่งเสียงปืน เพลงหน้าแรก เสียงอ่าน และกราฟิก 3D');
   $('modal-body').innerHTML = `
     <div class="settings-grid">
       <div class="setting-card">
         <div>
-          <h4>เสียงเอฟเฟกต์ในเกม</h4>
-          <p>เปิด/ปิดเสียงปุ่มและเสียงเอฟเฟกต์</p>
+          <h4>เสียงปืนและปุ่มกด</h4>
+          <p>เสียงยิงปืนสมจริงและเสียงคลิก UI</p>
         </div>
         <button class="k-btn ${settings.sound ? 'green' : 'grey'} sm" id="set-sound">
           ${settings.sound ? 'เปิดอยู่' : 'ปิดอยู่'}
         </button>
+      </div>
+
+      <div class="setting-card">
+        <div>
+          <h4>เพลงประกอบหน้าแรก</h4>
+          <p>ปรับความดังได้ (ค่าเริ่มต้นนุ่มนวล)</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="range" class="vol-slider" id="set-bgm-vol" min="10" max="100" value="${settings.bgmVolume}">
+          <button class="k-btn ${settings.bgm ? 'green' : 'grey'} sm" id="set-bgm">
+            ${settings.bgm ? 'เปิด' : 'ปิด'}
+          </button>
+        </div>
       </div>
 
       <div class="setting-card">
@@ -291,16 +338,6 @@ function openSettingsModal() {
         </div>
         <button class="k-btn ${settings.tts ? 'green' : 'grey'} sm" id="set-tts">
           ${settings.tts ? 'เปิดอยู่' : 'ปิดอยู่'}
-        </button>
-      </div>
-
-      <div class="setting-card">
-        <div>
-          <h4>ความเร็วเสียงอ่านศัพท์</h4>
-          <p>ปรับให้ช้าลงได้สำหรับฝึกฟัง</p>
-        </div>
-        <button class="k-btn blue sm" id="set-rate">
-          ${settings.ttsRate <= 0.78 ? 'ช้า (0.75x)' : settings.ttsRate >= 1.05 ? 'เร็ว (1.1x)' : 'ปกติ (0.9x)'}
         </button>
       </div>
 
@@ -326,16 +363,21 @@ function openSettingsModal() {
     playClickSound();
     openSettingsModal();
   });
+  $('set-bgm').addEventListener('click', () => {
+    settings.bgm = !settings.bgm;
+    saveSettings();
+    syncBgmHudButton();
+    playClickSound();
+    openSettingsModal();
+  });
+  $('set-bgm-vol').addEventListener('input', (e) => {
+    settings.bgmVolume = Number(e.target.value);
+    saveSettings();
+  });
   $('set-tts').addEventListener('click', () => {
     settings.tts = !settings.tts;
     saveSettings();
     if (settings.tts) speakWord('Zombie Shooter');
-    openSettingsModal();
-  });
-  $('set-rate').addEventListener('click', () => {
-    settings.ttsRate = settings.ttsRate <= 0.78 ? 0.9 : settings.ttsRate < 1.05 ? 1.1 : 0.75;
-    saveSettings();
-    speakWord('Accuracy');
     openSettingsModal();
   });
   $('set-shadows').addEventListener('click', () => {
@@ -359,6 +401,10 @@ function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
-  diorama.update(dt);
+  if (shop.isOpen) {
+    shop.update(dt);
+  } else {
+    diorama.update(dt);
+  }
 }
 requestAnimationFrame(animate);
