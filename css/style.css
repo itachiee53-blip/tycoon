@@ -108,13 +108,12 @@ html, body {
 .k-sq:hover { filter: brightness(1.08) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35)); }
 .k-sq:active { transform: translateY(2px); }
 
-/* === LOCKED 3D STAGE OVER USER STREET BACKGROUND (Image 3) === */
+/* === LOCKED 3D STAGE (Full 3D City Street Diorama) === */
 #title-stage {
   position: fixed;
   inset: 0;
   z-index: 1;
   touch-action: none;
-  background: url('../assets/bg/title_bg.jpg') center center / cover no-repeat;
 }
 
 /* === START SCREEN LAYOUT === */
