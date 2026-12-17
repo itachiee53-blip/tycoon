@@ -1,8 +1,8 @@
 /**
  * Game Audio Manager
- * - Realistic gunshots & reload (preloaded / pooled)
- * - Crisp Kenney UI OGG button clicks & purchases
- * - Gentle Start-Screen BGM ONLY (soft fade-in so it never startles the player)
+ * - Realistic gunshots & reload
+ * - Crisp Kenney UI OGG clicks
+ * - Gentle Start-Screen BGM ONLY (stops immediately when leaving/hiding tab or closing browser!)
  */
 
 const SFX_PATHS = {
@@ -25,18 +25,16 @@ class GameAudioManager {
     this._settings = {
       sfx: true,
       bgm: true,
-      bgmVolume: 35, // 0..100, scaled to max 0.22 so Title BGM is always gentle
-      sfxVolume: 75, // 0..100
+      bgmVolume: 35,
+      sfxVolume: 75,
     };
     this._screen = 'title';
     this._unlocked = false;
 
-    // Web Audio API context for crisp overlapping gunshots + UI
     this._ctx = null;
     this._buffers = new Map();
     this._loadingStarted = false;
 
-    // Title-only BGM HTMLAudioElement (gentle loop + fade)
     this._titleBgm = new Audio('assets/audio/bgm_title.mp3');
     this._titleBgm.loop = true;
     this._titleBgm.preload = 'auto';
@@ -45,6 +43,7 @@ class GameAudioManager {
     this._rackTimer = null;
 
     this._bindUnlock();
+    this._bindLifecycleStop();
   }
 
   _bindUnlock() {
@@ -53,7 +52,7 @@ class GameAudioManager {
       this._unlocked = true;
       this._ensureCtx();
       this._preloadAll();
-      if (this._screen === 'title' && this._settings.bgm) {
+      if (this._canPlayTitleMusic()) {
         this._startTitleBgmSoft();
       }
       window.removeEventListener('pointerdown', onFirstGesture, true);
@@ -61,6 +60,57 @@ class GameAudioManager {
     };
     window.addEventListener('pointerdown', onFirstGesture, true);
     window.addEventListener('keydown', onFirstGesture, true);
+  }
+
+  _bindLifecycleStop() {
+    const stopNow = () => {
+      this._pauseTitleBgmImmediate();
+      if (this._ctx && this._ctx.state === 'running') {
+        this._ctx.suspend().catch(() => {});
+      }
+    };
+
+    const resumeIfBack = () => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) {
+        if (this._ctx && this._ctx.state === 'suspended') {
+          this._ctx.resume().catch(() => {});
+        }
+        if (this._unlocked && this._canPlayTitleMusic()) {
+          this._startTitleBgmSoft();
+        }
+      } else {
+        stopNow();
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || document.visibilityState !== 'visible') stopNow();
+      else resumeIfBack();
+    });
+    window.addEventListener('pagehide', stopNow);
+    window.addEventListener('beforeunload', stopNow);
+    window.addEventListener('blur', stopNow);
+    window.addEventListener('focus', resumeIfBack);
+  }
+
+  _canPlayTitleMusic() {
+    return (
+      this._screen === 'title' &&
+      this._settings.bgm &&
+      !document.hidden &&
+      document.visibilityState === 'visible'
+    );
+  }
+
+  _pauseTitleBgmImmediate() {
+    if (this._fadeRaf) {
+      cancelAnimationFrame(this._fadeRaf);
+      this._fadeRaf = null;
+    }
+    this._titleBgm.volume = 0;
+    if (!this._titleBgm.paused) {
+      try { this._titleBgm.pause(); } catch {}
+    }
   }
 
   _ensureCtx() {
@@ -101,45 +151,39 @@ class GameAudioManager {
     if (typeof settings.sfxVolume === 'number') this._settings.sfxVolume = settings.sfxVolume;
 
     if (this._screen === 'title') {
-      if (this._settings.bgm && this._unlocked) {
+      if (this._canPlayTitleMusic() && this._unlocked) {
         this._startTitleBgmSoft();
       } else {
-        this._fadeTitleBgmTo(0, 350, !this._settings.bgm);
+        this._fadeTitleBgmTo(0, 300, true);
       }
     }
   }
 
-  /**
-   * Controls which screen is active.
-   * Per user request: Start-Screen BGM plays ONLY on 'title' (not inside 'shop' or gameplay).
-   */
   setScreen(screen) {
     this._screen = screen;
     if (screen === 'title') {
-      if (this._settings.bgm && this._unlocked) {
+      if (this._canPlayTitleMusic() && this._unlocked) {
         this._startTitleBgmSoft();
       }
     } else {
-      // Smoothly pause & fade out when entering Shop or Game
-      this._fadeTitleBgmTo(0, 380, true);
+      this._fadeTitleBgmTo(0, 320, true);
     }
   }
 
   tryStartTitleMusic() {
-    if (this._screen !== 'title' || !this._settings.bgm) return;
+    if (!this._canPlayTitleMusic()) return;
     this._ensureCtx();
     this._preloadAll();
     this._startTitleBgmSoft();
   }
 
   _targetBgmVol() {
-    // Soft cap at 0.22 max so music is warm & atmospheric without startling anyone
     const slider = Math.max(0, Math.min(100, this._settings.bgmVolume ?? 35)) / 100;
     return Number((0.22 * slider).toFixed(4));
   }
 
   _startTitleBgmSoft() {
-    if (!this._settings.bgm || this._screen !== 'title') return;
+    if (!this._canPlayTitleMusic()) return;
     const target = this._targetBgmVol();
     if (target <= 0.001) {
       this._fadeTitleBgmTo(0, 250, true);
@@ -152,10 +196,12 @@ class GameAudioManager {
       if (p && typeof p.then === 'function') {
         p.then(() => {
           this._unlocked = true;
-          this._fadeTitleBgmTo(target, 1600, false);
-        }).catch(() => {
-          // Browser blocked pre-gesture autoplay; _bindUnlock handles first click seamlessly
-        });
+          if (this._canPlayTitleMusic()) {
+            this._fadeTitleBgmTo(target, 1600, false);
+          } else {
+            this._pauseTitleBgmImmediate();
+          }
+        }).catch(() => {});
       }
     } else {
       this._fadeTitleBgmTo(target, 600, false);
@@ -186,7 +232,7 @@ class GameAudioManager {
   }
 
   _playBufferOrTag(key, gain = 0.7, rate = 1.0) {
-    if (!this._settings.sfx) return;
+    if (!this._settings.sfx || document.hidden) return;
     const masterSfx = Math.max(0, Math.min(100, this._settings.sfxVolume ?? 75)) / 100;
     const finalGain = Math.max(0, Math.min(1, gain * masterSfx));
     if (finalGain <= 0.001) return;
@@ -208,7 +254,6 @@ class GameAudioManager {
       } catch {}
     }
 
-    // Immediate fallback if decoded buffer isn't cached yet
     const url = SFX_PATHS[key];
     if (url) {
       try {
@@ -245,7 +290,7 @@ class GameAudioManager {
         this._playBufferOrTag('gun_rifle', 0.68, jitter);
         break;
       case 'sniper':
-        this._playBufferOrTag('gun_sniper', 0.80, 0.82); // Deeper heavy sniper crack
+        this._playBufferOrTag('gun_sniper', 0.80, 0.82);
         break;
       case 'pistol':
       default:

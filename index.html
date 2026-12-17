@@ -50,11 +50,10 @@
   <!-- === START SCREEN OVERLAY === -->
   <main id="title-screen" class="title-screen">
     <div class="left-menu-column">
-      <!-- Giant 3D Golden-Orange Stacked English Title -->
+      <!-- Giant 3D Golden-Orange Stacked English Title (Clean, no Thai subtitle) -->
       <div class="hero-logo" aria-label="ZOMBIE SHOOTER">
         <div class="logo-line top" data-text="ZOMBIE">ZOMBIE</div>
         <div class="logo-line bottom" data-text="SHOOTER">SHOOTER</div>
-        <div class="logo-sub-pill">เกมยิงซอมบี้อัปเกรดฐาน · ฝึกคำศัพท์อังกฤษ 60 คำ</div>
       </div>
 
       <!-- Left Translucent Dark Menu Card with 4 Stacked Kenney Buttons -->
@@ -78,23 +77,15 @@
       </nav>
     </div>
 
-    <!-- Top-Right Coins + Soft Title Music Toggle -->
+    <!-- Top-Right Coins + Soft Title Music Toggle + Fullscreen Button -->
     <div class="top-right-hud">
-      <div class="coin-pill" id="title-coin-pill" title="เหรียญของคุณสำหรับซื้อชุดและปืนในร้านค้า">
+      <div class="coin-pill" id="title-coin-pill" title="เหรียญของคุณสำหรับซื้อตัวละคร เกราะ และปืนในร้านค้า">
         <i data-lucide="coins" class="ic-xs"></i>
         <span id="title-coins-text">1,500</span>
       </div>
       <button class="k-sq blue" id="btn-title-bgm" title="เปิด/ปิดเพลงหน้าแรก">
         <i data-lucide="music"></i>
       </button>
-    </div>
-
-    <!-- Bottom-Right Built-in Vocab Chip + Fullscreen Button -->
-    <div class="corner-dock">
-      <div class="deck-status-chip" id="corner-deck-chip" title="คลิกเพื่อดูและฝึกฟังคำศัพท์ทั้งหมดในเกม">
-        <i data-lucide="book-marked" class="ic-xs"></i>
-        <span id="corner-deck-text">คลังคำศัพท์ในเกม: 60 คำ</span>
-      </div>
       <button class="k-sq blue" id="btn-fullscreen" title="เปิด/ปิดเต็มจอแนวนอน">
         <i data-lucide="maximize-2"></i>
       </button>
@@ -111,7 +102,7 @@
         </button>
         <div class="shop-title-wrap">
           <h2>ร้านค้ายุทโธปกรณ์</h2>
-          <span class="shop-sub">เปลี่ยนชุด เกราะ และอาวุธปืน — ตัวละคร 3D เปลี่ยนตามทันที</span>
+          <span class="shop-sub">เลือกตัวละคร ใส่เกราะป้องกัน และเปลี่ยนอาวุธปืน — ตัวละคร 3D เปลี่ยนตามทันที</span>
         </div>
       </div>
       <div class="shop-header-right">
@@ -142,7 +133,7 @@
         </div>
 
         <div class="loadout-summary-bar" id="shop-loadout-summary">
-          <div class="loadout-stat"><span class="lbl">ชุด:</span> <strong id="sum-skin">-</strong></div>
+          <div class="loadout-stat"><span class="lbl">ตัวละคร:</span> <strong id="sum-char">-</strong></div>
           <div class="loadout-stat"><span class="lbl">เกราะ:</span> <strong id="sum-armor">-</strong></div>
           <div class="loadout-stat"><span class="lbl">ปืน:</span> <strong id="sum-weapon">-</strong></div>
         </div>
@@ -152,9 +143,9 @@
       <div class="shop-catalog-col">
         <div class="shop-tabs-row">
           <div class="shop-tabs" role="tablist">
-            <button class="s-tab active" data-tab="skins">
-              <i data-lucide="shirt" class="ic-xs"></i>
-              <span>ชุดตัวละคร</span>
+            <button class="s-tab active" data-tab="chars">
+              <i data-lucide="user" class="ic-xs"></i>
+              <span>ตัวละคร</span>
             </button>
             <button class="s-tab" data-tab="armors">
               <i data-lucide="shield-check" class="ic-xs"></i>

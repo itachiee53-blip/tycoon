@@ -3,13 +3,18 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const DIORAMA_ASSETS = [
-  // Authentic Kenney Blocky Characters 2.0 + Blender Modular Armor & Weapons
-  'assets/models/characters/survivor_left.glb',
-  'assets/models/characters/survivor_right.glb',
-  'assets/models/characters/survivor_back.glb',
-  'assets/models/characters/zombie_a.glb',
-  'assets/models/characters/zombie_b.glb',
-  'assets/models/characters/zombie_c.glb',
+  // Authentic Unmodified Kenney Blocky Characters 2.0 (Survivors + Green Zombies ONLY)
+  'assets/models/characters/character-j.glb', // Police Officer
+  'assets/models/characters/character-b.glb', // Hoodie Survivor
+  'assets/models/characters/character-r.glb', // Ninja Defender
+  'assets/models/characters/character-l.glb', // Green Zombie (Suit)
+  'assets/models/characters/character-o.glb', // Green Zombie (Shirt)
+  // Modular Blender Armor & Weapons attached cleanly to defenders
+  'assets/models/armor/armor_tactical.glb',
+  'assets/models/armor/armor_scout.glb',
+  'assets/models/weapons/gun_pistol.glb',
+  'assets/models/weapons/gun_rifle.glb',
+  'assets/models/weapons/gun_smg.glb',
   // Custom Blender Vehicles, Ruined Buildings, Sandbags & Street Trees
   'assets/models/custom/police_car.glb',
   'assets/models/custom/city_bus.glb',
@@ -227,6 +232,34 @@ export class TitleCityDiorama {
     return root;
   }
 
+  _equipDefenderGear(charRoot, armorUrl, weaponUrl) {
+    if (!charRoot) return;
+    if (armorUrl && this.cache.has(armorUrl)) {
+      const armorClone = this.cache.get(armorUrl).scene.clone(true);
+      const mounts = [];
+      armorClone.traverse((c) => {
+        if (c.name && c.name.startsWith('Mount_')) mounts.push(c);
+      });
+      mounts.forEach((m) => {
+        const bone = charRoot.getObjectByName(m.name.replace('Mount_', ''));
+        if (bone) {
+          bone.add(m);
+          m.position.set(0, 0, 0);
+          m.rotation.set(0, 0, 0);
+        }
+      });
+    }
+    if (weaponUrl && this.cache.has(weaponUrl)) {
+      const armR = charRoot.getObjectByName('arm-right');
+      if (armR) {
+        const gunClone = this.cache.get(weaponUrl).scene.clone(true);
+        gunClone.position.set(-0.20, -0.92, 0.16);
+        gunClone.rotation.set(Math.PI * 0.5, 0, 0);
+        armR.add(gunClone);
+      }
+    }
+  }
+
   _buildCrackedStreet() {
     // Detailed Stylized Cracked Asphalt + White Center Dashes + Tan Dirt Patches
     const c = document.createElement('canvas');
@@ -352,21 +385,25 @@ export class TitleCityDiorama {
     this._placeGrounded('assets/models/custom/sandbag_wall.glb', 0.95, 0.35, 1.12, -0.32, 0.0);
 
     // 4. Armed Kenney Blocky Survivors Behind Police Car & Sandbag Barricade
-    // (Kenney +Z faces forward, so Math.PI turns them away from camera toward zombies!)
-    this._spawnCharacter('assets/models/characters/survivor_left.glb',  -0.95, 2.55, 0.72, Math.PI - 0.35, 'holding-right', 0.0);
-    this._spawnCharacter('assets/models/characters/survivor_right.glb',  0.28, 2.15, 0.72, Math.PI - 0.42, 'holding-both',  0.35);
-    this._spawnCharacter('assets/models/characters/survivor_back.glb',  -1.85,-0.55, 0.70, Math.PI - 0.38, 'holding-right', 0.70);
+    const d1 = this._spawnCharacter('assets/models/characters/character-j.glb', -0.95, 2.55, 0.72, Math.PI - 0.35, 'holding-right', 0.0);
+    this._equipDefenderGear(d1, 'assets/models/armor/armor_tactical.glb', 'assets/models/weapons/gun_pistol.glb');
 
-    // 5. Kenney Blocky Green Zombies Shambling Forward Down the Street (+Z)!
+    const d2 = this._spawnCharacter('assets/models/characters/character-b.glb',  0.28, 2.15, 0.72, Math.PI - 0.42, 'holding-both',  0.35);
+    this._equipDefenderGear(d2, 'assets/models/armor/armor_scout.glb', 'assets/models/weapons/gun_rifle.glb');
+
+    const d3 = this._spawnCharacter('assets/models/characters/character-r.glb', -1.85,-0.55, 0.70, Math.PI - 0.38, 'holding-right', 0.70);
+    this._equipDefenderGear(d3, null, 'assets/models/weapons/gun_smg.glb');
+
+    // 5. ONLY Green Blocky Zombies (character-l & character-o) Shambling Forward!
     const zombieSpawns = [
-      { url: 'assets/models/characters/zombie_a.glb', x:  1.95, z: -2.6, s: 0.72, speed: 0.45, minZ: -9.8,  maxZ: -1.8, off: 0.0 },
-      { url: 'assets/models/characters/zombie_b.glb', x:  3.15, z: -3.9, s: 0.71, speed: 0.42, minZ: -10.8, maxZ: -2.4, off: 0.45 },
-      { url: 'assets/models/characters/zombie_c.glb', x:  1.15, z: -4.8, s: 0.73, speed: 0.48, minZ: -11.5, maxZ: -2.8, off: 0.9 },
-      { url: 'assets/models/characters/zombie_a.glb', x:  2.65, z: -6.2, s: 0.71, speed: 0.44, minZ: -12.4, maxZ: -3.6, off: 1.3 },
-      { url: 'assets/models/characters/zombie_b.glb', x:  0.45, z: -7.1, s: 0.70, speed: 0.46, minZ: -12.8, maxZ: -4.2, off: 0.6 },
-      { url: 'assets/models/characters/zombie_c.glb', x:  3.65, z: -8.3, s: 0.72, speed: 0.43, minZ: -13.5, maxZ: -5.0, off: 1.6 },
-      { url: 'assets/models/characters/zombie_a.glb', x:  1.75, z: -9.4, s: 0.72, speed: 0.47, minZ: -14.2, maxZ: -5.8, off: 0.2 },
-      { url: 'assets/models/characters/zombie_b.glb', x: -0.35, z: -10.5, s: 0.70, speed: 0.45, minZ: -15.0, maxZ: -6.4, off: 1.1 }
+      { url: 'assets/models/characters/character-l.glb', x:  1.95, z: -2.6,  s: 0.72, speed: 0.45, minZ: -9.8,  maxZ: -1.8, off: 0.0 },
+      { url: 'assets/models/characters/character-o.glb', x:  3.15, z: -3.9,  s: 0.71, speed: 0.42, minZ: -10.8, maxZ: -2.4, off: 0.45 },
+      { url: 'assets/models/characters/character-l.glb', x:  1.15, z: -4.8,  s: 0.73, speed: 0.48, minZ: -11.5, maxZ: -2.8, off: 0.9 },
+      { url: 'assets/models/characters/character-o.glb', x:  2.65, z: -6.2,  s: 0.71, speed: 0.44, minZ: -12.4, maxZ: -3.6, off: 1.3 },
+      { url: 'assets/models/characters/character-l.glb', x:  0.45, z: -7.1,  s: 0.70, speed: 0.46, minZ: -12.8, maxZ: -4.2, off: 0.6 },
+      { url: 'assets/models/characters/character-o.glb', x:  3.65, z: -8.3,  s: 0.72, speed: 0.43, minZ: -13.5, maxZ: -5.0, off: 1.6 },
+      { url: 'assets/models/characters/character-l.glb', x:  1.75, z: -9.4,  s: 0.72, speed: 0.47, minZ: -14.2, maxZ: -5.8, off: 0.2 },
+      { url: 'assets/models/characters/character-o.glb', x: -0.35, z: -10.5, s: 0.70, speed: 0.45, minZ: -15.0, maxZ: -6.4, off: 1.1 }
     ];
     zombieSpawns.forEach((zs) => {
       const root = this._spawnCharacter(

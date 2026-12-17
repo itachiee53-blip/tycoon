@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export class ShopShowcase3D {
   constructor(container) {
     this.container = container;
     this.loader = new GLTFLoader();
-    this.texLoader = new THREE.TextureLoader();
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0f172a);
     this.scene.fog = new THREE.Fog(0x0f172a, 8, 22);
 
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
-    this.camera.position.set(0.25, 1.85, 5.1);
+    this.camera.position.set(0.2, 1.82, 5.1);
     this.camera.lookAt(0, 1.15, 0);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -29,7 +29,7 @@ export class ShopShowcase3D {
     this.scene.add(this.turntableGroup);
 
     this.playerRoot = null;
-    this.handSocket = null;
+    this.mountedArmorNodes = [];
     this.currentGunNode = null;
     this.mixer = null;
     this.actions = {};
@@ -38,12 +38,14 @@ export class ShopShowcase3D {
     this.muzzleFlash = null;
     this.flashTimer = 0;
 
-    this.skinCache = new Map();
+    this.charCache = new Map();
+    this.armorCache = new Map();
     this.weaponCache = new Map();
-    this._desired = { skinFile: null, armorPrefix: null, weapon: null };
+    this._desired = { charGlb: null, armorGlb: null, weapon: null };
+    this._loadSeq = 0;
 
-    // Drag rotation state
-    this.rotY = -0.35; // Slight crisp 3/4 showcase angle toward right gun arm
+    // Slight +0.36 rad shows full face + front chest armor + gun profile clearly!
+    this.rotY = 0.36;
     this._dragging = false;
     this._lastX = 0;
 
@@ -53,7 +55,7 @@ export class ShopShowcase3D {
   }
 
   _setupLights() {
-    const hemi = new THREE.HemisphereLight(0xcbe6ff, 0x1e293b, 1.25);
+    const hemi = new THREE.HemisphereLight(0xcbe6ff, 0x1e293b, 1.35);
     this.scene.add(hemi);
 
     const key = new THREE.DirectionalLight(0xfff5e0, 2.35);
@@ -70,22 +72,20 @@ export class ShopShowcase3D {
     key.shadow.bias = -0.0005;
     this.scene.add(key);
 
-    // Cool cyan rim light from behind left for strong silhouette pop
-    const rim = new THREE.DirectionalLight(0x38bdf8, 1.35);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 1.3);
     rim.position.set(-4.2, 3.2, -3.5);
     this.scene.add(rim);
 
-    const warmFill = new THREE.PointLight(0xfbbf24, 1.1, 8);
+    const warmFill = new THREE.PointLight(0xfbbf24, 1.0, 8);
     warmFill.position.set(-2.0, 1.5, 2.6);
     this.scene.add(warmFill);
 
     this.muzzleFlash = new THREE.PointLight(0xffb703, 0, 4.5);
-    this.muzzleFlash.position.set(0.3, 1.35, 1.2);
+    this.muzzleFlash.position.set(-0.35, 1.35, 1.2);
     this.turntableGroup.add(this.muzzleFlash);
   }
 
   _buildPedestal() {
-    // Subtle dark floor fading into fog
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(7, 32),
       new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.92 })
@@ -95,7 +95,6 @@ export class ShopShowcase3D {
     floor.receiveShadow = true;
     this.scene.add(floor);
 
-    // Tactical octagonal metallic pedestal
     const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.65 });
     const trimMat = new THREE.MeshStandardMaterial({
       color: 0xf59e0b,
@@ -139,48 +138,154 @@ export class ShopShowcase3D {
     if (initialLoadout) {
       this._desired = { ...initialLoadout };
     }
-    if (this.playerRoot) {
-      await this.syncLoadout(this._desired);
-      return;
-    }
-
-    const gltf = await this.loader.loadAsync('assets/models/characters/player_modular.glb');
-    this.playerRoot = gltf.scene;
-    this.playerRoot.scale.setScalar(0.84);
-    this.playerRoot.traverse((c) => {
-      if (c.isMesh) {
-        c.castShadow = true;
-        c.receiveShadow = true;
-        if (c.material) {
-          c.material.roughness = Math.max(0.55, c.material.roughness || 0.8);
-          if (c.material.map) {
-            c.material.map.magFilter = THREE.NearestFilter;
-            c.material.map.minFilter = THREE.NearestFilter;
-            c.material.map.needsUpdate = true;
-          }
-        }
-      }
-      if (c.name === 'Socket_Hand_R') {
-        this.handSocket = c;
-      }
-    });
-
-    // Ground player cleanly on pedestal y = 0
-    this.turntableGroup.add(this.playerRoot);
-    this.playerRoot.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(this.playerRoot);
-    this.playerRoot.position.y = -box.min.y;
-
-    this.mixer = new THREE.AnimationMixer(this.playerRoot);
-    (gltf.animations || []).forEach((clip) => {
-      this.actions[clip.name] = this.mixer.clipAction(clip);
-    });
-
-    this.playPose(this.basePoseName, 0.05);
     await this.syncLoadout(this._desired);
   }
 
-  playPose(name, fadeSec = 0.16, loopOnce = false) {
+  async syncLoadout({ charGlb, armorGlb, weapon }) {
+    this._desired = { charGlb, armorGlb, weapon };
+    if (charGlb) {
+      await this.applyCharacter(charGlb);
+    }
+    await Promise.all([
+      this.applyArmor(armorGlb),
+      weapon ? this.applyWeapon(weapon) : Promise.resolve(),
+    ]);
+  }
+
+  async applyCharacter(charGlb) {
+    if (!charGlb) return;
+    this._desired.charGlb = charGlb;
+    const mySeq = ++this._loadSeq;
+
+    let gltf = this.charCache.get(charGlb);
+    if (!gltf) {
+      gltf = await this.loader.loadAsync(charGlb);
+      gltf.scene.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+          if (c.material) {
+            c.material.roughness = Math.max(0.55, c.material.roughness || 0.8);
+            if (c.material.map) {
+              c.material.map.magFilter = THREE.NearestFilter;
+              c.material.map.minFilter = THREE.NearestFilter;
+              c.material.map.needsUpdate = true;
+            }
+          }
+        }
+      });
+      this.charCache.set(charGlb, gltf);
+    }
+    if (mySeq !== this._loadSeq) return;
+
+    // Clear previous character instance
+    if (this.playerRoot) {
+      this.turntableGroup.remove(this.playerRoot);
+      this.playerRoot = null;
+      this.mountedArmorNodes = [];
+      this.currentGunNode = null;
+    }
+
+    const root = SkeletonUtils.clone(gltf.scene);
+    root.scale.setScalar(0.84);
+    this.turntableGroup.add(root);
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(root);
+    root.position.y = -box.min.y;
+    this.playerRoot = root;
+
+    this.mixer = new THREE.AnimationMixer(root);
+    this.actions = {};
+    this.currentAction = null;
+    (gltf.animations || []).forEach((clip) => {
+      this.actions[clip.name] = this.mixer.clipAction(clip);
+    });
+    this.playPose(this.basePoseName, 0.04);
+
+    // Re-attach currently selected armor & weapon onto the newly loaded character!
+    if (this._desired.armorGlb) await this.applyArmor(this._desired.armorGlb);
+    if (this._desired.weapon) await this.applyWeapon(this._desired.weapon);
+  }
+
+  async applyArmor(armorGlb) {
+    this._desired.armorGlb = armorGlb || null;
+    // Remove previous mounted armor parts
+    this.mountedArmorNodes.forEach((node) => {
+      node.parent?.remove(node);
+    });
+    this.mountedArmorNodes = [];
+
+    if (!this.playerRoot || !armorGlb) return;
+
+    let gltf = this.armorCache.get(armorGlb);
+    if (!gltf) {
+      gltf = await this.loader.loadAsync(armorGlb);
+      gltf.scene.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
+      });
+      this.armorCache.set(armorGlb, gltf);
+    }
+    if (this._desired.armorGlb !== armorGlb || !this.playerRoot) return;
+
+    const cloned = gltf.scene.clone(true);
+    const mounts = [];
+    cloned.traverse((c) => {
+      if (c.name && c.name.startsWith('Mount_')) mounts.push(c);
+    });
+
+    mounts.forEach((mount) => {
+      const targetBoneName = mount.name.replace('Mount_', '');
+      const targetBone = this.playerRoot.getObjectByName(targetBoneName);
+      if (targetBone) {
+        targetBone.add(mount);
+        mount.position.set(0, 0, 0);
+        mount.rotation.set(0, 0, 0);
+        // Note: Mount_head preserves its exported (10,10,10) scale to counter Kenney head's 0.1 scale!
+        this.mountedArmorNodes.push(mount);
+      }
+    });
+  }
+
+  async applyWeapon(weaponObj) {
+    if (!weaponObj) return;
+    this._desired.weapon = weaponObj;
+
+    let gltf = this.weaponCache.get(weaponObj.glb);
+    if (!gltf) {
+      gltf = await this.loader.loadAsync(weaponObj.glb);
+      gltf.scene.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
+      });
+      this.weaponCache.set(weaponObj.glb, gltf);
+    }
+    if (!this.playerRoot || this._desired.weapon?.id !== weaponObj.id) return;
+
+    if (this.currentGunNode) {
+      this.currentGunNode.parent?.remove(this.currentGunNode);
+      this.currentGunNode = null;
+    }
+
+    const armR = this.playerRoot.getObjectByName('arm-right');
+    if (armR) {
+      const gunClone = gltf.scene.clone(true);
+      // Exact Blender-calibrated Socket_Hand_R offset inside Kenney arm-right
+      gunClone.position.set(-0.20, -0.92, 0.16);
+      gunClone.rotation.set(Math.PI * 0.5, 0, 0);
+      armR.add(gunClone);
+      this.currentGunNode = gunClone;
+    }
+
+    this.basePoseName = weaponObj.pose || 'holding-right';
+    this.playPose(this.basePoseName, 0.12, false);
+  }
+
+  playPose(name, fadeSec = 0.14, loopOnce = false) {
     if (!this.mixer) return;
     const next = this.actions[name] || this.actions['idle'];
     if (!next) return;
@@ -206,73 +311,6 @@ export class ShopShowcase3D {
     }
   }
 
-  async syncLoadout({ skinFile, armorPrefix, weapon }) {
-    this._desired = { skinFile, armorPrefix, weapon };
-    if (!this.playerRoot) return;
-    await Promise.all([
-      skinFile ? this.applySkin(skinFile) : Promise.resolve(),
-      this.applyArmor(armorPrefix),
-      weapon ? this.applyWeapon(weapon) : Promise.resolve(),
-    ]);
-  }
-
-  async applySkin(skinFile) {
-    if (!this.playerRoot || !skinFile) return;
-    let tex = this.skinCache.get(skinFile);
-    if (!tex) {
-      tex = await this.texLoader.loadAsync(skinFile);
-      tex.flipY = false; // Required for glTF UVs!
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
-      tex.needsUpdate = true;
-      this.skinCache.set(skinFile, tex);
-    }
-    const bodyNodes = new Set(['head', 'torso', 'arm-left', 'arm-right', 'leg-left', 'leg-right']);
-    this.playerRoot.traverse((c) => {
-      if (c.isMesh && bodyNodes.has(c.name) && c.material) {
-        c.material.map = tex;
-        c.material.needsUpdate = true;
-      }
-    });
-  }
-
-  applyArmor(armorPrefix) {
-    if (!this.playerRoot) return;
-    this.playerRoot.traverse((c) => {
-      if (c.name.startsWith('Armor_')) {
-        c.visible = Boolean(armorPrefix && c.name.startsWith(armorPrefix));
-      }
-    });
-  }
-
-  async applyWeapon(weaponObj) {
-    if (!this.handSocket || !weaponObj) return;
-    let gltf = this.weaponCache.get(weaponObj.glb);
-    if (!gltf) {
-      gltf = await this.loader.loadAsync(weaponObj.glb);
-      gltf.scene.traverse((c) => {
-        if (c.isMesh) {
-          c.castShadow = true;
-          c.receiveShadow = true;
-        }
-      });
-      this.weaponCache.set(weaponObj.glb, gltf);
-    }
-
-    if (this.currentGunNode) {
-      this.handSocket.remove(this.currentGunNode);
-      this.currentGunNode = null;
-    }
-
-    const gunClone = gltf.scene.clone(true);
-    this.handSocket.add(gunClone);
-    this.currentGunNode = gunClone;
-
-    this.basePoseName = weaponObj.pose || 'holding-right';
-    this.playPose(this.basePoseName, 0.14, false);
-  }
-
   triggerTestFire(weaponObj) {
     if (!this.playerRoot) return;
     const shootClip = weaponObj?.shootPose || 'holding-right-shoot';
@@ -283,9 +321,7 @@ export class ShopShowcase3D {
 
   setActive(isActive) {
     this.active = isActive;
-    if (isActive) {
-      this.resize();
-    }
+    if (isActive) this.resize();
   }
 
   resize() {

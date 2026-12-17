@@ -1,5 +1,5 @@
 import {
-  SHOP_SKINS,
+  SHOP_CHARACTERS,
   SHOP_ARMORS,
   SHOP_WEAPONS,
   loadPlayerSave,
@@ -16,13 +16,12 @@ export class ShopController {
     this.onCoinsChange = onCoinsChange;
     this.showToast = showToast;
     this.isOpen = false;
-    this.tab = 'skins'; // 'skins' | 'armors' | 'weapons'
+    this.tab = 'chars'; // 'chars' | 'armors' | 'weapons'
     this.page = 0;
 
-    // Preview state follows live selection even before buying!
-    this.selectedId = this.save.equippedSkin;
+    this.selectedId = this.save.equippedChar;
     this.previewLoadout = {
-      skinId: this.save.equippedSkin,
+      charId: this.save.equippedChar,
       armorId: this.save.equippedArmor,
       weaponId: this.save.equippedWeapon,
     };
@@ -84,9 +83,8 @@ export class ShopController {
 
   async open() {
     this.isOpen = true;
-    // Revert any unbought preview back to currently equipped loadout
     this.previewLoadout = {
-      skinId: this.save.equippedSkin,
+      charId: this.save.equippedChar,
       armorId: this.save.equippedArmor,
       weaponId: this.save.equippedWeapon,
     };
@@ -115,7 +113,7 @@ export class ShopController {
     document.querySelectorAll('.s-tab').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tab);
     });
-    if (tab === 'skins') this.selectedId = this.previewLoadout.skinId;
+    if (tab === 'chars') this.selectedId = this.previewLoadout.charId;
     if (tab === 'armors') this.selectedId = this.previewLoadout.armorId;
     if (tab === 'weapons') this.selectedId = this.previewLoadout.weaponId;
     this._renderGrid();
@@ -123,50 +121,48 @@ export class ShopController {
   }
 
   _getItems() {
-    if (this.tab === 'skins') return SHOP_SKINS;
+    if (this.tab === 'chars') return SHOP_CHARACTERS;
     if (this.tab === 'armors') return SHOP_ARMORS;
     return SHOP_WEAPONS;
   }
 
   _isOwned(id) {
-    if (this.tab === 'skins') return this.save.ownedSkins.includes(id);
+    if (this.tab === 'chars') return this.save.ownedChars.includes(id);
     if (this.tab === 'armors') return this.save.ownedArmors.includes(id);
     return this.save.ownedWeapons.includes(id);
   }
 
   _isEquipped(id) {
-    if (this.tab === 'skins') return this.save.equippedSkin === id;
+    if (this.tab === 'chars') return this.save.equippedChar === id;
     if (this.tab === 'armors') return this.save.equippedArmor === id;
     return this.save.equippedWeapon === id;
   }
 
   _resolveRenderLoadout() {
-    const skin = SHOP_SKINS.find((s) => s.id === this.previewLoadout.skinId) || SHOP_SKINS[0];
+    const ch = SHOP_CHARACTERS.find((c) => c.id === this.previewLoadout.charId) || SHOP_CHARACTERS[0];
     const armor = SHOP_ARMORS.find((a) => a.id === this.previewLoadout.armorId) || SHOP_ARMORS[0];
     const weapon = SHOP_WEAPONS.find((w) => w.id === this.previewLoadout.weaponId) || SHOP_WEAPONS[0];
-    return { skinFile: skin.file, armorPrefix: armor.prefix, weapon };
+    return { charGlb: ch.glb, armorGlb: armor.glb, weapon };
   }
 
   _selectItem(item) {
     this.selectedId = item.id;
     audioManager.playUiSelect();
 
-    if (this.tab === 'skins') {
-      this.previewLoadout.skinId = item.id;
-      this.showcase.applySkin(item.file);
+    if (this.tab === 'chars') {
+      this.previewLoadout.charId = item.id;
+      this.showcase.applyCharacter(item.glb);
     } else if (this.tab === 'armors') {
       this.previewLoadout.armorId = item.id;
-      this.showcase.applyArmor(item.prefix);
+      this.showcase.applyArmor(item.glb);
       this.showcase.playPose('emote-yes', 0.1, true);
     } else if (this.tab === 'weapons') {
       this.previewLoadout.weaponId = item.id;
       this.showcase.applyWeapon(item);
-      // Play quick mechanical sound & equip automatically if already owned
     }
 
-    // Auto-equip immediately if the player already owns this item!
     if (this._isOwned(item.id) && !this._isEquipped(item.id)) {
-      if (this.tab === 'skins') this.save.equippedSkin = item.id;
+      if (this.tab === 'chars') this.save.equippedChar = item.id;
       if (this.tab === 'armors') this.save.equippedArmor = item.id;
       if (this.tab === 'weapons') this.save.equippedWeapon = item.id;
       persistPlayerSave(this.save);
@@ -183,12 +179,12 @@ export class ShopController {
     if (!item) return;
 
     if (this._isOwned(item.id)) {
-      if (this.tab === 'skins') this.save.equippedSkin = item.id;
+      if (this.tab === 'chars') this.save.equippedChar = item.id;
       if (this.tab === 'armors') this.save.equippedArmor = item.id;
       if (this.tab === 'weapons') this.save.equippedWeapon = item.id;
       persistPlayerSave(this.save);
       audioManager.playUiConfirm();
-      this.showToast(`สวมใส่ "${item.name}" แล้ว`);
+      this.showToast(`เลือกใช้ "${item.name}" แล้ว`);
       this._renderGrid();
       this._renderActionBar();
       this._syncSummaryBar();
@@ -202,9 +198,9 @@ export class ShopController {
     }
 
     this.save.coins -= item.price;
-    if (this.tab === 'skins') {
-      this.save.ownedSkins.push(item.id);
-      this.save.equippedSkin = item.id;
+    if (this.tab === 'chars') {
+      this.save.ownedChars.push(item.id);
+      this.save.equippedChar = item.id;
     } else if (this.tab === 'armors') {
       this.save.ownedArmors.push(item.id);
       this.save.equippedArmor = item.id;
@@ -232,10 +228,10 @@ export class ShopController {
   }
 
   _syncSummaryBar() {
-    const skin = SHOP_SKINS.find((s) => s.id === this.previewLoadout.skinId) || SHOP_SKINS[0];
+    const ch = SHOP_CHARACTERS.find((c) => c.id === this.previewLoadout.charId) || SHOP_CHARACTERS[0];
     const armor = SHOP_ARMORS.find((a) => a.id === this.previewLoadout.armorId) || SHOP_ARMORS[0];
     const weapon = SHOP_WEAPONS.find((w) => w.id === this.previewLoadout.weaponId) || SHOP_WEAPONS[0];
-    document.getElementById('sum-skin').textContent = skin.name;
+    document.getElementById('sum-char').textContent = ch.name;
     document.getElementById('sum-armor').textContent = armor.name;
     document.getElementById('sum-weapon').textContent = weapon.name;
     this.elArmorBadge.innerHTML = `<i data-lucide="shield" class="ic-xs"></i><span>+${armor.hpBonus} HP เกราะ</span>`;
@@ -259,10 +255,10 @@ export class ShopController {
       const selected = this.selectedId === item.id;
 
       let tagHtml = `<span class="shop-card-tag tag-price">${item.price.toLocaleString()}</span>`;
-      if (equipped) tagHtml = `<span class="shop-card-tag tag-equipped">สวมใส่อยู่</span>`;
+      if (equipped) tagHtml = `<span class="shop-card-tag tag-equipped">ใช้งานอยู่</span>`;
       else if (owned) tagHtml = `<span class="shop-card-tag tag-owned">มีแล้ว</span>`;
 
-      const iconName = this.tab === 'skins' ? 'user' : this.tab === 'armors' ? 'shield' : 'crosshair';
+      const iconName = this.tab === 'chars' ? 'user' : this.tab === 'armors' ? 'shield' : 'crosshair';
       const swatchStyle = item.color ? `background:${item.color}` : 'background:rgba(56,189,248,0.22)';
       const subText = this.tab === 'weapons'
         ? `DMG ${item.damage} · ${item.rpm} RPM`
@@ -305,7 +301,7 @@ export class ShopController {
     } else if (this.tab === 'armors') {
       this.elSelStat.textContent = item.badge;
     } else {
-      this.elSelStat.textContent = 'ชุดตัวละคร Kenney 3D';
+      this.elSelStat.textContent = 'ตัวละคร Kenney Blocky 3D';
     }
 
     const owned = this._isOwned(item.id);
@@ -315,11 +311,11 @@ export class ShopController {
     if (equipped) {
       this.elActionBtn.classList.add('grey');
       this.elActionBtn.disabled = true;
-      this.elActionBtn.innerHTML = `<i data-lucide="check" class="ic-sm"></i><span>กำลังสวมใส่อยู่</span>`;
+      this.elActionBtn.innerHTML = `<i data-lucide="check" class="ic-sm"></i><span>กำลังใช้งานอยู่</span>`;
     } else if (owned) {
       this.elActionBtn.classList.add('green');
       this.elActionBtn.disabled = false;
-      this.elActionBtn.innerHTML = `<i data-lucide="check-circle" class="ic-sm"></i><span>สวมใส่ทันที</span>`;
+      this.elActionBtn.innerHTML = `<i data-lucide="check-circle" class="ic-sm"></i><span>เลือกใช้งานทันที</span>`;
     } else {
       this.elActionBtn.classList.add('yellow');
       this.elActionBtn.disabled = false;

@@ -125,7 +125,6 @@ diorama
   })
   .then(() => {
     $('loading-overlay').classList.add('hidden');
-    $('corner-deck-text').textContent = `คลังคำศัพท์ในเกม: ${ALL_VOCAB_WORDS.length} คำ`;
     refreshIcons();
     audioManager.tryStartTitleMusic();
   });
@@ -211,10 +210,6 @@ $('btn-title-bgm').addEventListener('click', () => {
 
 // === BUTTON 3: BUILT-IN VOCABULARY BOOK VIEWER (Zero Scroll on Mobile Landscape!) ===
 $('btn-vocab').addEventListener('click', () => {
-  playClickSound();
-  openVocabViewer();
-});
-$('corner-deck-chip').addEventListener('click', () => {
   playClickSound();
   openVocabViewer();
 });

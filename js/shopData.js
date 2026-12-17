@@ -1,31 +1,36 @@
 /**
  * Shop Catalog & Persistent Player Loadout / Economy
- * Modular Skins, Blender Armor Sets, and Weapons for Kenney Blocky Characters
+ * - Unmodified Kenney Blocky Characters 2.0 (GLB + Native Textures)
+ * - Standalone Blender Modular Armor Sets fitted over Kenney characters
+ * - 3D Low-Poly Weapons with Realistic SFX
  */
 
-export const SAVE_STORAGE_KEY = 'zombie_word_shooter_save_v1';
+export const SAVE_STORAGE_KEY = 'zombie_word_shooter_save_v2';
 
-export const SHOP_SKINS = [
-  { id: 'hoodie_red',    name: 'ฮู้ดแดงนักสู้',     price: 0,    file: 'assets/textures/skins/skin_hoodie_red.png',    color: '#e63946', desc: 'ชุดเริ่มต้น สไตล์นักสู้เอาตัวรอด' },
-  { id: 'gamer_green',   name: 'เกมเมอร์สายลุย',     price: 250,  file: 'assets/textures/skins/skin_gamer_green.png',   color: '#52b788', desc: 'เสื้อยืดเกมเมอร์คู่ใจ ลุยได้ทุกเวฟ' },
-  { id: 'mint_casual',   name: 'ลุคชิลล์มินต์',     price: 250,  file: 'assets/textures/skins/skin_mint_casual.png',   color: '#4ecdc4', desc: 'คล่องตัว เบาสบาย เหมาะกับการวิ่งหลบ' },
-  { id: 'street_purple', name: 'สตรีทม่วงเท่',       price: 300,  file: 'assets/textures/skins/skin_street_purple.png', color: '#9d4edd', desc: 'ชุดแฟชั่นสตรีทเอาตัวรอดในเมืองร้าง' },
-  { id: 'mechanic',      name: 'ช่างสนามแนวหน้า',    price: 400,  file: 'assets/textures/skins/skin_mechanic.png',      color: '#e76f51', desc: 'ชุดช่างซ่อมฐานป้อมปืนสุดแกร่ง' },
-  { id: 'doctor',        name: 'แพทย์สนาม',          price: 450,  file: 'assets/textures/skins/skin_doctor.png',        color: '#caf0f8', desc: 'ชุดกาวน์แพทย์ช่วยชีวิตผู้รอดชีวิต' },
-  { id: 'police',        name: 'ตำรวจปราบจลาจล',    price: 600,  file: 'assets/textures/skins/skin_police.png',        color: '#1d3557', desc: 'เครื่องแบบตำรวจประจำเมืองร้าง' },
-  { id: 'agent',         name: 'สายลับชุดสูท',       price: 800,  file: 'assets/textures/skins/skin_agent.png',         color: '#2b2d42', desc: 'สูทดำเนคไทแดง มาดนิ่งสังหารคม' },
-  { id: 'ninja',         name: 'นินจาเงาดำ',        price: 1000, file: 'assets/textures/skins/skin_ninja.png',         color: '#343a40', desc: 'ชุดนินจาลับ หลบไวปานเงา' },
-  { id: 'dummy',         name: 'หุ่นทดสอบนิรภัย',    price: 1200, file: 'assets/textures/skins/skin_dummy.png',         color: '#f4a261', desc: 'หุ่นทดสอบแรงกระแทกสุดปั่น' },
-  { id: 'cyber_red',     name: 'ไซเบอร์บอทแดง',     price: 1500, file: 'assets/textures/skins/skin_cyber_red.png',     color: '#ef233c', desc: 'ชุดเกราะจักรกลพลังงานแดง' },
-  { id: 'cyber_purple',  name: 'ไซเบอร์บอทม่วง',    price: 1500, file: 'assets/textures/skins/skin_cyber_purple.png',  color: '#7209b7', desc: 'ชุดเกราะจักรกลอนาคตสีม่วง' },
+export const SHOP_CHARACTERS = [
+  { id: 'char_b', name: 'นักสู้ฮู้ดแดง',     price: 0,    glb: 'assets/models/characters/character-b.glb', color: '#e63946', desc: 'ตัวละครเริ่มต้น คล่องแคล่วพร้อมลุย' },
+  { id: 'char_c', name: 'เกมเมอร์เสื้อเขียว',  price: 250,  glb: 'assets/models/characters/character-c.glb', color: '#52b788', desc: 'หนุ่มเกมเมอร์ลายจอย เอาตัวรอดเก่ง' },
+  { id: 'char_e', name: 'สาวสตรีทเสื้อม่วง',   price: 300,  glb: 'assets/models/characters/character-e.glb', color: '#9d4edd', desc: 'สาวแกร่งสายลุยประจำย่านชานเมือง' },
+  { id: 'char_f', name: 'สาวลุคมินต์',        price: 300,  glb: 'assets/models/characters/character-f.glb', color: '#4ecdc4', desc: 'ปราดเปรียว เคลื่อนไหวเร็ว' },
+  { id: 'char_m', name: 'หนุ่มนักสำรวจ',      price: 350,  glb: 'assets/models/characters/character-m.glb', color: '#40916c', desc: 'นักเดินป่าผู้ชำนาญการเอาตัวรอด' },
+  { id: 'char_k', name: 'ช่างสนามเสื้อแดง',   price: 400,  glb: 'assets/models/characters/character-k.glb', color: '#e76f51', desc: 'ช่างซ่อมบำรุงและสร้างป้อมปืน' },
+  { id: 'char_a', name: 'หนุ่มผ้ากันเปื้อนส้ม', price: 400,  glb: 'assets/models/characters/character-a.glb', color: '#f4a261', desc: 'พ่อครัวใจถึง จับปืนสู้ซอมบี้' },
+  { id: 'char_j', name: 'ตำรวจเมืองร้าง',     price: 450,  glb: 'assets/models/characters/character-j.glb', color: '#1d3557', desc: 'เจ้าหน้าที่ตำรวจผู้ปกป้องด่านหน้า' },
+  { id: 'char_i', name: 'คุณหมอสนาม',         price: 450,  glb: 'assets/models/characters/character-i.glb', color: '#caf0f8', desc: 'แพทย์สนามชุดกาวน์พร้อมชุดปฐมพยาบาล' },
+  { id: 'char_p', name: 'กัปตันตาเดียว',      price: 550,  glb: 'assets/models/characters/character-p.glb', color: '#3a86ff', desc: 'โจรสลัดสุดเก๋า ผ้าคาดตาสุดเท่' },
+  { id: 'char_q', name: 'สายลับชุดสูทดำ',     price: 750,  glb: 'assets/models/characters/character-q.glb', color: '#2b2d42', desc: 'เอเจนต์สูทดำเนคไทแดง มาดนิ่ง' },
+  { id: 'char_r', name: 'นินจาเงาดำ',        price: 950,  glb: 'assets/models/characters/character-r.glb', color: '#343a40', desc: 'นินจาลับ รวดเร็วและแม่นยำ' },
+  { id: 'char_d', name: 'หุ่นทดสอบนิรภัย',    price: 1100, glb: 'assets/models/characters/character-d.glb', color: '#ffb703', desc: 'หุ่นทดสอบเหลือง-ดำ ถึกทนสุดปั่น' },
+  { id: 'char_g', name: 'ไซเบอร์บอทแดง',     price: 1400, glb: 'assets/models/characters/character-g.glb', color: '#ef233c', desc: 'หุ่นยนต์รบแกนพลังงานสีแดง' },
+  { id: 'char_h', name: 'ไซเบอร์บอทม่วง',    price: 1400, glb: 'assets/models/characters/character-h.glb', color: '#7209b7', desc: 'หุ่นยนต์รบเทคโนโลยีล้ำยุค' },
 ];
 
 export const SHOP_ARMORS = [
-  { id: 'none',       name: 'ไม่สวมเกราะ',      price: 0,    hpBonus: 0,   prefix: null,                badge: 'คล่องตัว 100%',   desc: 'โชว์ชุดตัวละครเต็มตัว ไม่มีน้ำหนักถ่วง' },
-  { id: 'scout',      name: 'เกราะลาดตระเวน',    price: 400,  hpBonus: 35,  prefix: 'Armor_scout_',      badge: '+35 HP เกราะ',   desc: 'หมวกแก๊ปทหาร + เวสต์สนาม + เป้สัมภาระ' },
-  { id: 'tactical',   name: 'เกราะ SWAT ยุทธวิธี', price: 750,  hpBonus: 80,  prefix: 'Armor_tactical_',   badge: '+80 HP เกราะ',   desc: 'หมวกนิรภัย + แว่นกันกระสุน + เกราะเคฟลาร์' },
-  { id: 'juggernaut', name: 'เกราะหนักแนวหน้า',  price: 1300, hpBonus: 150, prefix: 'Armor_juggernaut_', badge: '+150 HP เกราะ',  desc: 'หมวกเกราะปราบจลาจล + เกราะไหล่ไทเทเนียม' },
-  { id: 'cyber',      name: 'เกราะไซเบอร์เอ็กโซ', price: 1900, hpBonus: 240, prefix: 'Armor_cyber_',      badge: '+240 HP เกราะ',  desc: 'หมวก HUD นีออน + แกนพลังงาน + ไอพ่นหลัง' },
+  { id: 'none',       name: 'ไม่สวมเกราะ',      price: 0,    hpBonus: 0,   glb: null,                                        badge: 'คล่องตัว 100%',  desc: 'โชว์ตัวละครเดิมเต็มตัว ไม่มีน้ำหนักถ่วง' },
+  { id: 'scout',      name: 'เกราะลาดตระเวน',    price: 400,  hpBonus: 35,  glb: 'assets/models/armor/armor_scout.glb',       badge: '+35 HP เกราะ',  desc: 'หมวกแก๊ปทหาร + เสื้อเกราะสนาม + เป้หลัง' },
+  { id: 'tactical',   name: 'เกราะ SWAT ยุทธวิธี', price: 750,  hpBonus: 80,  glb: 'assets/models/armor/armor_tactical.glb',    badge: '+80 HP เกราะ',  desc: 'หมวกนิรภัย + แว่นกันกระสุน + เกราะเคฟลาร์' },
+  { id: 'juggernaut', name: 'เกราะหนักแนวหน้า',  price: 1300, hpBonus: 150, glb: 'assets/models/armor/armor_juggernaut.glb',  badge: '+150 HP เกราะ', desc: 'หมวกเกราะปราบจลาจล + เกราะไหล่ไทเทเนียม' },
+  { id: 'cyber',      name: 'เกราะไซเบอร์เอ็กโซ', price: 1900, hpBonus: 240, glb: 'assets/models/armor/armor_cyber.glb',       badge: '+240 HP เกราะ', desc: 'หมวกจอ HUD นีออน + แกนพลังงาน + ไอพ่น' },
 ];
 
 export const SHOP_WEAPONS = [
@@ -104,10 +109,10 @@ export const SHOP_WEAPONS = [
 export function createDefaultSave() {
   return {
     coins: 1500,
-    equippedSkin: 'hoodie_red',
+    equippedChar: 'char_b',
     equippedArmor: 'none',
     equippedWeapon: 'pistol',
-    ownedSkins: ['hoodie_red'],
+    ownedChars: ['char_b'],
     ownedArmors: ['none'],
     ownedWeapons: ['pistol'],
   };
@@ -121,10 +126,10 @@ export function loadPlayerSave() {
     const def = createDefaultSave();
     return {
       coins: typeof parsed.coins === 'number' ? Math.max(0, Math.round(parsed.coins)) : def.coins,
-      equippedSkin: SHOP_SKINS.some(s => s.id === parsed.equippedSkin) ? parsed.equippedSkin : def.equippedSkin,
+      equippedChar: SHOP_CHARACTERS.some(c => c.id === parsed.equippedChar) ? parsed.equippedChar : def.equippedChar,
       equippedArmor: SHOP_ARMORS.some(a => a.id === parsed.equippedArmor) ? parsed.equippedArmor : def.equippedArmor,
       equippedWeapon: SHOP_WEAPONS.some(w => w.id === parsed.equippedWeapon) ? parsed.equippedWeapon : def.equippedWeapon,
-      ownedSkins: Array.isArray(parsed.ownedSkins) ? [...new Set(['hoodie_red', ...parsed.ownedSkins])] : def.ownedSkins,
+      ownedChars: Array.isArray(parsed.ownedChars) ? [...new Set(['char_b', ...parsed.ownedChars])] : def.ownedChars,
       ownedArmors: Array.isArray(parsed.ownedArmors) ? [...new Set(['none', ...parsed.ownedArmors])] : def.ownedArmors,
       ownedWeapons: Array.isArray(parsed.ownedWeapons) ? [...new Set(['pistol', ...parsed.ownedWeapons])] : def.ownedWeapons,
     };
