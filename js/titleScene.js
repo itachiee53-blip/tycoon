@@ -3,36 +3,25 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const DIORAMA_ASSETS = [
-  'assets/models/chars/character-zombie.glb',
-  'assets/models/chars/character-soldier.glb',
-  'assets/models/chars/character-raider.glb',
-  'assets/models/chars/character-worker.glb',
-  'assets/models/guns/blaster-b.glb',
-  'assets/models/guns/blaster-d.glb',
-  'assets/models/guns/crate-wide.glb',
-  'assets/models/guns/crate-medium.glb',
-  'assets/models/city/building-a.glb',
-  'assets/models/city/building-b.glb',
-  'assets/models/city/building-e.glb',
-  'assets/models/city/building-h.glb',
-  'assets/models/city/building-k.glb',
-  'assets/models/city/building-skyscraper-a.glb',
-  'assets/models/city/building-skyscraper-c.glb',
-  'assets/models/city/detail-awning-wide.glb',
-  'assets/models/roads/road-straight.glb',
-  'assets/models/roads/road-intersection-line.glb',
+  // Custom Blender-Sculpted Hero Characters & Zombies (Match Reference Image!)
+  'assets/models/custom/survivor_left.glb',
+  'assets/models/custom/survivor_right.glb',
+  'assets/models/custom/survivor_back.glb',
+  'assets/models/custom/zombie_a.glb',
+  'assets/models/custom/zombie_b.glb',
+  'assets/models/custom/zombie_c.glb',
+  // Custom Blender Vehicles, Ruined Buildings, Sandbags & Street Trees
+  'assets/models/custom/police_car.glb',
+  'assets/models/custom/city_bus.glb',
+  'assets/models/custom/ruined_building_hero.glb',
+  'assets/models/custom/building_brick_orange.glb',
+  'assets/models/custom/building_brick_beige.glb',
+  'assets/models/custom/building_tall_grey.glb',
+  'assets/models/custom/sandbag_wall.glb',
+  'assets/models/custom/street_tree.glb',
+  // Supporting Kenney Props (Streetlamps, Wooden Crates, Grass)
   'assets/models/roads/light-curved.glb',
-  'assets/models/roads/construction-barrier.glb',
-  'assets/models/roads/construction-cone.glb',
-  'assets/models/cars/police.glb',
-  'assets/models/cars/delivery.glb',
-  'assets/models/cars/van.glb',
-  'assets/models/cars/taxi.glb',
-  'assets/models/cars/sedan.glb',
-  'assets/models/survival/fence-fortified.glb',
   'assets/models/survival/box-large.glb',
-  'assets/models/survival/tree.glb',
-  'assets/models/survival/tree-tall.glb',
   'assets/models/survival/grass-large.glb'
 ];
 
@@ -43,17 +32,17 @@ export class TitleCityDiorama {
     this.cache = new Map();
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0x9bd2f5, 32, 105);
+    this.scene.fog = new THREE.Fog(0x9ad1f5, 36, 115);
 
     this.camera = new THREE.PerspectiveCamera(
       46,
       window.innerWidth / window.innerHeight,
       0.2,
-      190
+      200
     );
-    // Elevated diagonal 3/4 street angle so defenders, police car, barricades, and zombie horde are all clearly visible!
-    this.camPos = new THREE.Vector3(-4.1, 5.45, 10.6);
-    this.lookTarget = new THREE.Vector3(1.5, 1.05, -7.2);
+    // Elevated diagonal 3/4 street angle matching reference composition & user request
+    this.camPos = new THREE.Vector3(-3.35, 4.45, 9.65);
+    this.lookTarget = new THREE.Vector3(0.95, 1.45, -8.5);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.lookTarget);
 
@@ -64,7 +53,7 @@ export class TitleCityDiorama {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
 
     this.container.innerHTML = '';
     this.container.appendChild(this.renderer.domElement);
@@ -97,30 +86,31 @@ export class TitleCityDiorama {
     skyCanvas.height = 256;
     const ctx = skyCanvas.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, '#2e7dd1');
-    grad.addColorStop(0.45, '#6cb8f0');
-    grad.addColorStop(0.75, '#bce4ff');
-    grad.addColorStop(1.0, '#e5f5ff');
+    grad.addColorStop(0.0, '#2a77cc');
+    grad.addColorStop(0.45, '#68b4ed');
+    grad.addColorStop(0.76, '#b8e2ff');
+    grad.addColorStop(1.0, '#e8f6ff');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 4, 256);
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.colorSpace = THREE.SRGBColorSpace;
 
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(130, 24, 16),
+      new THREE.SphereGeometry(140, 24, 16),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
     );
     this.scene.add(skyDome);
 
-    const hemi = new THREE.HemisphereLight(0xdaf0ff, 0x6b6d68, 1.18);
+    // Warm sunlight from upper right casting rich diagonal shadows across the street
+    const hemi = new THREE.HemisphereLight(0xd9effe, 0x736c5e, 1.05);
     this.scene.add(hemi);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.35);
-    this.sunLight.position.set(16, 28, 18);
+    this.sunLight = new THREE.DirectionalLight(0xfff0d4, 2.35);
+    this.sunLight.position.set(18, 26, 16);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 90;
+    this.sunLight.shadow.camera.far = 95;
     this.sunLight.shadow.camera.left = -28;
     this.sunLight.shadow.camera.right = 28;
     this.sunLight.shadow.camera.top = 28;
@@ -138,30 +128,29 @@ export class TitleCityDiorama {
     const puffGeo = new THREE.DodecahedronGeometry(1, 0);
 
     const specs = [
-      { x: -10, y: 15, z: -48, s: 2.2 },
-      { x: 6, y: 17, z: -56, s: 2.8 },
-      { x: 20, y: 14, z: -42, s: 2.0 },
-      { x: -2, y: 13.5, z: -34, s: 1.6 },
-      { x: 13, y: 18, z: -64, s: 2.6 }
+      { x: -1, y: 14.5, z: -42, s: 1.9 },
+      { x: 11, y: 16.5, z: -50, s: 2.5 },
+      { x: -14, y: 15.5, z: -56, s: 2.2 },
+      { x: 22, y: 14.0, z: -44, s: 1.8 }
     ];
 
     specs.forEach((sp, idx) => {
       const grp = new THREE.Group();
       [
-        [0, 0, 0, 1.3],
-        [-1.3, -0.2, 0.2, 0.95],
-        [1.4, -0.25, -0.1, 1.0],
-        [0.4, 0.55, 0.1, 0.85]
+        [0, 0, 0, 1.35],
+        [-1.35, -0.2, 0.2, 0.95],
+        [1.45, -0.25, -0.1, 1.0],
+        [0.35, 0.55, 0.1, 0.85]
       ].forEach(([ox, oy, oz, ps]) => {
         const puff = new THREE.Mesh(puffGeo, cloudMat);
         puff.position.set(ox, oy, oz);
-        puff.scale.set(ps * 1.4, ps * 0.78, ps);
+        puff.scale.set(ps * 1.4, ps * 0.76, ps);
         grp.add(puff);
       });
       grp.position.set(sp.x, sp.y, sp.z);
       grp.scale.setScalar(sp.s);
       this.scene.add(grp);
-      this.clouds.push({ grp, speed: 0.25 + (idx % 3) * 0.1 });
+      this.clouds.push({ grp, speed: 0.22 + (idx % 3) * 0.09 });
     });
   }
 
@@ -176,13 +165,13 @@ export class TitleCityDiorama {
               c.castShadow = true;
               c.receiveShadow = true;
               if (c.material) {
-                c.material.roughness = Math.max(0.55, c.material.roughness || 0.75);
+                c.material.roughness = Math.max(0.5, c.material.roughness || 0.8);
               }
             }
           });
           this.cache.set(url, gltf);
         } catch (err) {
-          console.warn('Could not load Kenney model:', url, err);
+          console.warn('Could not load model:', url, err);
         }
         count++;
         if (onProgress) onProgress(count / DIORAMA_ASSETS.length);
@@ -233,141 +222,154 @@ export class TitleCityDiorama {
     return root;
   }
 
-  _assembleCityScene() {
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x525a65, roughness: 0.94 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.02;
-    ground.receiveShadow = true;
-    this.scene.add(ground);
+  _buildCrackedStreet() {
+    // Detailed Stylized Cracked Asphalt + White Center Dashes + Tan Dirt Patches
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 1024;
+    const ctx = c.getContext('2d');
 
-    const roadTileW = 8.4;
-    for (let z = 16; z >= -56; z -= roadTileW) {
-      const roadUrl =
-        Math.abs(z - -17.6) < 2
-          ? 'assets/models/roads/road-intersection-line.glb'
-          : 'assets/models/roads/road-straight.glb';
-      const tile = this._cloneStatic(roadUrl, roadTileW, Math.PI / 2);
-      tile.position.set(0, 0, z);
-      this.scene.add(tile);
+    ctx.fillStyle = '#555d66';
+    ctx.fillRect(0, 0, 512, 1024);
+
+    // Subtle weathered asphalt mottling
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(98,107,118,0.22)' : 'rgba(58,64,72,0.24)';
+      ctx.fillRect(Math.random() * 512, Math.random() * 1024, 18 + Math.random() * 26, 10 + Math.random() * 16);
     }
 
-    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.9 });
-    [-6.6, 6.6].forEach((sx) => {
-      const walk = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 96), sidewalkMat);
-      walk.position.set(sx, 0.05, -20);
+    // Golden broken asphalt dirt holes along edges
+    const dirtPatches = [
+      [390, 820, 68, 42],
+      [85, 620, 54, 34],
+      [410, 420, 56, 30],
+      [130, 220, 62, 36]
+    ];
+    dirtPatches.forEach(([px, py, rw, rh]) => {
+      ctx.fillStyle = '#bda074';
+      ctx.beginPath();
+      ctx.moveTo(px - rw, py);
+      ctx.lineTo(px - rw * 0.4, py - rh);
+      ctx.lineTo(px + rw * 0.8, py - rh * 0.6);
+      ctx.lineTo(px + rw, py + rh * 0.4);
+      ctx.lineTo(px + rw * 0.2, py + rh);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Faded white dashed centerline
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+    for (let y = 30; y < 1024; y += 110) {
+      ctx.fillRect(247, y, 18, 56);
+    }
+
+    // Jagged dark cracks across the asphalt
+    ctx.strokeStyle = 'rgba(32, 36, 42, 0.78)';
+    ctx.lineWidth = 3.5;
+    for (let k = 0; k < 14; k++) {
+      let cx = 60 + Math.random() * 390;
+      let cy = Math.random() * 980;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let s = 0; s < 5; s++) {
+        cx += (Math.random() - 0.5) * 65;
+        cy += (Math.random() - 0.3) * 48;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+
+    const roadTex = new THREE.CanvasTexture(c);
+    roadTex.wrapS = THREE.RepeatWrapping;
+    roadTex.wrapT = THREE.RepeatWrapping;
+    roadTex.repeat.set(1, 3);
+    roadTex.colorSpace = THREE.SRGBColorSpace;
+
+    const roadMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.5, 86),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92 })
+    );
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.set(0, 0, -24);
+    roadMesh.receiveShadow = true;
+    this.scene.add(roadMesh);
+
+    // Raised Stone Sidewalks on Left & Right
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xa1a7ae, roughness: 0.88 });
+    [-7.6, 7.6].forEach((sx) => {
+      const walk = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.16, 96), curbMat);
+      walk.position.set(sx, 0.06, -24);
       walk.receiveShadow = true;
       this.scene.add(walk);
     });
+  }
 
-    // City Buildings
-    [
-      ['building-k.glb', -11.2, 6.5, 5.2, Math.PI / 2],
-      ['building-h.glb', -11.0, -3.5, 6.4, Math.PI / 2],
-      ['building-e.glb', -11.4, -12.0, 5.6, Math.PI / 2],
-      ['building-a.glb', -11.2, -21.5, 6.4, Math.PI / 2],
-      ['building-b.glb', -11.2, -31.0, 6.2, Math.PI / 2],
-      ['building-skyscraper-a.glb', -12.5, -42.0, 6.6, Math.PI / 2]
-    ].forEach(([file, x, z, sc, ry]) => {
-      this._placeGrounded(`assets/models/city/${file}`, x, z, sc, ry, 0.12);
-    });
+  _assembleCityScene() {
+    this._buildCrackedStreet();
 
-    [
-      ['building-a.glb', 11.2, 5.0, 6.2, -Math.PI / 2],
-      ['building-b.glb', 11.2, -4.5, 6.2, -Math.PI / 2],
-      ['building-k.glb', 11.5, -14.5, 5.4, -Math.PI / 2],
-      ['building-h.glb', 11.2, -24.5, 6.4, -Math.PI / 2],
-      ['building-e.glb', 11.6, -34.0, 5.6, -Math.PI / 2],
-      ['building-skyscraper-c.glb', 12.8, -44.5, 6.8, -Math.PI / 2]
-    ].forEach(([file, x, z, sc, ry]) => {
-      this._placeGrounded(`assets/models/city/${file}`, x, z, sc, ry, 0.12);
-    });
+    // 1. Buildings Framing Both Sides + Ruined Building Behind Police Car + Skyline
+    this._placeGrounded('assets/models/custom/building_brick_beige.glb', -8.6, 4.0, 1.15, Math.PI, 0.14);
+    this._placeGrounded('assets/models/custom/ruined_building_hero.glb', -7.2, -5.2, 1.12, -0.35, 0.14);
+    this._placeGrounded('assets/models/custom/building_brick_orange.glb', -8.5, -16.5, 1.08, Math.PI / 2, 0.14);
+    this._placeGrounded('assets/models/custom/building_tall_grey.glb', -9.4, -27.5, 1.15, Math.PI / 2, 0.14);
 
-    [
-      ['building-skyscraper-c.glb', -8, -56, 7.2, 0],
-      ['building-skyscraper-a.glb', 0, -60, 7.6, 0.1],
-      ['building-skyscraper-c.glb', 8.5, -57, 7.0, -0.1]
-    ].forEach(([file, x, z, sc, ry]) => {
-      this._placeGrounded(`assets/models/city/${file}`, x, z, sc, ry, 0);
-    });
+    // Right side storefront with red-white striped awning + ruined & brick buildings
+    this._placeGrounded('assets/models/custom/building_brick_beige.glb', 8.5, 1.5, 1.12, 0, 0.14);
+    this._placeGrounded('assets/models/custom/ruined_building_hero.glb', 8.8, -10.5, 1.08, Math.PI * 0.72, 0.14);
+    this._placeGrounded('assets/models/custom/building_brick_orange.glb', 8.8, -21.5, 1.1, -Math.PI / 2, 0.14);
 
-    this._placeGrounded('assets/models/city/detail-awning-wide.glb', 8.4, 2.2, 4.4, -Math.PI / 2, 1.85);
+    // Tall skyline buildings in the distance
+    this._placeGrounded('assets/models/custom/building_tall_grey.glb', 1.8, -32.0, 1.18, 0, 0);
+    this._placeGrounded('assets/models/custom/building_tall_grey.glb', -5.5, -42.0, 1.25, 0.15, 0);
+    this._placeGrounded('assets/models/custom/building_tall_grey.glb', 7.5, -44.0, 1.22, -0.1, 0);
 
-    for (let z = 3; z >= -36; z -= 10) {
-      this._placeGrounded('assets/models/roads/light-curved.glb', -4.55, z, 6.8, Math.PI / 2, 0.12);
-      this._placeGrounded('assets/models/roads/light-curved.glb', 4.55, z - 4, 6.8, -Math.PI / 2, 0.12);
+    // Streetlamps, Round Trees, Wooden Crates & Grass on Sidewalks
+    for (let z = 3.5; z >= -34; z -= 10.5) {
+      this._placeGrounded('assets/models/roads/light-curved.glb', -5.2, z, 7.2, Math.PI / 2, 0.14);
+      this._placeGrounded('assets/models/roads/light-curved.glb', 5.2, z - 4, 7.2, -Math.PI / 2, 0.14);
     }
 
-    [[-5.3, -7], [5.4, 1.5], [5.5, -18], [-5.4, -26]].forEach(([tx, tz], idx) => {
-      const url = idx % 2 === 0 ? 'assets/models/survival/tree.glb' : 'assets/models/survival/tree-tall.glb';
-      this._placeGrounded(url, tx, tz, 4.2, idx * 0.9, 0.12);
+    [[-5.8, -11.5], [5.9, -4.5], [5.8, -16.0], [-5.9, -22.5]].forEach(([tx, tz], idx) => {
+      this._placeGrounded('assets/models/custom/street_tree.glb', tx, tz, 1.05 + (idx % 2) * 0.12, idx * 0.9, 0.14);
     });
 
-    this._placeGrounded('assets/models/survival/box-large.glb', 4.9, 3.8, 3.1, 0.18, 0.12);
-    this._placeGrounded('assets/models/survival/box-large.glb', 5.2, 2.5, 2.8, -0.22, 0.12);
-    this._placeGrounded('assets/models/guns/crate-wide.glb', 4.8, 1.1, 1.35, 0.4, 0.12);
-    this._placeGrounded('assets/models/survival/grass-large.glb', 4.3, 4.4, 2.0, 0, 0.08);
-    this._placeGrounded('assets/models/survival/grass-large.glb', -4.4, -1.2, 2.0, 1.2, 0.08);
+    // Foreground Right Wooden Crates & Grass Tufts (matching reference image!)
+    this._placeGrounded('assets/models/survival/box-large.glb', 5.7, 3.3, 3.5, 0.15, 0.14);
+    this._placeGrounded('assets/models/survival/box-large.glb', 5.6, 1.8, 3.3, -0.12, 0.14);
+    this._placeGrounded('assets/models/survival/grass-large.glb', 4.7, 4.4, 2.2, 0.3, 0.08);
+    this._placeGrounded('assets/models/survival/grass-large.glb', -4.8, 0.8, 2.0, 1.1, 0.08);
 
-    // Vehicles
-    this._placeGrounded('assets/models/cars/police.glb', -2.15, 2.6, 1.35, 0.36, 0.02);
-    this._placeGrounded('assets/models/cars/delivery.glb', 1.65, -16.5, 1.65, -0.22, 0.02);
-    this._placeGrounded('assets/models/cars/van.glb', -2.8, -22.5, 1.35, 0.45, 0.02);
-    this._placeGrounded('assets/models/cars/taxi.glb', 2.9, -28.0, 1.32, -0.18, 0.02);
-    this._placeGrounded('assets/models/cars/sedan.glb', -1.8, -33.0, 1.32, 0.15, 0.02);
+    // 2. Vehicles: Police Car behind Defenders, City Bus behind Zombies
+    this._placeGrounded('assets/models/custom/police_car.glb', -2.35, 1.75, 1.05, -0.58, 0.0);
+    this._placeGrounded('assets/models/custom/city_bus.glb', 1.85, -13.5, 1.02, 1.32, 0.0);
 
-    // Foreground Barricade & Sandbags
-    this._placeGrounded('assets/models/survival/fence-fortified.glb', 0.85, 0.4, 2.4, 0.08, 0.02);
-    this._placeGrounded('assets/models/guns/crate-medium.glb', 2.05, 0.7, 1.45, -0.28, 0.02);
-    this._placeGrounded('assets/models/roads/construction-barrier.glb', -0.55, 0.35, 5.4, Math.PI / 2 - 0.18, 0.02);
-    this._placeGrounded('assets/models/roads/construction-cone.glb', 2.95, 1.4, 3.6, 0, 0.02);
+    // 3. Layered Sandbag Barricade in Foreground Center
+    this._placeGrounded('assets/models/custom/sandbag_wall.glb', 0.95, 0.35, 1.12, -0.32, 0.0);
 
-    const sandMat = new THREE.MeshStandardMaterial({ color: 0xc2a36b, roughness: 0.92, flatShading: true });
-    const sandGeo = new THREE.DodecahedronGeometry(0.24, 0);
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < 4 - row; col++) {
-        const bag = new THREE.Mesh(sandGeo, sandMat);
-        bag.scale.set(1.5, 0.62, 0.95);
-        bag.position.set(0.35 + (col + row * 0.5) * 0.52, 0.14 + row * 0.2, 0.82 - col * 0.18);
-        bag.rotation.y = -0.32;
-        bag.castShadow = true;
-        bag.receiveShadow = true;
-        this.scene.add(bag);
-      }
-    }
+    // 4. Armed Hero Survivors (Exact Stylized Low-Poly Proportion, Caps, Vests, Backpacks, Pistols!)
+    this._spawnCharacter('assets/models/custom/survivor_left.glb', -0.95, 2.55, 1.05, -0.45, 'AimIdle', 0.0);
+    this._spawnCharacter('assets/models/custom/survivor_right.glb', 0.28, 2.15, 1.05, -0.52, 'AimIdle', 0.45);
+    this._spawnCharacter('assets/models/custom/survivor_back.glb', -1.85, -0.55, 1.02, -0.48, 'AimIdle', 0.9);
 
-    // Defenders
-    [
-      { url: 'assets/models/chars/character-soldier.glb', x: 0.25, z: 2.35, ry: Math.PI - 0.15, clip: 'holding-both', gun: 'blaster-d.glb' },
-      { url: 'assets/models/chars/character-raider.glb', x: 1.55, z: 2.05, ry: Math.PI + 0.1, clip: 'holding-right-shoot', gun: 'blaster-b.glb' },
-      { url: 'assets/models/chars/character-worker.glb', x: -1.15, z: 1.25, ry: Math.PI - 0.25, clip: 'holding-both', gun: 'blaster-b.glb' }
-    ].forEach((d, idx) => {
-      const char = this._spawnCharacter(d.url, d.x, d.z, 2.55, d.ry, d.clip, idx * 0.7);
-      if (char) {
-        const gun = this._cloneStatic(`assets/models/guns/${d.gun}`, 0.48, Math.PI);
-        gun.position.set(-0.08, 0.31, 0.26);
-        char.add(gun);
-      }
-    });
-
-    // Zombies shambling down the middle of the road
-    [
-      { x: 1.15, z: -3.2, s: 2.55, speed: 0.48, minZ: -9.5, maxZ: -2.4, off: 0.0 },
-      { x: 2.35, z: -4.4, s: 2.5, speed: 0.44, minZ: -11.5, maxZ: -3.0, off: 0.5 },
-      { x: -0.35, z: -5.1, s: 2.6, speed: 0.52, minZ: -12.0, maxZ: -3.2, off: 1.1 },
-      { x: 3.15, z: -6.4, s: 2.48, speed: 0.46, minZ: -13.5, maxZ: -4.2, off: 1.6 },
-      { x: -1.65, z: -7.5, s: 2.58, speed: 0.5, minZ: -14.5, maxZ: -5.0, off: 0.8 },
-      { x: 0.65, z: -9.0, s: 2.52, speed: 0.45, minZ: -15.5, maxZ: -6.0, off: 1.9 },
-      { x: 2.1, z: -10.8, s: 2.56, speed: 0.49, minZ: -17.0, maxZ: -7.2, off: 0.3 },
-      { x: -0.95, z: -12.2, s: 2.62, speed: 0.47, minZ: -18.5, maxZ: -8.0, off: 1.3 }
-    ].forEach((zs) => {
+    // 5. Green Blocky Zombies Shambling Forward Down the Street!
+    const zombieSpawns = [
+      { url: 'assets/models/custom/zombie_a.glb', x: 1.95, z: -2.6, s: 1.02, speed: 0.45, minZ: -9.8,  maxZ: -1.8, off: 0.0 },
+      { url: 'assets/models/custom/zombie_b.glb', x: 3.15, z: -3.9, s: 1.00, speed: 0.42, minZ: -10.8, maxZ: -2.4, off: 0.45 },
+      { url: 'assets/models/custom/zombie_c.glb', x: 1.15, z: -4.8, s: 1.03, speed: 0.48, minZ: -11.5, maxZ: -2.8, off: 0.9 },
+      { url: 'assets/models/custom/zombie_a.glb', x: 2.65, z: -6.2, s: 1.01, speed: 0.44, minZ: -12.4, maxZ: -3.6, off: 1.3 },
+      { url: 'assets/models/custom/zombie_b.glb', x: 0.45, z: -7.1, s: 1.00, speed: 0.46, minZ: -12.8, maxZ: -4.2, off: 0.6 },
+      { url: 'assets/models/custom/zombie_c.glb', x: 3.65, z: -8.3, s: 1.02, speed: 0.43, minZ: -13.5, maxZ: -5.0, off: 1.6 },
+      { url: 'assets/models/custom/zombie_a.glb', x: 1.75, z: -9.4, s: 1.01, speed: 0.47, minZ: -14.2, maxZ: -5.8, off: 0.2 },
+      { url: 'assets/models/custom/zombie_b.glb', x: -0.35, z: -10.5, s: 1.00, speed: 0.45, minZ: -15.0, maxZ: -6.4, off: 1.1 }
+    ];
+    zombieSpawns.forEach((zs) => {
       const root = this._spawnCharacter(
-        'assets/models/chars/character-zombie.glb',
+        zs.url,
         zs.x,
         zs.z,
         zs.s,
-        0.08 - zs.x * 0.04,
-        'walk',
+        Math.PI - 0.35, // Facing toward the defenders & foreground!
+        'ZombieWalk',
         zs.off
       );
       if (root) this.zombies.push({ root, ...zs });
@@ -389,7 +391,7 @@ export class TitleCityDiorama {
       if (c.grp.position.x > 34) c.grp.position.x = -34;
     });
 
-    // Camera stays strictly locked at the elevated diagonal angle!
+    // Camera stays strictly locked at the elevated diagonal angle
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.lookTarget);
 
