@@ -3,10 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const GAME_PRELOAD_MODELS = [
-  'assets/models/characters/character-l.glb', // Normal/Sprinter/Tank Green Zombie
-  'assets/models/characters/character-o.glb', // Worker Green Zombie
-  'assets/models/characters/character-j.glb', // Allied Police Defender
-  'assets/models/characters/character-r.glb', // Allied Ninja Defender
+  'assets/models/characters/character-l.glb',
+  'assets/models/characters/character-o.glb',
+  'assets/models/characters/character-j.glb',
+  'assets/models/characters/character-r.glb',
   'assets/models/armor/armor_tactical.glb',
   'assets/models/armor/armor_juggernaut.glb',
   'assets/models/armor/armor_scout.glb',
@@ -36,6 +36,7 @@ export const BIOMES = [
     hemiSky: 0xdff2ff,
     hemiGround: 0x6b6257,
     ambientNight: false,
+    toxicMode: false,
   },
   {
     id: 'sunset_dusk',
@@ -43,13 +44,14 @@ export const BIOMES = [
     skyTop: 0x3b2458,
     skyBot: 0xff8c42,
     fogColor: 0xe6844e,
-    fogNear: 24,
-    fogFar: 82,
+    fogNear: 22,
+    fogFar: 78,
     sunColor: 0xffa45b,
     sunEnergy: 2.1,
     hemiSky: 0xffc091,
     hemiGround: 0x422a2e,
     ambientNight: true,
+    toxicMode: false,
   },
   {
     id: 'night_quarantine',
@@ -57,13 +59,14 @@ export const BIOMES = [
     skyTop: 0x070d1f,
     skyBot: 0x162b4d,
     fogColor: 0x11203b,
-    fogNear: 20,
-    fogFar: 74,
+    fogNear: 18,
+    fogFar: 72,
     sunColor: 0x8fb8ff,
-    sunEnergy: 1.25,
+    sunEnergy: 1.2,
     hemiSky: 0x3f6499,
     hemiGround: 0x161d2e,
     ambientNight: true,
+    toxicMode: false,
   },
   {
     id: 'toxic_dawn',
@@ -71,13 +74,14 @@ export const BIOMES = [
     skyTop: 0x182b24,
     skyBot: 0x5c8c68,
     fogColor: 0x456e50,
-    fogNear: 18,
-    fogFar: 68,
+    fogNear: 16,
+    fogFar: 64,
     sunColor: 0xc2f0b8,
     sunEnergy: 1.65,
     hemiSky: 0x8bc994,
     hemiGround: 0x223328,
     ambientNight: false,
+    toxicMode: true,
   },
 ];
 
@@ -99,9 +103,9 @@ export class ZombieBattleScene {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0xa4d7f5, 28, 92);
 
-    this.camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.08, 160);
-    // Player stands inside the fortified sandbag & barricade bunker looking down the street
-    this.playerOrigin = new THREE.Vector3(0, 1.72, 4.2);
+    this.camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.08, 160);
+    // Elevated FPS viewpoint behind fortified bunker seeing full road & zombies cleanly without manual turning!
+    this.playerOrigin = new THREE.Vector3(0, 1.98, 4.45);
     this.camera.position.copy(this.playerOrigin);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -114,15 +118,16 @@ export class ZombieBattleScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.appendChild(this.renderer.domElement);
 
-    // FPS camera look angles (full 360° yaw + pitch, never stuck at base!)
-    this.yaw = 0;
-    this.pitch = -0.05;
-    this.targetYaw = null;
-    this.targetPitch = null;
-    this._dragging = false;
-    this._lastPtr = { x: 0, y: 0 };
+    // Base rest orientation looking straight down the avenue
+    this.restYaw = 0;
+    this.restPitch = -0.10;
+    this.yaw = this.restYaw;
+    this.pitch = this.restPitch;
+    this.aimSnapYaw = null;
+    this.aimSnapPitch = null;
+    this.aimSnapHold = 0;
 
-    // FPS Weapon Viewmodel state
+    // FPS Weapon Viewmodel
     this.vmGroup = new THREE.Group();
     this.camera.add(this.vmGroup);
     this.scene.add(this.camera);
@@ -138,17 +143,21 @@ export class ZombieBattleScene {
     this.vmGroup.add(this.muzzleFlashLight);
     this.vmGroup.add(this.muzzleFlashMesh);
 
-    // Dynamic Environment Groups
     this.envGroup = new THREE.Group();
     this.defenseGroup = new THREE.Group();
     this.zombieGroup = new THREE.Group();
     this.fxGroup = new THREE.Group();
     this.scene.add(this.envGroup, this.defenseGroup, this.zombieGroup, this.fxGroup);
 
-    this.mixers = [];
-    this.activeZombies = []; // { id, root, head, torso, armL, armR, mixer, hp, maxHp, speed, type, wordObj, pos, ... }
+    // Real physical colliders built straight from Three.js Box3 bounds!
+    this.obstacles = []; // { minX, maxX, minZ, maxZ, name }
+    this.barricadeStopZ = 0.45; // Strictly BEFORE sandbag front edge!
+    this.roadHalfWidth = 5.15;
+
+    this.activeZombies = [];
     this.tracers = [];
     this.clouds = [];
+    this.toxicMotes = [];
     this.allyUnits = [];
     this.turretHead = null;
     this.turretMuzzleFlash = null;
@@ -156,7 +165,6 @@ export class ZombieBattleScene {
     this.barricadeReinforceMeshes = [];
 
     this._setupSkyAndLights();
-    this._bindLookControls();
     window.addEventListener('resize', () => this._onResize());
   }
 
@@ -217,36 +225,11 @@ export class ZombieBattleScene {
     this.sun.shadow.bias = -0.0005;
     this.scene.add(this.sun);
 
-    // Subtle FPS bunker spotlight (helps visibility in night/fog biomes)
-    this.bunkerSpot = new THREE.SpotLight(0xfff1c9, 0, 48, 0.72, 0.45, 1.1);
-    this.bunkerSpot.position.set(0, 3.2, 4.0);
-    this.bunkerSpot.target.position.set(0, 0.8, -18);
+    this.bunkerSpot = new THREE.SpotLight(0xfff1c9, 0, 52, 0.72, 0.45, 1.1);
+    this.bunkerSpot.position.set(0, 3.6, 4.2);
+    this.bunkerSpot.target.position.set(0, 0.8, -16);
     this.scene.add(this.bunkerSpot);
     this.scene.add(this.bunkerSpot.target);
-  }
-
-  _bindLookControls() {
-    const el = this.renderer.domElement;
-    el.style.touchAction = 'none';
-    el.addEventListener('pointerdown', (e) => {
-      if (!this.active) return;
-      this._dragging = true;
-      this.targetYaw = null; // Manual look overrides auto-lock lerp cleanly
-      this.targetPitch = null;
-      this._lastPtr = { x: e.clientX, y: e.clientY };
-    });
-    el.addEventListener('pointermove', (e) => {
-      if (!this._dragging || !this.active) return;
-      const dx = e.clientX - this._lastPtr.x;
-      const dy = e.clientY - this._lastPtr.y;
-      this._lastPtr = { x: e.clientX, y: e.clientY };
-      this.yaw -= dx * 0.0045;
-      // Full 360 horizontal yaw + generous pitch down/up (-1.05 to +0.55 rad) so base-hugging zombies are ALWAYS shootable!
-      this.pitch = Math.max(-1.05, Math.min(0.55, this.pitch - dy * 0.0038));
-    });
-    const endDrag = () => { this._dragging = false; };
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
   }
 
   async ensureLoaded(weaponGlbUrl) {
@@ -300,15 +283,13 @@ export class ZombieBattleScene {
     const clone = gltf.scene.clone(true);
     const sc = VIEWMODEL_SCALES[weaponObj.id] ?? 0.52;
     clone.scale.setScalar(sc);
-    // Turn +Z glTF forward barrel around Y by PI -> points -Z directly downrange in FPS camera!
     clone.rotation.set(0, Math.PI, 0);
-    clone.position.set(0.28, -0.24, -0.58);
+    clone.position.set(0.28, -0.25, -0.56);
     this.vmGroup.add(clone);
     this.vmWeaponNode = clone;
 
-    // Position muzzle flash just in front of barrel tip
-    this.muzzleFlashLight.position.set(0.28, -0.18, -1.05);
-    this.muzzleFlashMesh.position.set(0.28, -0.18, -1.05);
+    this.muzzleFlashLight.position.set(0.28, -0.18, -1.04);
+    this.muzzleFlashMesh.position.set(0.28, -0.18, -1.04);
   }
 
   setBiome(biomeIdx) {
@@ -322,14 +303,30 @@ export class ZombieBattleScene {
     this.sun.intensity = b.sunEnergy;
     this.hemi.color.setHex(b.hemiSky);
     this.hemi.groundColor.setHex(b.hemiGround);
-    this.bunkerSpot.intensity = b.ambientNight ? 3.4 : 0;
+    this.bunkerSpot.intensity = b.ambientNight ? 3.8 : 0;
     this.nightLights.forEach((l) => {
-      l.intensity = b.ambientNight ? 2.6 : 0;
+      l.intensity = b.ambientNight ? 2.8 : 0;
+    });
+    this.toxicMotes.forEach((m) => {
+      m.mesh.visible = Boolean(b.toxicMode);
     });
     return b;
   }
 
-  _placeEnvModel(url, x, z, scale, rotY, targetY = 0) {
+  _registerColliderFromObj(obj, name, pad = 0.42) {
+    obj.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(obj);
+    this.obstacles.push({
+      name,
+      minX: box.min.x - pad,
+      maxX: box.max.x + pad,
+      minZ: box.min.z - pad,
+      maxZ: box.max.z + pad,
+    });
+    return box;
+  }
+
+  _placeEnvModel(url, x, z, scale, rotY, targetY = 0, colliderName = null) {
     const gltf = this.cache.get(url);
     if (!gltf) return null;
     const obj = gltf.scene.clone(true);
@@ -339,11 +336,16 @@ export class ZombieBattleScene {
     obj.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(obj);
     obj.position.set(x, targetY - box.min.y, z);
+    if (colliderName) {
+      this._registerColliderFromObj(obj, colliderName, 0.42);
+    }
     return obj;
   }
 
   _buildArenaEnvironment() {
-    // Cracked wide avenue road
+    this.obstacles = [];
+
+    // Cracked avenue road
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 1024;
@@ -387,7 +389,7 @@ export class ZombieBattleScene {
       this.envGroup.add(sw);
     });
 
-    // Flanking buildings & horizon skyline
+    // Buildings & skyline
     this._placeEnvModel('assets/models/custom/building_brick_beige.glb', -10.5,  5.0, 1.15, Math.PI, 0.14);
     this._placeEnvModel('assets/models/custom/ruined_building_hero.glb',  -9.6, -6.0, 1.12, -0.25, 0.14);
     this._placeEnvModel('assets/models/custom/building_brick_orange.glb', -10.2, -18.0, 1.10, Math.PI / 2, 0.14);
@@ -401,7 +403,6 @@ export class ZombieBattleScene {
     this._placeEnvModel('assets/models/custom/building_tall_grey.glb', -6.0, -45.0, 1.28, 0.12, 0);
     this._placeEnvModel('assets/models/custom/building_tall_grey.glb', 8.0, -46.0, 1.22, -0.1, 0);
 
-    // Streetlamps & night point lights
     for (let z = 2.0; z >= -32; z -= 11) {
       this._placeEnvModel('assets/models/roads/light-curved.glb', -6.1, z, 7.2, Math.PI / 2, 0.14);
       this._placeEnvModel('assets/models/roads/light-curved.glb',  6.1, z - 4, 7.2, -Math.PI / 2, 0.14);
@@ -413,13 +414,12 @@ export class ZombieBattleScene {
       this.nightLights.push(plL, plR);
     }
 
-    // Cover vehicles & street foliage
-    this._placeEnvModel('assets/models/custom/police_car.glb', -4.2, -2.5, 1.05, -0.45, 0);
-    this._placeEnvModel('assets/models/custom/city_bus.glb',    2.2, -22.0, 1.04, 1.25, 0);
+    // Physical Street Obstacles WITH REAL COLLIDERS (zombies walk around them!)
+    this._placeEnvModel('assets/models/custom/police_car.glb', -4.1,  -5.5, 1.05, -0.32, 0, 'police_car');
+    this._placeEnvModel('assets/models/custom/city_bus.glb',    3.1, -17.5, 1.02,  1.15, 0, 'city_bus');
+    this._placeEnvModel('assets/models/survival/box-large.glb',  4.6, -3.5, 2.8,  0.15, 0, 'crate_r');
     this._placeEnvModel('assets/models/custom/street_tree.glb', -6.8, -12.0, 1.05, 0.4, 0.14);
-    this._placeEnvModel('assets/models/custom/street_tree.glb',  6.8, -7.0,  1.05, 1.2, 0.14);
-    this._placeEnvModel('assets/models/survival/box-large.glb',  5.8,  2.4,  3.4, 0.18, 0.14);
-    this._placeEnvModel('assets/models/survival/box-large.glb', -5.8,  2.8,  3.4, -0.22, 0.14);
+    this._placeEnvModel('assets/models/custom/street_tree.glb',  6.8,  -7.0, 1.05, 1.2, 0.14);
 
     // Floating low-poly clouds
     const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
@@ -435,43 +435,60 @@ export class ZombieBattleScene {
       this.envGroup.add(grp);
       this.clouds.push({ grp, speed: 0.4 + (i % 3) * 0.12 });
     }
+
+    // Toxic zone spore particles (shown only in Toxic Zone 4)
+    const moteMat = new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.68 });
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08, 0), moteMat);
+      m.position.set((Math.random() - 0.5) * 12, 0.6 + Math.random() * 4.5, -20 + Math.random() * 22);
+      m.visible = false;
+      this.envGroup.add(m);
+      this.toxicMotes.push({ mesh: m, baseY: m.position.y, phase: Math.random() * Math.PI * 2 });
+    }
   }
 
   _buildBaseDefenses() {
-    // 1. Main Sandbag Barricade Arc in front of FPS player at z = 1.65 (leaves gap at legs so close zombies are still visible!)
+    // 1. Continuous Sandbag Barricade across the full road at z = 1.25 (z_front ~ +0.85)
     const sb = this.cache.get('assets/models/custom/sandbag_wall.glb');
+    let frontMostBarricadeZ = 1.2;
     if (sb) {
-      [-2.1, 0.0, 2.1].forEach((bx, idx) => {
+      [-3.4, -1.15, 1.15, 3.4].forEach((bx, idx) => {
         const wall = sb.scene.clone(true);
-        wall.scale.set(1.15, 0.92, 1.15);
-        wall.rotation.y = (idx - 1) * -0.14;
-        wall.position.set(bx, 0, 1.55 + Math.abs(idx - 1) * 0.35);
+        wall.scale.set(1.0, 1.05, 1.25);
+        wall.rotation.y = idx < 1 ? 0.10 : idx > 2 ? -0.10 : 0;
         this.defenseGroup.add(wall);
+        wall.updateMatrixWorld(true);
+        const rawBox = new THREE.Box3().setFromObject(wall);
+        wall.position.set(bx, -rawBox.min.y, 1.25);
+        const placedBox = this._registerColliderFromObj(wall, `barricade_${idx}`, 0.38);
+        frontMostBarricadeZ = Math.min(frontMostBarricadeZ, placedBox.min.z);
       });
     }
+    // Strictly stop zombies OUTSIDE the outer front face of the sandbag wall!
+    this.barricadeStopZ = Math.min(0.45, frontMostBarricadeZ - 0.42);
 
-    // 2. Unlockable Steel Barricade Reinforcements (shown when Barricade Lv >= 2)
+    // 2. Unlockable Steel Barricade Reinforcements behind sandbags
     const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.38 });
     const warnMat  = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.5 });
     for (let i = -2; i <= 2; i++) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.22, 0.22), i % 2 === 0 ? steelMat : warnMat);
-      bar.position.set(i * 1.55, 0.88, 1.15);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.22, 0.22), i % 2 === 0 ? steelMat : warnMat);
+      bar.position.set(i * 1.6, 0.92, 1.65);
       bar.castShadow = true;
       bar.visible = false;
       this.defenseGroup.add(bar);
       this.barricadeReinforceMeshes.push(bar);
     }
 
-    // 3. Auto Turret Pedestal + Rotating Dual-Barrel Head on right flank (visible when turretLv >= 1)
+    // 3. Auto Turret Pedestal behind sandbag line
     const turretBaseGroup = new THREE.Group();
-    turretBaseGroup.position.set(3.45, 0, 2.15);
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 1.05, 8), steelMat);
-    ped.position.y = 0.52;
+    turretBaseGroup.position.set(3.85, 0, 2.35);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 1.1, 8), steelMat);
+    ped.position.y = 0.55;
     ped.castShadow = true;
     turretBaseGroup.add(ped);
 
     this.turretHead = new THREE.Group();
-    this.turretHead.position.y = 1.18;
+    this.turretHead.position.y = 1.22;
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.65), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 }));
     body.castShadow = true;
     this.turretHead.add(body);
@@ -491,21 +508,19 @@ export class ZombieBattleScene {
   }
 
   syncBaseUpgrades({ barricadeLv = 1, alliesLv = 0, turretLv = 0 }) {
-    // 1. Steel barrier panels scale with barricadeLv >= 2
     this.barricadeReinforceMeshes.forEach((m, idx) => {
       m.visible = barricadeLv >= 2 && (barricadeLv >= 3 || idx % 2 === 0);
     });
 
-    // 2. Allied NPC Defenders (Police Lv1, + Ninja Lv2!)
     this.allyUnits.forEach((a) => this.defenseGroup.remove(a.root));
     this.allyUnits = [];
 
     const allySpecs = [];
     if (alliesLv >= 1) {
-      allySpecs.push({ charUrl: 'assets/models/characters/character-j.glb', armorUrl: 'assets/models/armor/armor_tactical.glb', wepUrl: 'assets/models/weapons/gun_pistol.glb', x: -3.25, z: 2.35, rotY: Math.PI - 0.18 });
+      allySpecs.push({ charUrl: 'assets/models/characters/character-j.glb', armorUrl: 'assets/models/armor/armor_tactical.glb', wepUrl: 'assets/models/weapons/gun_pistol.glb', x: -3.2, z: 2.35, rotY: Math.PI - 0.12 });
     }
     if (alliesLv >= 2) {
-      allySpecs.push({ charUrl: 'assets/models/characters/character-r.glb', armorUrl: 'assets/models/armor/armor_scout.glb', wepUrl: 'assets/models/weapons/gun_rifle.glb', x: -1.85, z: 2.85, rotY: Math.PI - 0.08 });
+      allySpecs.push({ charUrl: 'assets/models/characters/character-r.glb', armorUrl: 'assets/models/armor/armor_scout.glb', wepUrl: 'assets/models/weapons/gun_rifle.glb', x: -1.7, z: 2.65, rotY: Math.PI - 0.06 });
     }
 
     allySpecs.forEach((sp) => {
@@ -519,7 +534,6 @@ export class ZombieBattleScene {
       const box = new THREE.Box3().setFromObject(root);
       root.position.set(sp.x, -box.min.y, sp.z);
 
-      // Attach Armor + Weapon cleanly
       if (sp.armorUrl && this.cache.has(sp.armorUrl)) {
         const armClone = this.cache.get(sp.armorUrl).scene.clone(true);
         const mounts = [];
@@ -547,10 +561,68 @@ export class ZombieBattleScene {
       this.allyUnits.push({ root, mixer, shootAction: shootClip ? mixer.clipAction(shootClip) : null });
     });
 
-    // 3. Auto Turret
     if (this.turretBaseGroup) {
       this.turretBaseGroup.visible = turretLv >= 1;
     }
+  }
+
+  /**
+   * Moves zombie smoothly forward (+Z) while steering AROUND cars, buses, crates, and fellow zombies,
+   * and strictly clamping at barricadeStopZ (never clipping through sandbags!).
+   */
+  stepZombieMovement(zObj, dt) {
+    const pos = zObj.root.position;
+    if (pos.z >= this.barricadeStopZ) {
+      pos.z = this.barricadeStopZ;
+      return true; // Reached barricade attack line!
+    }
+
+    let nextX = pos.x;
+    let nextZ = Math.min(this.barricadeStopZ, pos.z + zObj.speed * dt);
+
+    // 1. Steer smoothly around street obstacle AABBs (police car, bus, crates)
+    for (const ob of this.obstacles) {
+      if (nextX > ob.minX && nextX < ob.maxX && nextZ > ob.minZ - 0.65 && nextZ < ob.maxZ) {
+        if (ob.name.startsWith('barricade_')) {
+          nextZ = Math.min(nextZ, ob.minZ);
+          continue;
+        }
+        // Choose shorter horizontal detour around obstacle edge!
+        const distLeft = Math.abs(nextX - ob.minX);
+        const distRight = Math.abs(ob.maxX - nextX);
+        const pushDir = (distLeft < distRight && ob.minX > -this.roadHalfWidth + 0.5) || ob.maxX >= this.roadHalfWidth - 0.5 ? -1 : 1;
+        nextX += pushDir * zObj.speed * 1.45 * dt;
+        // Hold Z slightly while sidestepping so mesh never intersects vehicle!
+        if (nextZ > ob.minZ && pos.z <= ob.minZ + 0.05) {
+          nextZ = Math.min(nextZ, ob.minZ);
+        }
+      }
+    }
+
+    // 2. Keep zombies separated from overlapping one another
+    for (const other of this.activeZombies) {
+      if (other.id === zObj.id) continue;
+      const dx = nextX - other.root.position.x;
+      const dz = nextZ - other.root.position.z;
+      const dist = Math.hypot(dx, dz);
+      const minSep = 1.05;
+      if (dist > 0.001 && dist < minSep) {
+        const push = (minSep - dist) * 0.5;
+        nextX += (dx / dist) * push;
+        nextZ += (dz / dist) * push * 0.4;
+      }
+    }
+
+    nextX = Math.max(-this.roadHalfWidth + 0.6, Math.min(this.roadHalfWidth - 0.6, nextX));
+    nextZ = Math.min(this.barricadeStopZ, nextZ);
+
+    // Subtle facing toward movement direction while still keeping +Z primary heading
+    const moveDx = nextX - pos.x;
+    zObj.root.rotation.y = Math.max(-0.45, Math.min(0.45, moveDx * 3.5));
+
+    pos.x = nextX;
+    pos.z = nextZ;
+    return pos.z >= this.barricadeStopZ;
   }
 
   spawnZombie({ id, type = 'normal', maxHp, speed, wordObj, laneX, spawnZ }) {
@@ -562,13 +634,12 @@ export class ZombieBattleScene {
     const root = SkeletonUtils.clone(gltf.scene);
     const scale = type === 'boss' ? 1.12 : type === 'tank' ? 0.78 : type === 'sprinter' ? 0.62 : 0.68;
     root.scale.setScalar(scale);
-    root.rotation.y = 0; // +Z faces directly toward FPS camera at z=4.2!
+    root.rotation.y = 0;
     this.zombieGroup.add(root);
     root.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(root);
     root.position.set(laneX, -box.min.y, spawnZ);
 
-    // Armored Tank & Boss Zombies visibly wear real Blender armor!
     const armorUrl = type === 'boss' ? 'assets/models/armor/armor_juggernaut.glb' : type === 'tank' ? 'assets/models/armor/armor_tactical.glb' : null;
     if (armorUrl && this.cache.has(armorUrl)) {
       const aClone = this.cache.get(armorUrl).scene.clone(true);
@@ -584,7 +655,6 @@ export class ZombieBattleScene {
     const clips = gltf.animations || [];
     let walkClip = clips.find((c) => c.name === 'walk') || clips[0];
     if (walkClip) {
-      // Strictly strip head & torso rotation wobble so zombie heads stay steady!
       walkClip = walkClip.clone();
       walkClip.tracks = walkClip.tracks.filter(
         (t) => !t.name.startsWith('head.') && !t.name.startsWith('torso.')
@@ -626,9 +696,6 @@ export class ZombieBattleScene {
     this.activeZombies = this.activeZombies.filter((z) => z.id !== zObj.id);
   }
 
-  /**
-   * Smoothly turns FPS camera to aim straight at the targeted zombie & fires bullet tracer + muzzle flash!
-   */
   aimAndShootAt(zObj, fromAlly = false, fromTurret = false) {
     if (!zObj) return;
     const hitPos = zObj.root.position.clone().add(new THREE.Vector3(0, zObj.heightOffset * 0.58, 0));
@@ -645,15 +712,15 @@ export class ZombieBattleScene {
       }
       startPos = ally.root.position.clone().add(new THREE.Vector3(0, 1.35, -0.35));
     } else {
-      // Smooth FPS camera snap toward target zombie!
+      // Auto-aim FPS camera & weapon smoothly at that zombie, then hold briefly & return to center overview!
       const dx = hitPos.x - this.playerOrigin.x;
       const dy = hitPos.y - this.playerOrigin.y;
       const dz = hitPos.z - this.playerOrigin.z;
       const horiz = Math.hypot(dx, dz);
-      this.targetYaw = Math.atan2(-dx, -dz);
-      this.targetPitch = Math.max(-0.95, Math.min(0.45, Math.atan2(dy, horiz)));
+      this.aimSnapYaw = Math.max(-0.55, Math.min(0.55, Math.atan2(-dx, -dz)));
+      this.aimSnapPitch = Math.max(-0.45, Math.min(0.25, Math.atan2(dy, horiz)));
+      this.aimSnapHold = 0.42;
 
-      // Viewmodel Recoil + Muzzle Flash
       this.vmRecoil = 1.0;
       this.muzzleFlashLight.intensity = 8.0;
       this.muzzleFlashMesh.visible = true;
@@ -661,7 +728,6 @@ export class ZombieBattleScene {
       startPos = this.muzzleFlashLight.getWorldPosition(new THREE.Vector3());
     }
 
-    // Glowing tracer beam from gun barrel to zombie
     const dir = hitPos.clone().sub(startPos);
     const len = dir.length();
     const geom = new THREE.CylinderGeometry(0.025, 0.025, len, 6);
@@ -677,48 +743,45 @@ export class ZombieBattleScene {
     this.fxGroup.add(tracer);
     this.tracers.push({ mesh: tracer, life: 0.11 });
 
-    // Brief visual knockback/hit reaction on zombie
     zObj.hitFlash = 0.16;
-    zObj.root.position.z = Math.max(-28, zObj.root.position.z - 0.18);
+    zObj.root.position.z = Math.max(-28, zObj.root.position.z - 0.16);
   }
 
-  /**
-   * Projects 3D zombie head coordinate onto 2D viewport pixel coordinates for HTML Thai tags
-   */
   getZombieScreenPos(zObj) {
-    const pos = zObj.root.position.clone();
-    pos.y += zObj.heightOffset + 0.18;
-    const projected = pos.project(this.camera);
-    if (projected.z > 1) return null; // Behind camera
+    const headPos = zObj.root.position.clone();
+    headPos.y += zObj.heightOffset + 0.18;
+    const pHead = headPos.project(this.camera);
+
+    const chestPos = zObj.root.position.clone();
+    chestPos.y += zObj.heightOffset * 0.58;
+    const pChest = chestPos.project(this.camera);
+
+    if (pHead.z > 1) return null;
     return {
-      x: (projected.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-projected.y * 0.5 + 0.5) * window.innerHeight,
-      dist: pos.distanceTo(this.camera.position),
+      x: (pHead.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-pHead.y * 0.5 + 0.5) * window.innerHeight,
+      chestX: (pChest.x * 0.5 + 0.5) * window.innerWidth,
+      chestY: (-pChest.y * 0.5 + 0.5) * window.innerHeight,
+      dist: headPos.distanceTo(this.camera.position),
     };
   }
 
   setActive(isActive) {
     this.active = isActive;
-    if (isActive) {
-      this._onResize();
-    }
+    if (isActive) this._onResize();
   }
 
   update(dt) {
     if (!this.active) return;
 
-    // Smooth camera lock lerp when firing at a zombie
-    if (this.targetYaw !== null) {
-      let diff = this.targetYaw - this.yaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      this.yaw += diff * Math.min(1, dt * 14);
-      if (Math.abs(diff) < 0.008) this.targetYaw = null;
-    }
-    if (this.targetPitch !== null) {
-      const pd = this.targetPitch - this.pitch;
-      this.pitch += pd * Math.min(1, dt * 14);
-      if (Math.abs(pd) < 0.008) this.targetPitch = null;
+    // Auto-aim snap when firing, then gently relax back to wide street overview (zero manual looking needed!)
+    if (this.aimSnapHold > 0 && this.aimSnapYaw !== null) {
+      this.aimSnapHold -= dt;
+      this.yaw += (this.aimSnapYaw - this.yaw) * Math.min(1, dt * 18);
+      this.pitch += (this.aimSnapPitch - this.pitch) * Math.min(1, dt * 18);
+    } else {
+      this.yaw += (this.restYaw - this.yaw) * Math.min(1, dt * 3.5);
+      this.pitch += (this.restPitch - this.pitch) * Math.min(1, dt * 3.5);
     }
 
     this.camera.position.copy(this.playerOrigin);
@@ -726,13 +789,12 @@ export class ZombieBattleScene {
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
 
-    // FPS Weapon Idle Sway & Recoil Recovery
     this.vmSwayTime += dt;
     if (this.vmWeaponNode) {
       this.vmRecoil = Math.max(0, this.vmRecoil - dt * 7.5);
       const swayX = Math.cos(this.vmSwayTime * 1.9) * 0.007;
       const swayY = Math.sin(this.vmSwayTime * 3.8) * 0.005;
-      this.vmWeaponNode.position.set(0.28 + swayX, -0.24 + swayY + this.vmRecoil * 0.025, -0.58 + this.vmRecoil * 0.09);
+      this.vmWeaponNode.position.set(0.28 + swayX, -0.25 + swayY + this.vmRecoil * 0.025, -0.56 + this.vmRecoil * 0.09);
       this.vmWeaponNode.rotation.x = this.vmRecoil * 0.22;
     }
     if (this.vmRecoil < 0.45) {
@@ -743,21 +805,21 @@ export class ZombieBattleScene {
       this.turretMuzzleFlash.intensity = Math.max(0, this.turretMuzzleFlash.intensity - dt * 45);
     }
 
-    // Update allied defenders & zombies
     this.allyUnits.forEach((a) => a.mixer.update(dt));
     const tNow = performance.now() * 0.0025;
     this.activeZombies.forEach((z, idx) => {
       z.mixer.update(dt);
-      // Lock head & torso rotation so zombies NEVER wobble their heads!
       if (z.head) z.head.rotation.set(0, 0, 0);
       if (z.torso) z.torso.rotation.set(0, 0, 0);
-      const armReach = z.hitFlash > 0 ? -0.95 : -1.32;
-      if (z.armL) z.armL.rotation.set(armReach + Math.sin(tNow + idx) * 0.1, 0, 0);
-      if (z.armR) z.armR.rotation.set(armReach + Math.cos(tNow + idx) * 0.1, 0, 0);
+      const isBashing = z.root.position.z >= this.barricadeStopZ - 0.05;
+      const armReach = isBashing
+        ? -1.45 + Math.sin(tNow * 3.2 + idx) * 0.35
+        : (z.hitFlash > 0 ? -0.95 : -1.32);
+      if (z.armL) z.armL.rotation.set(armReach + Math.sin(tNow + idx) * 0.08, 0, 0);
+      if (z.armR) z.armR.rotation.set(armReach + Math.cos(tNow + idx) * 0.08, 0, 0);
       if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt);
     });
 
-    // Update tracer beams
     for (let i = this.tracers.length - 1; i >= 0; i--) {
       const tr = this.tracers[i];
       tr.life -= dt;
@@ -771,6 +833,12 @@ export class ZombieBattleScene {
     this.clouds.forEach((c) => {
       c.grp.position.x += c.speed * dt;
       if (c.grp.position.x > 36) c.grp.position.x = -36;
+    });
+
+    this.toxicMotes.forEach((m) => {
+      if (m.mesh.visible) {
+        m.mesh.position.y = m.baseY + Math.sin(tNow * 0.8 + m.phase) * 0.45;
+      }
     });
 
     this.renderer.render(this.scene, this.camera);

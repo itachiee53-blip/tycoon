@@ -280,6 +280,26 @@ class GameAudioManager {
     }
   }
 
+  playWrongAnswer() {
+    if (!this._settings.sfx || document.hidden) return;
+    try {
+      const ctx = this._ensureCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    } catch {}
+  }
+
   playGunshot(weaponId = 'pistol') {
     const jitter = 0.96 + Math.random() * 0.08;
     clearTimeout(this._rackTimer);

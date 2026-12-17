@@ -351,8 +351,12 @@ export class GameController {
 
       audioManager.playGunshot(weapon.id);
       this.scene.aimAndShootAt(target, false, false);
+      // Speak ONLY the correctly answered English word cleanly right after shot!
+      const spokenText = correctWord.speak;
+      setTimeout(() => {
+        if (this.isOpen) this.speakWord(spokenText);
+      }, 115);
 
-      // Play spoken English reinforcement gently? Keep concise via speaker icon or optional TTS
       const mult = Math.min(1.6, 1 + (this.combo - 1) * 0.08);
       const dmg = Math.round(weapon.damage * mult);
       this._damageZombie(target, dmg, true);
@@ -364,17 +368,15 @@ export class GameController {
       }
       this._updateHud();
     } else {
-      // WRONG CHOICE: gentle feedback + show reading hint without frustrating player
+      // WRONG CHOICE: play dull buzz ONLY (NEVER speak English word on wrong tap!)
       this.combo = 0;
       this.missedWords.add(correctWord.en);
-      this.shotLockUntil = now + 520;
-      audioManager.playUiClick();
+      this.shotLockUntil = now + 450;
+      audioManager.playWrongAnswer();
       btnEl.classList.add('wrong');
       setTimeout(() => btnEl.classList.remove('wrong'), 420);
 
-      // Speak the target English word aloud cleanly as learning aid!
-      this.speakWord(correctWord.speak);
-      this.showToast(`คำใบ้อ่านว่า "${correctWord.reading}" — ลองกดใหม่อีกครั้ง!`);
+      this.showToast(`ยังไม่ตรง! กดคำอังกฤษที่แปลว่า "${correctWord.th}"`);
       this._updateHud();
     }
   }
@@ -614,7 +616,7 @@ export class GameController {
       <div class="up-header">
         <div>
           <h3>หยุดเกมชั่วคราว (เวฟ ${this.wave})</h3>
-          <p class="up-sub">ลากหน้าจอเพื่อหันยิงซอมบี้ได้ 360° หรือเลือกคำภาษาอังกฤษข้างล่างเพื่อล็อกเป้ายิง!</p>
+          <p class="up-sub">กดเลือกคำภาษาอังกฤษ 4 ตัวเลือกด้านล่างให้ตรงกับคำแปลบนหัวซอมบี้ — ปืนจะล็อกเป้าและยิงอัตโนมัติ!</p>
         </div>
       </div>
       <div class="up-footer">
@@ -679,23 +681,25 @@ export class GameController {
     this.scene.update(dt);
     if (this.state !== 'playing') return;
 
-    // 1. Spawn queued zombies smoothly
+    // 1. Spawn queued zombies smoothly (max 4 live at once so screen stays crisp & readable!)
     if (this._spawnQueue.length > 0) {
       this._spawnTimer -= dt;
-      if (this._spawnTimer <= 0 && this.scene.activeZombies.length < 5) {
+      if (this._spawnTimer <= 0 && this.scene.activeZombies.length < 4) {
         this._spawnNextFromQueue();
-        this._spawnTimer = Math.max(1.2, 2.5 - this.wave * 0.12);
+        this._spawnTimer = Math.max(1.3, 2.5 - this.wave * 0.12);
       }
     }
 
-    // 2. Move zombies toward barricade & project floating Thai labels!
-    const zStopZ = 2.0; // Stops right at sandbag line; FPS camera looks down freely so still 100% shootable!
+    // 2. Move zombies with REAL Box3 obstacle steering & barricade stop (ZERO wall/car clipping!)
+    const reticle = document.getElementById('game-lock-reticle');
+    let targetProj = null;
+    const placedBoxes = [];
+
     for (let i = 0; i < this.scene.activeZombies.length; i++) {
       const z = this.scene.activeZombies[i];
-      if (z.root.position.z < zStopZ) {
-        z.root.position.z = Math.min(zStopZ, z.root.position.z + z.speed * dt);
-      } else {
-        // Bashing barricade
+      const atBarricade = this.scene.stepZombieMovement(z, dt);
+
+      if (atBarricade) {
         z.attackCooldown -= dt;
         if (z.attackCooldown <= 0) {
           z.attackCooldown = 1.5;
@@ -703,13 +707,14 @@ export class GameController {
           this.hp = Math.max(0, this.hp - hitDmg);
           this._updateHud();
           if (this.hp <= 0) {
+            if (reticle) reticle.style.opacity = '0';
             this._openGameOverOverlay();
             return;
           }
         }
       }
 
-      // Project label onto 2D viewport
+      // Project label onto 2D viewport & de-overlap nearby Thai badges!
       const el = this._labelEls.get(z.id);
       if (el) {
         const proj = this.scene.getZombieScreenPos(z);
@@ -717,11 +722,28 @@ export class GameController {
           el.style.display = 'none';
         } else {
           el.style.display = 'flex';
-          const cx = Math.max(55, Math.min(window.innerWidth - 55, proj.x));
-          const cy = Math.max(58, Math.min(window.innerHeight - 135, proj.y));
+          const cx = Math.max(68, Math.min(window.innerWidth - 68, proj.x));
+          let cy = Math.max(62, Math.min(window.innerHeight - 140, proj.y));
+          for (const prev of placedBoxes) {
+            if (Math.abs(cx - prev.x) < 96 && Math.abs(cy - prev.y) < 34) {
+              cy = Math.max(58, prev.y - 36);
+            }
+          }
+          placedBoxes.push({ x: cx, y: cy });
           el.style.transform = `translate(-50%, -100%) translate(${cx}px, ${cy}px)`;
-          el.classList.toggle('targeted', z.id === this.targetZombieId);
+          const isTarget = z.id === this.targetZombieId;
+          el.classList.toggle('targeted', isTarget);
+          if (isTarget) targetProj = proj;
         }
+      }
+    }
+
+    if (reticle) {
+      if (targetProj) {
+        reticle.style.opacity = '1';
+        reticle.style.transform = `translate(-50%, -50%) translate(${targetProj.chestX}px, ${targetProj.chestY}px)`;
+      } else {
+        reticle.style.opacity = '0';
       }
     }
 
