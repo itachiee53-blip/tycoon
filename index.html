@@ -92,29 +92,31 @@
     </div>
   </main>
 
-  <!-- === INTERACTIVE 3D CHARACTER & WEAPON SHOP === -->
+  <!-- === INTERACTIVE 3D CHARACTER & WEAPON SHOP (Rustic Wood Workshop UI) === -->
   <section id="shop-screen" class="shop-screen hidden" aria-label="ร้านค้าและแต่งตัวละคร">
     <header class="shop-header">
       <div class="shop-header-left">
-        <button class="k-btn red sm" id="btn-shop-back">
+        <button class="wood-btn red" id="btn-shop-back">
           <i data-lucide="arrow-left" class="ic-xs"></i>
           <span>กลับหน้าหลัก</span>
         </button>
-        <div class="shop-title-wrap">
-          <h2>ร้านค้ายุทโธปกรณ์</h2>
-          <span class="shop-sub">เลือกตัวละคร ใส่เกราะป้องกัน และเปลี่ยนอาวุธปืน — ตัวละคร 3D เปลี่ยนตามทันที</span>
-        </div>
       </div>
+
+      <div class="shop-header-center">
+        <img src="assets/ui/thumbs/shop_crate.png" alt="" class="shop-crate-icon">
+        <h2 class="shop-hero-title">ร้านค้า</h2>
+      </div>
+
       <div class="shop-header-right">
-        <div class="coin-pill lg">
-          <i data-lucide="coins" class="ic-sm"></i>
+        <div class="wood-coin-pill">
+          <span class="coin-disc"><i data-lucide="coins" class="ic-xs"></i></span>
           <span id="shop-coins-text">1,500 เหรียญ</span>
         </div>
       </div>
     </header>
 
     <div class="shop-layout">
-      <!-- Left 38%: Live 3D Character Pedestal Stage -->
+      <!-- Left ~34%: Tall Wood Frame Over Glowing Skylight & Wooden Pedestal -->
       <div class="shop-preview-col">
         <div class="shop-stage-box">
           <div id="shop-3d-stage" class="shop-3d-stage"></div>
@@ -126,20 +128,14 @@
             <i data-lucide="shield" class="ic-xs"></i>
             <span>+0 HP เกราะ</span>
           </div>
-          <button class="k-btn yellow sm stage-fire-btn" id="btn-test-fire" title="ทดลองยิงด้วยปืนที่ถืออยู่">
+          <button class="wood-btn gold stage-fire-btn" id="btn-test-fire" title="ทดลองยิงด้วยปืนที่ถืออยู่">
             <i data-lucide="crosshair" class="ic-xs"></i>
             <span>ทดลองยิง</span>
           </button>
         </div>
-
-        <div class="loadout-summary-bar" id="shop-loadout-summary">
-          <div class="loadout-stat"><span class="lbl">ตัวละคร:</span> <strong id="sum-char">-</strong></div>
-          <div class="loadout-stat"><span class="lbl">เกราะ:</span> <strong id="sum-armor">-</strong></div>
-          <div class="loadout-stat"><span class="lbl">ปืน:</span> <strong id="sum-weapon">-</strong></div>
-        </div>
       </div>
 
-      <!-- Right 62%: Categories, Item Grid & Buy/Equip Bar -->
+      <!-- Right ~66%: Tabs, Pager, Real-Model 3x2 Cards & Bottom Action Bar -->
       <div class="shop-catalog-col">
         <div class="shop-tabs-row">
           <div class="shop-tabs" role="tablist">
@@ -148,7 +144,7 @@
               <span>ตัวละคร</span>
             </button>
             <button class="s-tab" data-tab="armors">
-              <i data-lucide="shield-check" class="ic-xs"></i>
+              <i data-lucide="shield" class="ic-xs"></i>
               <span>เกราะป้องกัน</span>
             </button>
             <button class="s-tab" data-tab="weapons">
@@ -157,9 +153,9 @@
             </button>
           </div>
           <div class="shop-pager" id="shop-pager">
-            <button class="k-btn grey sm" id="shop-prev-page"><i data-lucide="chevron-left" class="ic-xs"></i></button>
-            <span id="shop-page-label">1 / 2</span>
-            <button class="k-btn grey sm" id="shop-next-page"><i data-lucide="chevron-right" class="ic-xs"></i></button>
+            <button class="wood-sq" id="shop-prev-page" title="หน้าก่อนหน้า"><i data-lucide="chevron-left" class="ic-xs"></i></button>
+            <span id="shop-page-label">1 / 3</span>
+            <button class="wood-sq" id="shop-next-page" title="หน้าถัดไป"><i data-lucide="chevron-right" class="ic-xs"></i></button>
           </div>
         </div>
 
@@ -173,9 +169,9 @@
             </div>
             <p id="shop-sel-desc">-</p>
           </div>
-          <button class="k-btn green" id="btn-shop-action">
+          <button class="wood-btn action green" id="btn-shop-action">
             <i data-lucide="check" class="ic-sm"></i>
-            <span>สวมใส่อยู่</span>
+            <span>กำลังใช้งานอยู่</span>
           </button>
         </div>
       </div>

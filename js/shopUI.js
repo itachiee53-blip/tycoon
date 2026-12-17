@@ -96,7 +96,7 @@ export class ShopController {
     this.showcase.setActive(true);
     this.switchTab(this.tab);
     this._syncCoinsDisplay();
-    this._syncSummaryBar();
+    this._syncArmorBadge();
   }
 
   close() {
@@ -170,7 +170,7 @@ export class ShopController {
 
     this._renderGrid();
     this._renderActionBar();
-    this._syncSummaryBar();
+    this._syncArmorBadge();
   }
 
   _handleBuyOrEquip() {
@@ -187,7 +187,7 @@ export class ShopController {
       this.showToast(`เลือกใช้ "${item.name}" แล้ว`);
       this._renderGrid();
       this._renderActionBar();
-      this._syncSummaryBar();
+      this._syncArmorBadge();
       return;
     }
 
@@ -211,7 +211,7 @@ export class ShopController {
 
     persistPlayerSave(this.save);
     this._syncCoinsDisplay();
-    this._syncSummaryBar();
+    this._syncArmorBadge();
     audioManager.playUiConfirm();
     if (this.tab === 'weapons') {
       setTimeout(() => audioManager.playReload(), 160);
@@ -227,13 +227,8 @@ export class ShopController {
     if (this.onCoinsChange) this.onCoinsChange(this.save.coins);
   }
 
-  _syncSummaryBar() {
-    const ch = SHOP_CHARACTERS.find((c) => c.id === this.previewLoadout.charId) || SHOP_CHARACTERS[0];
+  _syncArmorBadge() {
     const armor = SHOP_ARMORS.find((a) => a.id === this.previewLoadout.armorId) || SHOP_ARMORS[0];
-    const weapon = SHOP_WEAPONS.find((w) => w.id === this.previewLoadout.weaponId) || SHOP_WEAPONS[0];
-    document.getElementById('sum-char').textContent = ch.name;
-    document.getElementById('sum-armor').textContent = armor.name;
-    document.getElementById('sum-weapon').textContent = weapon.name;
     this.elArmorBadge.innerHTML = `<i data-lucide="shield" class="ic-xs"></i><span>+${armor.hpBonus} HP เกราะ</span>`;
     if (window.lucide) window.lucide.createIcons();
   }
@@ -254,12 +249,10 @@ export class ShopController {
       const equipped = this._isEquipped(item.id);
       const selected = this.selectedId === item.id;
 
-      let tagHtml = `<span class="shop-card-tag tag-price">${item.price.toLocaleString()}</span>`;
-      if (equipped) tagHtml = `<span class="shop-card-tag tag-equipped">ใช้งานอยู่</span>`;
-      else if (owned) tagHtml = `<span class="shop-card-tag tag-owned">มีแล้ว</span>`;
+      let tagHtml = `<span class="wood-badge price"><i data-lucide="coins" class="ic-2xs"></i> ${item.price.toLocaleString()} เหรียญ</span>`;
+      if (equipped) tagHtml = `<span class="wood-badge equipped">ใช้งานอยู่</span>`;
+      else if (owned) tagHtml = `<span class="wood-badge owned">มีแล้ว</span>`;
 
-      const iconName = this.tab === 'chars' ? 'user' : this.tab === 'armors' ? 'shield' : 'crosshair';
-      const swatchStyle = item.color ? `background:${item.color}` : 'background:rgba(56,189,248,0.22)';
       const subText = this.tab === 'weapons'
         ? `DMG ${item.damage} · ${item.rpm} RPM`
         : this.tab === 'armors'
@@ -267,13 +260,15 @@ export class ShopController {
           : item.desc;
 
       return `
-        <button class="shop-card ${selected ? 'selected' : ''} ${equipped ? 'equipped' : ''}" data-id="${item.id}">
-          <div class="shop-card-top">
-            <span class="shop-swatch" style="${swatchStyle}"><i data-lucide="${iconName}" class="ic-xs"></i></span>
+        <button class="shop-card wood-card ${selected ? 'selected' : ''} ${equipped ? 'equipped' : ''}" data-id="${item.id}">
+          <div class="shop-card-visual">
+            <img class="shop-thumb ${this.tab === 'weapons' ? 'weapon' : ''}" src="${item.thumb}" alt="${item.name}" loading="lazy">
             ${tagHtml}
           </div>
-          <div class="shop-card-title">${item.name}</div>
-          <div class="shop-card-sub">${subText}</div>
+          <div class="shop-card-caption">
+            <div class="shop-card-title">${item.name}</div>
+            <div class="shop-card-sub">${subText}</div>
+          </div>
         </button>
       `;
     }).join('');
@@ -307,9 +302,9 @@ export class ShopController {
     const owned = this._isOwned(item.id);
     const equipped = this._isEquipped(item.id);
 
-    this.elActionBtn.classList.remove('green', 'yellow', 'grey');
+    this.elActionBtn.className = 'wood-btn action';
     if (equipped) {
-      this.elActionBtn.classList.add('grey');
+      this.elActionBtn.classList.add('green');
       this.elActionBtn.disabled = true;
       this.elActionBtn.innerHTML = `<i data-lucide="check" class="ic-sm"></i><span>กำลังใช้งานอยู่</span>`;
     } else if (owned) {
@@ -317,7 +312,7 @@ export class ShopController {
       this.elActionBtn.disabled = false;
       this.elActionBtn.innerHTML = `<i data-lucide="check-circle" class="ic-sm"></i><span>เลือกใช้งานทันที</span>`;
     } else {
-      this.elActionBtn.classList.add('yellow');
+      this.elActionBtn.classList.add('gold');
       this.elActionBtn.disabled = false;
       this.elActionBtn.innerHTML = `<i data-lucide="shopping-bag" class="ic-sm"></i><span>ซื้อ · ${item.price.toLocaleString()} เหรียญ</span>`;
     }

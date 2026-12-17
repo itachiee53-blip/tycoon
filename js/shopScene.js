@@ -8,24 +8,26 @@ export class ShopShowcase3D {
     this.loader = new GLTFLoader();
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0f172a);
-    this.scene.fog = new THREE.Fog(0x0f172a, 8, 22);
 
-    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
-    this.camera.position.set(0.2, 1.82, 5.1);
-    this.camera.lookAt(0, 1.15, 0);
+    // Framed so character's feet land cleanly atop the wooden pedestal in shop_bg.jpg!
+    this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 40);
+    this.camera.position.set(0.0, 1.65, 5.45);
+    this.camera.lookAt(0, 1.05, 0);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // Transparent WebGL canvas so Image 4 (wooden cabin + skylight + round pedestal) shows directly behind!
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.appendChild(this.renderer.domElement);
 
     this.active = false;
     this.turntableGroup = new THREE.Group();
+    this.turntableGroup.position.x = 0.06;
     this.scene.add(this.turntableGroup);
 
     this.playerRoot = null;
@@ -44,27 +46,28 @@ export class ShopShowcase3D {
     this._desired = { charGlb: null, armorGlb: null, weapon: null };
     this._loadSeq = 0;
 
-    // Slight +0.36 rad shows full face + front chest armor + gun profile clearly!
-    this.rotY = 0.36;
+    // Slight +0.28 rad angled front-right shows face, torso, and weapon cleanly like Image 1
+    this.rotY = 0.28;
     this._dragging = false;
     this._lastX = 0;
 
     this._setupLights();
-    this._buildPedestal();
+    this._buildShadowCatcher();
     this._bindDrag();
   }
 
   _setupLights() {
-    const hemi = new THREE.HemisphereLight(0xcbe6ff, 0x1e293b, 1.35);
+    // Warm skylight top fill matching Image 4's wooden workshop light shaft!
+    const hemi = new THREE.HemisphereLight(0xffe9c7, 0x3b2213, 1.35);
     this.scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff5e0, 2.35);
-    key.position.set(3.8, 5.5, 4.2);
+    const key = new THREE.DirectionalLight(0xffe6bd, 2.3);
+    key.position.set(1.8, 6.2, 3.8);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.near = 1;
     key.shadow.camera.far = 16;
-    const d = 2.6;
+    const d = 2.4;
     key.shadow.camera.left = -d;
     key.shadow.camera.right = d;
     key.shadow.camera.top = d;
@@ -72,12 +75,13 @@ export class ShopShowcase3D {
     key.shadow.bias = -0.0005;
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x38bdf8, 1.3);
-    rim.position.set(-4.2, 3.2, -3.5);
-    this.scene.add(rim);
+    // Warm golden rim from right lantern + soft cool fill
+    const lanternRim = new THREE.DirectionalLight(0xffb74d, 1.15);
+    lanternRim.position.set(4.0, 2.4, -2.5);
+    this.scene.add(lanternRim);
 
-    const warmFill = new THREE.PointLight(0xfbbf24, 1.0, 8);
-    warmFill.position.set(-2.0, 1.5, 2.6);
+    const warmFill = new THREE.PointLight(0xffcf87, 0.9, 9);
+    warmFill.position.set(-2.2, 1.6, 2.8);
     this.scene.add(warmFill);
 
     this.muzzleFlash = new THREE.PointLight(0xffb703, 0, 4.5);
@@ -85,34 +89,16 @@ export class ShopShowcase3D {
     this.turntableGroup.add(this.muzzleFlash);
   }
 
-  _buildPedestal() {
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(7, 32),
-      new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.92 })
+  _buildShadowCatcher() {
+    // Invisible ground plane catching real shadow directly onto Image 4's wooden pedestal!
+    const plane = new THREE.Mesh(
+      new THREE.CircleGeometry(1.5, 24),
+      new THREE.ShadowMaterial({ opacity: 0.44 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.14;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.65 });
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.55,
-      roughness: 0.25,
-      metalness: 0.4
-    });
-
-    const baseDisk = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.34, 0.14, 12), baseMat);
-    baseDisk.position.y = -0.07;
-    baseDisk.receiveShadow = true;
-    this.turntableGroup.add(baseDisk);
-
-    const neonRing = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.028, 8, 24), trimMat);
-    neonRing.rotation.x = Math.PI / 2;
-    neonRing.position.y = 0.0;
-    this.turntableGroup.add(neonRing);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = 0.0;
+    plane.receiveShadow = true;
+    this.scene.add(plane);
   }
 
   _bindDrag() {
@@ -143,9 +129,7 @@ export class ShopShowcase3D {
 
   async syncLoadout({ charGlb, armorGlb, weapon }) {
     this._desired = { charGlb, armorGlb, weapon };
-    if (charGlb) {
-      await this.applyCharacter(charGlb);
-    }
+    if (charGlb) await this.applyCharacter(charGlb);
     await Promise.all([
       this.applyArmor(armorGlb),
       weapon ? this.applyWeapon(weapon) : Promise.resolve(),
@@ -178,7 +162,6 @@ export class ShopShowcase3D {
     }
     if (mySeq !== this._loadSeq) return;
 
-    // Clear previous character instance
     if (this.playerRoot) {
       this.turntableGroup.remove(this.playerRoot);
       this.playerRoot = null;
@@ -202,17 +185,13 @@ export class ShopShowcase3D {
     });
     this.playPose(this.basePoseName, 0.04);
 
-    // Re-attach currently selected armor & weapon onto the newly loaded character!
     if (this._desired.armorGlb) await this.applyArmor(this._desired.armorGlb);
     if (this._desired.weapon) await this.applyWeapon(this._desired.weapon);
   }
 
   async applyArmor(armorGlb) {
     this._desired.armorGlb = armorGlb || null;
-    // Remove previous mounted armor parts
-    this.mountedArmorNodes.forEach((node) => {
-      node.parent?.remove(node);
-    });
+    this.mountedArmorNodes.forEach((node) => node.parent?.remove(node));
     this.mountedArmorNodes = [];
 
     if (!this.playerRoot || !armorGlb) return;
@@ -237,13 +216,11 @@ export class ShopShowcase3D {
     });
 
     mounts.forEach((mount) => {
-      const targetBoneName = mount.name.replace('Mount_', '');
-      const targetBone = this.playerRoot.getObjectByName(targetBoneName);
+      const targetBone = this.playerRoot.getObjectByName(mount.name.replace('Mount_', ''));
       if (targetBone) {
         targetBone.add(mount);
         mount.position.set(0, 0, 0);
         mount.rotation.set(0, 0, 0);
-        // Note: Mount_head preserves its exported (10,10,10) scale to counter Kenney head's 0.1 scale!
         this.mountedArmorNodes.push(mount);
       }
     });
@@ -274,7 +251,6 @@ export class ShopShowcase3D {
     const armR = this.playerRoot.getObjectByName('arm-right');
     if (armR) {
       const gunClone = gltf.scene.clone(true);
-      // Exact Blender-calibrated Socket_Hand_R offset inside Kenney arm-right
       gunClone.position.set(-0.20, -0.92, 0.16);
       gunClone.rotation.set(Math.PI * 0.5, 0, 0);
       armR.add(gunClone);
