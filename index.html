@@ -44,17 +44,17 @@
     </div>
   </div>
 
-  <!-- Fullscreen Live 3D City Diorama -->
+  <!-- Fullscreen Locked 3D City Diorama -->
   <div id="title-stage"></div>
 
-  <!-- === START SCREEN OVERLAY (Faithful to Reference Image!) === -->
+  <!-- === START SCREEN OVERLAY === -->
   <main id="title-screen" class="title-screen">
     <div class="left-menu-column">
       <!-- Giant 3D Golden-Orange Stacked English Title -->
       <div class="hero-logo" aria-label="ZOMBIE SHOOTER">
         <div class="logo-line top" data-text="ZOMBIE">ZOMBIE</div>
         <div class="logo-line bottom" data-text="SHOOTER">SHOOTER</div>
-        <div class="logo-sub-pill">เกมยิงซอมบี้ป้องกันฐาน · ฝึกคำศัพท์ของฉัน</div>
+        <div class="logo-sub-pill">เกมยิงซอมบี้อัปเกรดฐาน · ฝึกคำศัพท์อังกฤษ 60 คำ</div>
       </div>
 
       <!-- Left Translucent Dark Menu Card with 3 Stacked Kenney Buttons -->
@@ -74,11 +74,11 @@
       </nav>
     </div>
 
-    <!-- Bottom-Right Subtle Status Chip + Utility Icons -->
+    <!-- Bottom-Right Built-in Vocab Chip + Fullscreen Button -->
     <div class="corner-dock">
-      <div class="deck-status-chip" id="corner-deck-chip" title="คลิกเพื่อจัดการคำศัพท์ของฉัน">
+      <div class="deck-status-chip" id="corner-deck-chip" title="คลิกเพื่อดูและฝึกฟังคำศัพท์ทั้งหมดในเกม">
         <i data-lucide="book-marked" class="ic-xs"></i>
-        <span id="corner-deck-text">สมุดคำศัพท์ของฉัน: 0 คำ</span>
+        <span id="corner-deck-text">คลังคำศัพท์ในเกม: 60 คำ</span>
       </div>
       <button class="k-sq blue" id="btn-fullscreen" title="เปิด/ปิดเต็มจอแนวนอน">
         <i data-lucide="maximize-2"></i>
@@ -86,12 +86,12 @@
     </div>
   </main>
 
-  <!-- Wide No-Scroll Modal (Custom Vocab Manager / Settings / Start Step-1 Notice) -->
+  <!-- Wide No-Scroll Modal (Built-in Book Vocab Viewer / Settings / Step-1 Preview) -->
   <div id="modal-backdrop" class="modal-backdrop hidden">
     <div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <div>
-          <h3 id="modal-title">คลังคำศัพท์ของฉัน</h3>
+          <h3 id="modal-title">คลังคำศัพท์ในเกม</h3>
           <p id="modal-subtitle" class="modal-subtitle"></p>
         </div>
         <button class="k-sq red" id="modal-close" title="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
