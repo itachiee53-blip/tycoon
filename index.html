@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>ZOMBIE SHOOTER — เกมยิงซอมบี้คำศัพท์ 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Mobile Portrait -> Landscape Prompt -->
+  <div id="rotate-overlay" class="rotate-overlay">
+    <div class="rotate-card">
+      <div class="rotate-icon"><i data-lucide="smartphone"></i></div>
+      <h2>หมุนหน้าจอเป็นแนวนอนเพื่อชมฉาก 3D เต็มตา</h2>
+      <p>หน้าเริ่มเกมออกแบบเป็นมุมกว้างแบบเกม PC และมือถือแนวนอน</p>
+      <div class="rotate-actions">
+        <button class="k-btn green sm" id="btn-lock-landscape"><i data-lucide="maximize-2" class="ic-xs"></i> เปิดเต็มจอแนวนอน</button>
+        <button class="k-btn grey sm" id="btn-dismiss-rotate">ดูต่อในแนวตั้ง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Splash -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-box">
+      <div class="load-tag">KENNEY 3D CITY ENGINE</div>
+      <h2>กำลังโหลดเมืองร้าง ตัวละคร และซอมบี้ 3D...</h2>
+      <div class="load-bar-track"><div class="load-bar-fill" id="load-bar-fill"></div></div>
+      <p id="load-pct-txt">0%</p>
+    </div>
+  </div>
+
+  <!-- Fullscreen Live 3D City Diorama -->
+  <div id="title-stage"></div>
+
+  <!-- === START SCREEN OVERLAY (Faithful to Reference Image!) === -->
+  <main id="title-screen" class="title-screen">
+    <div class="left-menu-column">
+      <!-- Giant 3D Golden-Orange Stacked English Title -->
+      <div class="hero-logo" aria-label="ZOMBIE SHOOTER">
+        <div class="logo-line top" data-text="ZOMBIE">ZOMBIE</div>
+        <div class="logo-line bottom" data-text="SHOOTER">SHOOTER</div>
+        <div class="logo-sub-pill">เกมยิงซอมบี้ป้องกันฐาน · ฝึกคำศัพท์ของฉัน</div>
+      </div>
+
+      <!-- Left Translucent Dark Menu Card with 3 Stacked Kenney Buttons -->
+      <nav class="menu-card" aria-label="เมนูหลัก">
+        <button class="k-btn green menu-btn" id="btn-play">
+          <i data-lucide="play" class="ic-md"></i>
+          <span>เริ่มเกม</span>
+        </button>
+        <button class="k-btn blue menu-btn" id="btn-vocab">
+          <i data-lucide="book-open" class="ic-md"></i>
+          <span>คลังคำศัพท์</span>
+        </button>
+        <button class="k-btn red menu-btn" id="btn-settings">
+          <i data-lucide="settings" class="ic-md"></i>
+          <span>ตั้งค่า</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom-Right Subtle Status Chip + Utility Icons -->
+    <div class="corner-dock">
+      <div class="deck-status-chip" id="corner-deck-chip" title="คลิกเพื่อจัดการคำศัพท์ของฉัน">
+        <i data-lucide="book-marked" class="ic-xs"></i>
+        <span id="corner-deck-text">สมุดคำศัพท์ของฉัน: 0 คำ</span>
+      </div>
+      <button class="k-sq blue" id="btn-fullscreen" title="เปิด/ปิดเต็มจอแนวนอน">
+        <i data-lucide="maximize-2"></i>
+      </button>
+    </div>
+  </main>
+
+  <!-- Wide No-Scroll Modal (Custom Vocab Manager / Settings / Start Step-1 Notice) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">คลังคำศัพท์ของฉัน</h3>
+          <p id="modal-subtitle" class="modal-subtitle"></p>
+        </div>
+        <button class="k-sq red" id="modal-close" title="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
