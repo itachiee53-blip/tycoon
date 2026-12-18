@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Lexi — แอปฝึกคำศัพท์ภาษาอังกฤษ CEFR A1–C2</title>
+  <title>Lexi — เรียนคำศัพท์อังกฤษ CEFR A1–C2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -12,7 +12,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Desktop Left Rail / Mobile Hidden -->
+    <!-- Desktop / Tablet Side Rail -->
     <aside class="side-rail" aria-label="เมนูหลัก">
       <div class="brand-lockup">
         <div class="brand-mark">L</div>
@@ -23,18 +23,18 @@
       </div>
 
       <nav class="rail-nav">
-        <button class="nav-item active" data-tab="learn">
-          <i data-lucide="compass"></i>
-          <span>เรียนรู้</span>
+        <button class="nav-item active" data-tab="path">
+          <i data-lucide="map"></i>
+          <span>บทเรียน</span>
+        </button>
+        <button class="nav-item" data-tab="practice">
+          <i data-lucide="sparkles"></i>
+          <span>ฝึกพิเศษ</span>
+          <span class="nav-dot hidden" id="rail-review-badge">0</span>
         </button>
         <button class="nav-item" data-tab="library">
           <i data-lucide="book-open"></i>
-          <span>คลังคำศัพท์</span>
-        </button>
-        <button class="nav-item" data-tab="review">
-          <i data-lucide="rotate-ccw"></i>
-          <span>ทบทวน</span>
-          <span class="nav-dot hidden" id="rail-review-badge">0</span>
+          <span>คลังคำ</span>
         </button>
         <button class="nav-item" data-tab="profile">
           <i data-lucide="user"></i>
@@ -57,17 +57,18 @@
     <main class="main-area">
       <!-- Clean Top Header -->
       <header class="top-bar">
-        <div class="mobile-brand">
-          <div class="brand-mark sm">L</div>
-          <span class="brand-name">Lexi</span>
-        </div>
-        <div class="top-title" id="top-view-title">เรียนรู้</div>
+        <button class="level-switcher-pill" id="hdr-level-btn" title="เปลี่ยนระดับ CEFR">
+          <span class="ls-badge" id="hdr-lvl-code">A1</span>
+          <span class="ls-name" id="hdr-lvl-name">พื้นฐานเริ่มต้น</span>
+          <i data-lucide="chevron-down"></i>
+        </button>
+
         <div class="top-metrics">
           <div class="metric-pill streak" title="ฝึกต่อเนื่องรายวัน">
             <i data-lucide="flame"></i>
             <span id="hdr-streak">1</span>
           </div>
-          <button class="metric-pill hearts" id="hdr-hearts-btn" title="หัวใจการฝึกวันนี้">
+          <button class="metric-pill hearts" id="hdr-hearts-btn" title="หัวใจวันนี้">
             <i data-lucide="heart"></i>
             <span id="hdr-hearts">5</span>
           </button>
@@ -82,20 +83,20 @@
       <div id="view-root" class="view-root"></div>
     </main>
 
-    <!-- Mobile Bottom Tab Bar -->
+    <!-- Mobile Floating Bottom Dock -->
     <nav class="bottom-nav" aria-label="เมนูด้านล่าง">
-      <button class="nav-item active" data-tab="learn">
-        <i data-lucide="compass"></i>
-        <span>เรียนรู้</span>
+      <button class="nav-item active" data-tab="path">
+        <i data-lucide="map"></i>
+        <span>บทเรียน</span>
+      </button>
+      <button class="nav-item" data-tab="practice">
+        <i data-lucide="sparkles"></i>
+        <span>ฝึกพิเศษ</span>
+        <span class="nav-dot hidden" id="mob-review-badge">0</span>
       </button>
       <button class="nav-item" data-tab="library">
         <i data-lucide="book-open"></i>
         <span>คลังคำ</span>
-      </button>
-      <button class="nav-item" data-tab="review">
-        <i data-lucide="rotate-ccw"></i>
-        <span>ทบทวน</span>
-        <span class="nav-dot hidden" id="mob-review-badge">0</span>
       </button>
       <button class="nav-item" data-tab="profile">
         <i data-lucide="user"></i>
@@ -121,6 +122,17 @@
     <div id="session-body" class="session-body"></div>
   </section>
 
+  <!-- Clean CEFR Level Picker Sheet -->
+  <div id="level-modal" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet-card level-sheet">
+      <button class="icon-btn sheet-close" id="btn-level-close" title="ปิด">
+        <i data-lucide="x"></i>
+      </button>
+      <h2 class="sheet-title">เลือกระดับภาษาอังกฤษ</h2>
+      <div class="level-sheet-list" id="level-sheet-list"></div>
+    </div>
+  </div>
+
   <!-- Minimalist Freemium Pro Sheet -->
   <div id="pro-modal" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
     <div class="sheet-card">
@@ -144,7 +156,7 @@
         </div>
         <div class="pf-row">
           <i data-lucide="check-circle-2"></i>
-          <strong>ไม่มีโฆษณาคั่น</strong>
+          <strong>บทสนทนาจริงทุกฉาก</strong>
         </div>
       </div>
 
@@ -163,33 +175,6 @@
       <button class="btn-primary full" id="btn-toggle-demo-pro">
         ทดลองใช้ Pro ฟรี
       </button>
-    </div>
-  </div>
-
-  <!-- Minimalist Personal Deck / Bulk Importer Sheet -->
-  <div id="import-modal" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="sheet-card">
-      <button class="icon-btn sheet-close" id="btn-import-close" title="ปิด">
-        <i data-lucide="x"></i>
-      </button>
-      <h2 style="font-size:1.15rem;margin-bottom:14px">เพิ่มคำศัพท์ส่วนตัว</h2>
-
-      <div class="seg-control" style="width:100%;margin-bottom:14px">
-        <button class="seg-btn active" id="imp-tab-single" style="flex:1">เพิ่มทีละคำ</button>
-        <button class="seg-btn" id="imp-tab-bulk" style="flex:1">วางหลายคำ / บทความ</button>
-      </div>
-
-      <form id="imp-single-form" class="imp-form">
-        <input class="field-input" id="imp-en" type="text" placeholder="คำศัพท์ภาษาอังกฤษ (เช่น resilient)" required />
-        <input class="field-input" id="imp-th" type="text" placeholder="ความหมายภาษาไทย (เช่น ฟื้นตัวไว)" required />
-        <input class="field-input" id="imp-ex" type="text" placeholder="ประโยคตัวอย่าง (ไม่บังคับ)" />
-        <button type="submit" class="btn-primary full">บันทึกเข้าคลังส่วนตัว</button>
-      </form>
-
-      <div id="imp-bulk-wrap" class="imp-form hidden">
-        <textarea class="field-textarea" id="imp-bulk-text" rows="5" placeholder="วางทีละบรรทัด:&#10;agenda = วาระการประชุม&#10;deadline = กำหนดส่งงาน&#10;&#10;หรือวางบทความอังกฤษ เพื่อดึงคำสำคัญอัตโนมัติ"></textarea>
-        <button class="btn-primary full" id="btn-imp-bulk-run">นำเข้าคำศัพท์</button>
-      </div>
     </div>
   </div>
 

@@ -76,20 +76,10 @@ export const CEFR_LEVELS = [
     code: 'MY',
     title: 'My Book Deck',
     thaiTitle: 'คลังหนังสือ 6,000 คำ',
-    subtitle: 'คำศัพท์หมวด A หน้า 31–33',
+    subtitle: 'หมวด A หน้า 31–33',
     pro: false,
     accent: '#0f766e',
     bgSoft: '#f0fdfa',
-  },
-  {
-    id: 'CUSTOM',
-    code: 'ฉัน',
-    title: 'Personal Deck',
-    thaiTitle: 'คลังคำส่วนตัว',
-    subtitle: 'คำศัพท์ที่คุณเพิ่มเอง',
-    pro: false,
-    accent: '#ea580c',
-    bgSoft: '#fff7ed',
   },
 ];
 
@@ -396,12 +386,51 @@ export const BUILTIN_WORDS = [
   ...BOOK_WORDS,
 ];
 
-export function getAllWords(customWords = []) {
-  return [...BUILTIN_WORDS, ...(customWords || [])];
+export function getAllWords() {
+  return BUILTIN_WORDS;
 }
 
-export function getWordsByLevel(levelId, customWords = []) {
-  if (levelId === 'CUSTOM') return customWords || [];
+export function getWordsByLevel(levelId) {
   return BUILTIN_WORDS.filter((w) => w.level === levelId);
+}
+
+const UNIT_META = [
+  { icon: 'sunrise', label: 'เริ่มต้น' },
+  { icon: 'coffee', label: 'ชีวิตประจำวัน' },
+  { icon: 'compass', label: 'เดินทาง & สถานที่' },
+  { icon: 'message-circle', label: 'สื่อสารคล่อง' },
+  { icon: 'briefcase', label: 'ทำงาน & เป้าหมาย' },
+  { icon: 'sparkles', label: 'คำศัพท์สำคัญ' },
+  { icon: 'book-open', label: 'อ่าน & เข้าใจ' },
+  { icon: 'target', label: 'ใช้จริงมั่นใจ' },
+  { icon: 'zap', label: 'ทักษะเฉพาะทาง' },
+  { icon: 'award', label: 'บทสรุประดับ' },
+];
+
+/**
+ * Splits a level's words into bite-sized 5-6 word Guided Lessons (Units)
+ * for the visual learning path.
+ */
+export function getUnitsForLevel(levelId) {
+  const words = getWordsByLevel(levelId);
+  const chunkSize = words.length > 36 ? 6 : 5;
+  const units = [];
+
+  for (let i = 0; i < words.length; i += chunkSize) {
+    const idx = Math.floor(i / chunkSize);
+    const slice = words.slice(i, i + chunkSize);
+    const meta = UNIT_META[idx % UNIT_META.length];
+    const topTopic = slice[0]?.topic && slice[0].topic !== 'หนังสือของฉัน' ? slice[0].topic : meta.label;
+    units.push({
+      id: `${levelId}_U${idx + 1}`,
+      index: idx + 1,
+      level: levelId,
+      title: `บทที่ ${idx + 1}`,
+      topic: topTopic,
+      icon: meta.icon,
+      words: slice,
+    });
+  }
+  return units;
 }
 

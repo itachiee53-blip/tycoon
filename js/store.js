@@ -29,8 +29,8 @@ export function createDefaultState() {
     hearts: 5,
     selectedLevel: 'A1',
     progress: {}, // wordId -> SM-2 record
+    completedUnits: {}, // unitId -> { stars, doneAt }
     bookmarks: [],
-    customWords: [], // User's own imported / added words
   };
 }
 
@@ -87,32 +87,26 @@ export function recordSM2Result(state, wordId, quality) {
   return next;
 }
 
-export function addCustomWord(state, { en, th, reading = '', exEn = '', pos = 'n.' }) {
-  const cleanEn = (en || '').trim();
-  const cleanTh = (th || '').trim();
-  if (!cleanEn || !cleanTh) return null;
-
-  const item = {
-    id: `CUSTOM_${Date.now()}_${Math.floor(Math.random() * 999)}`,
-    level: 'CUSTOM',
-    en: cleanEn,
-    speak: cleanEn,
-    ipa: '',
-    reading: reading.trim() || '-',
-    pos,
-    th: cleanTh,
-    exEn: exEn.trim(),
-    exTh: '',
-    topic: 'ส่วนตัว',
+export function markUnitCompleted(state, unitId, stars = 3) {
+  if (!unitId) return;
+  if (!state.completedUnits) state.completedUnits = {};
+  const prevStars = state.completedUnits[unitId]?.stars || 0;
+  state.completedUnits[unitId] = {
+    stars: Math.max(prevStars, stars),
+    doneAt: Date.now(),
   };
-  state.customWords.unshift(item);
   saveState(state);
-  return item;
 }
 
-export function removeCustomWord(state, id) {
-  state.customWords = state.customWords.filter((w) => w.id !== id);
-  saveState(state);
+export function getUnitProgress(state, unit) {
+  if (!unit || !unit.words?.length) return { done: 0, total: 0, pct: 0, completed: false };
+  let done = 0;
+  for (const w of unit.words) {
+    if (state.progress[w.id]) done++;
+  }
+  const completed = Boolean(state.completedUnits?.[unit.id]);
+  const pct = completed ? 100 : Math.round((done / unit.words.length) * 100);
+  return { done, total: unit.words.length, pct, completed };
 }
 
 export function toggleBookmark(state, wordId) {
