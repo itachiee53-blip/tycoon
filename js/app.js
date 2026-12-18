@@ -99,28 +99,54 @@ function renderLearnTab() {
   const circ = 2 * Math.PI * 26;
   const dashOffset = circ * (1 - pctGoal / 100);
 
+  // Deterministic Word of the Day from curated CEFR words
+  const ceWords = BUILTIN_WORDS.filter((w) => w.exEn);
+  const daySeed = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+  const wotd = ceWords[daySeed % ceWords.length] || BUILTIN_WORDS[0];
+
   root.innerHTML = `
-    <section class="card goal-card">
-      <div class="goal-left">
-        <div class="ring-wrap">
-          <svg viewBox="0 0 64 64">
-            <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
-            <circle class="ring-fg" cx="32" cy="32" r="26"
-              stroke-dasharray="${circ.toFixed(1)}"
-              stroke-dashoffset="${dashOffset.toFixed(1)}"></circle>
-          </svg>
-          <div class="ring-val">${pctGoal}%</div>
+    <div class="bento-top">
+      <section class="card goal-card">
+        <svg class="hero-art" viewBox="0 0 120 92" fill="none" aria-hidden="true">
+          <path d="M12 72C28 60 44 60 60 72V22C44 10 28 10 12 22V72Z" stroke="#fffdf9" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M108 72C92 60 76 60 60 72V22C76 10 92 10 108 22V72Z" stroke="#fffdf9" stroke-width="3.5" stroke-linejoin="round"/>
+          <circle cx="60" cy="12" r="6" fill="#f5c26b"/>
+        </svg>
+        <div class="goal-left">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 68 68">
+              <circle class="ring-bg" cx="34" cy="34" r="26"></circle>
+              <circle class="ring-fg" cx="34" cy="34" r="26"
+                stroke-dasharray="${circ.toFixed(1)}"
+                stroke-dashoffset="${dashOffset.toFixed(1)}"></circle>
+            </svg>
+            <div class="ring-val">${pctGoal}%</div>
+          </div>
+          <div class="goal-info">
+            <h1>วันนี้ ${state.todayCount} / ${state.dailyGoal} คำ</h1>
+            <p>${dueTotal > 0 ? `รอทวน SM-2: ${dueTotal} คำ` : `${lvl.code} · ${lvl.thaiTitle}`}</p>
+          </div>
         </div>
-        <div class="goal-info">
-          <h1>วันนี้ ${state.todayCount} / ${state.dailyGoal} คำ</h1>
-          <p>${dueTotal > 0 ? `รอทวน SM-2: ${dueTotal} คำ` : `${lvl.code} · ${lvl.thaiTitle}`}</p>
+        <button class="btn-hero-cta" id="btn-quick-start">
+          <i data-lucide="play"></i>
+          <span>${dueTotal > 0 ? 'ทบทวนเลย' : 'เริ่มฝึก'}</span>
+        </button>
+      </section>
+
+      <section class="wotd-card">
+        <div class="wotd-top">
+          <span class="wotd-eyebrow">คำศัพท์วันนี้ · ${wotd.level}</span>
+          <button class="icon-btn" id="btn-wotd-say" title="ฟังเสียง" style="width:34px;height:34px">
+            <i data-lucide="volume-2"></i>
+          </button>
         </div>
-      </div>
-      <button class="btn-hero-cta" id="btn-quick-start">
-        <i data-lucide="play"></i>
-        <span>${dueTotal > 0 ? 'ทบทวนเลย' : 'เริ่มฝึก'}</span>
-      </button>
-    </section>
+        <div>
+          <div class="wotd-word">${wotd.en}</div>
+          <div class="wotd-th">${wotd.th}</div>
+          <div class="wotd-meta">${wotd.ipa ? `${wotd.ipa} · ` : ''}${wotd.reading}</div>
+        </div>
+      </section>
+    </div>
 
     <section>
       <div class="section-head">
@@ -236,12 +262,17 @@ function renderLearnTab() {
     else startSession('typing', state.selectedLevel);
   });
 
+  $('btn-wotd-say').addEventListener('click', () => {
+    appAudio.playPop();
+    appAudio.speak(wotd.speak, false);
+  });
+
   const addBtn = $('btn-home-add-word');
   if (addBtn) addBtn.addEventListener('click', openImportModal);
 
   root.querySelectorAll('.lvl-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
-      appAudio.playTap();
+      appAudio.playSwitch();
       const lvlId = btn.dataset.level;
       const target = CEFR_LEVELS.find((l) => l.id === lvlId);
       if (target?.pro && !state.isPro) {
@@ -404,7 +435,7 @@ function renderLibraryTab() {
   root.querySelectorAll('.btn-star').forEach((btn) => {
     btn.addEventListener('click', () => {
       const added = toggleBookmark(state, btn.dataset.wid);
-      appAudio.playTap();
+      appAudio.playPop();
       showToast(added ? 'บันทึกแล้ว' : 'นำออกแล้ว');
       renderLibraryTab();
     });
@@ -868,10 +899,10 @@ function renderCopyTypingStep(w) {
       }
       if (ch === targetLower[typedLen]) {
         typedLen++;
-        appAudio.playTap();
+        appAudio.playMechKey();
       } else {
         hadWrong = true;
-        appAudio.playError();
+        appAudio.playMechError();
         break;
       }
     }
@@ -886,13 +917,13 @@ function renderCopyTypingStep(w) {
       recordSM2Result(state, w.id, 4);
       session.correct++;
       updateSessionHeader();
-      appAudio.playSuccess();
-      appAudio.speak(w.speak, false);
+      appAudio.playMechEnter();
+      setTimeout(() => appAudio.speak(w.speak, false), 140);
       session.advanceTimer = setTimeout(() => {
         if (!session) return;
         session.index++;
         renderSessionStep();
-      }, 980);
+      }, 1050);
     }
   });
 
@@ -1404,7 +1435,7 @@ function closeProModal() {
 
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
-    appAudio.playTap();
+    appAudio.playSwitch();
     activeTab = btn.dataset.tab;
     renderActiveTab();
   });

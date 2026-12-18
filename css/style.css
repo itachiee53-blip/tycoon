@@ -242,12 +242,75 @@ html, body {
 
 .view-root {
   width: 100%;
-  max-width: 820px;
+  max-width: 1020px;
   margin: 0 auto;
-  padding: 24px 24px 98px;
+  padding: 24px 28px 104px;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  animation: viewFade 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes viewFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* === BENTO HERO ROW (Side-by-Side on Tab S9 FE & Desktop, Stacked on S25U) === */
+.bento-top {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.wotd-card {
+  background: linear-gradient(155deg, #fffdf8 0%, #f5efe2 100%);
+  border: 1px solid #e5dac6;
+  border-bottom: 3.5px solid #d5c5ab;
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: var(--shadow-xs);
+}
+[data-theme="dark"] .wotd-card {
+  background: linear-gradient(155deg, #25221d 0%, #1d1b17 100%);
+  border-color: var(--border);
+  border-bottom-color: var(--border-strong);
+}
+.wotd-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wotd-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+}
+.wotd-word {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.wotd-th { font-size: 0.9rem; font-weight: 700; color: var(--brand); }
+.wotd-meta { font-size: 0.76rem; color: var(--ink-muted); }
+
+.hero-art {
+  position: absolute;
+  right: 18px;
+  bottom: -6px;
+  width: 120px;
+  height: 92px;
+  opacity: 0.16;
+  pointer-events: none;
 }
 
 /* === SURFACES & SECTION HEADERS === */
@@ -630,7 +693,11 @@ html, body {
   color: #fffdf9;
 }
 
-.dict-list { display: flex; flex-direction: column; gap: 9px; }
+.dict-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
 .dict-row {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -895,34 +962,72 @@ html, body {
 .fb-text strong { font-size: 0.92rem; display: block; }
 .fb-text span { font-size: 0.78rem; color: var(--ink-secondary); }
 
-/* Guided Copy-Typing */
+/* Sculpted 3D PBT Mechanical Keycaps for Copy-Typing */
 .copy-word-display {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 3px;
-  margin: 8px 0 4px;
-  font-family: 'Plus Jakarta Sans', monospace;
-  font-size: clamp(1.7rem, 5vw, 2.35rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  gap: 7px;
+  margin: 12px 0 8px;
   user-select: none;
 }
 .cw-char {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 0.68em;
-  padding: 2px 4px;
-  border-radius: 8px;
-  color: var(--ink-muted);
-  transition: color 0.1s ease, background 0.1s ease;
+  min-width: 40px;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-family: 'Plus Jakarta Sans', monospace;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+  background: linear-gradient(180deg, #fffdf9 0%, #f3ece0 100%);
+  border: 1.5px solid #dfd5c5;
+  box-shadow: 0 5px 0 #cfc3b0, 0 8px 14px rgba(42, 33, 21, 0.10);
+  transition: transform 0.07s ease, box-shadow 0.07s ease, background 0.1s ease, color 0.1s ease;
 }
-.cw-char.space { min-width: 0.45em; }
-.cw-char.done  { color: var(--emerald); background: var(--emerald-soft); }
-.cw-char.curr  { color: var(--ink); background: var(--amber-soft); box-shadow: inset 0 -3px 0 var(--amber); }
-.cw-char.wrong { color: var(--coral); background: var(--coral-soft); animation: cwShake 0.24s ease; }
-.copy-word-display.complete .cw-char { color: var(--emerald); background: var(--emerald-soft); }
+[data-theme="dark"] .cw-char {
+  background: linear-gradient(180deg, #2d2a25 0%, #23201c 100%);
+  border-color: #3f3a33;
+  box-shadow: 0 5px 0 #141210, 0 8px 14px rgba(0, 0, 0, 0.35);
+}
+.cw-char.space {
+  min-width: 24px;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.cw-char.curr {
+  color: var(--ink);
+  border-color: var(--amber);
+  background: linear-gradient(180deg, #fffaf0 0%, #f9ebd2 100%);
+  box-shadow: 0 5px 0 #d59d4a, 0 8px 16px rgba(194, 109, 21, 0.18);
+}
+.cw-char.done {
+  color: #14533c;
+  border-color: #8fd1b5;
+  background: linear-gradient(180deg, #e7f7ef 0%, #d4f0e2 100%);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #7bbfa2;
+}
+[data-theme="dark"] .cw-char.done {
+  color: #8be0b8;
+  border-color: #2f7d5d;
+  background: #1b382c;
+  box-shadow: 0 1px 0 #12261e;
+}
+.cw-char.wrong {
+  color: var(--coral);
+  border-color: var(--coral);
+  background: var(--coral-soft);
+  animation: cwShake 0.22s ease;
+}
+.copy-word-display.complete .cw-char:not(.space) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #7bbfa2;
+}
 @keyframes cwShake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-4px); }
@@ -1100,18 +1205,25 @@ html, body {
 .field-input:focus, .field-textarea:focus { border-color: var(--brand); }
 .field-textarea { resize: vertical; }
 
-/* Mobile Bottom Nav */
+/* Floating Glass Pill Mobile Bottom Dock (Galaxy S25 Ultra / One UI 7 & iOS feel) */
 .bottom-nav {
   display: none;
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 14px;
+  right: 14px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 30;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(255, 253, 249, 0.92);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 6px 8px;
+  box-shadow: 0 12px 32px rgba(28, 22, 15, 0.14);
   grid-template-columns: repeat(4, 1fr);
+}
+[data-theme="dark"] .bottom-nav {
+  background: rgba(31, 29, 26, 0.92);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 .bottom-nav .nav-item {
   position: relative;
@@ -1119,22 +1231,28 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 6px 4px;
+  padding: 7px 4px;
+  border-radius: 14px;
   border: none;
   background: transparent;
   color: var(--ink-muted);
   font-family: inherit;
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
 }
-.bottom-nav .nav-item svg { width: 20px; height: 20px; stroke-width: 1.9; }
-.bottom-nav .nav-item.active { color: var(--brand); font-weight: 800; }
-.bottom-nav .nav-dot { position: absolute; top: 2px; right: 22%; margin: 0; min-width: 16px; height: 16px; font-size: 0.62rem; }
+.bottom-nav .nav-item svg { width: 20px; height: 20px; stroke-width: 2; }
+.bottom-nav .nav-item.active {
+  background: var(--emerald-soft);
+  color: var(--brand);
+  font-weight: 800;
+}
+.bottom-nav .nav-dot { position: absolute; top: 3px; right: 20%; margin: 0; min-width: 16px; height: 16px; font-size: 0.62rem; }
 
 .toast {
   position: fixed;
-  bottom: 84px;
+  bottom: 92px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 80;
@@ -1147,17 +1265,63 @@ html, body {
   box-shadow: var(--shadow-lg);
 }
 
-@media (max-width: 820px) {
+/* === GALAXY TAB S9 FE PORTRAIT (720px – 1060px): Compact Icon Rail + 2-Col Bento === */
+@media (min-width: 720px) and (max-width: 1060px) {
+  .side-rail {
+    width: 80px;
+    padding: 20px 10px;
+    align-items: center;
+  }
+  .brand-lockup { padding: 0 0 22px; justify-content: center; }
+  .brand-lockup > div:not(.brand-mark) { display: none; }
+  .rail-nav { width: 100%; align-items: center; }
+  .rail-nav .nav-item {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 14px;
+  }
+  .rail-nav .nav-item span:not(.nav-dot) { display: none; }
+  .rail-nav .nav-dot { position: absolute; top: 6px; right: 6px; }
+  .rail-footer { width: 100%; display: flex; justify-content: center; }
+  .pro-mini-card { width: 52px; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .pro-mini-card p, #rail-pro-status { display: none; }
+  .view-root { padding: 20px 22px 40px; gap: 20px; }
+  .bento-top { grid-template-columns: 1.3fr 1fr; }
+  .scenario-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* === GALAXY S25 ULTRA & MOBILE PHONES (< 720px) === */
+@media (max-width: 719px) {
   .side-rail { display: none; }
   .bottom-nav { display: grid; }
   .mobile-brand { display: flex; }
   .top-title { display: none; }
-  .top-bar { padding: 0 16px; }
-  .view-root { padding: 16px 16px 90px; gap: 20px; }
-  .modes-grid { grid-template-columns: repeat(2, 1fr); }
-  .scenario-strip { grid-template-columns: repeat(2, 1fr); }
+  .top-bar { padding: 0 16px; height: 58px; }
+  .view-root { padding: 14px 15px 96px; gap: 18px; }
+  .bento-top { grid-template-columns: 1fr; gap: 12px; }
+  .goal-card { padding: 18px; flex-direction: column; align-items: stretch; }
+  .wotd-card { padding: 16px 18px; }
+  .modes-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .mode-card { padding: 14px 12px; gap: 10px; }
+  .scenario-strip { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+  .dict-list { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .sm2-actions { grid-template-columns: repeat(2, 1fr); }
-  .goal-card { flex-direction: column; align-items: stretch; }
   .quiz-options { grid-template-columns: 1fr; }
+  .cw-char { min-width: 32px; height: 38px; font-size: 1.1rem; }
+
+  /* Native Mobile Bottom Sheet Modal */
+  .sheet-backdrop { align-items: flex-end; padding: 0; }
+  .sheet-card {
+    width: 100%;
+    border-radius: 26px 26px 0 0;
+    padding: 24px 20px calc(22px + env(safe-area-inset-bottom));
+    animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes sheetUp {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
 }

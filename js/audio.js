@@ -1,15 +1,46 @@
 /**
- * Minimalist Audio & English Speech Engine
- * - Native Web Speech API (en-US / en-GB, normal or slow 0.7x)
- * - Ultra-subtle tactile WebAudio micro-chimes
+ * Flagship Tactile Audio Engine
+ * - Real NovelKeys Cream mechanical switch samples (4 key variations + enter + back)
+ * - Real tactile UI clicks, switches, paper card flip, chime, and completion bell
+ * - Native Web Speech API (en-US / en-GB, normal & slow 0.7x)
  */
+
+const AUDIO_FILES = {
+  mech1:    'assets/audio/mech_key1.wav',
+  mech2:    'assets/audio/mech_key2.wav',
+  mech3:    'assets/audio/mech_key3.wav',
+  mech4:    'assets/audio/mech_key4.wav',
+  mechEnt:  'assets/audio/mech_enter.wav',
+  mechBack: 'assets/audio/mech_back.wav',
+  tap:      'assets/audio/ui_tap.ogg',
+  sw:       'assets/audio/ui_switch.ogg',
+  pop:      'assets/audio/ui_pop.ogg',
+  flip:     'assets/audio/ui_flip.wav',
+  ok:       'assets/audio/ui_success.ogg',
+  err:      'assets/audio/ui_error.ogg',
+  done:     'assets/audio/ui_complete.wav',
+};
+
+const MECH_KEYS = ['mech1', 'mech2', 'mech3', 'mech4'];
 
 class AppAudio {
   constructor() {
     this.ctx = null;
+    this.buffers = new Map();
+    this.preloading = false;
     this.enabled = true;
     this.accent = 'en-US';
     this.rate = 0.92;
+    this._lastMechIdx = -1;
+
+    const unlock = () => {
+      this._ensureCtx();
+      this._preloadAll();
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
   }
 
   configure({ soundEnabled, accent, speechRate }) {
@@ -29,6 +60,92 @@ class AppAudio {
     return this.ctx;
   }
 
+  async _preloadAll() {
+    if (this.preloading) return;
+    this.preloading = true;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+
+    await Promise.all(
+      Object.entries(AUDIO_FILES).map(async ([key, url]) => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const arr = await res.arrayBuffer();
+          const buf = await ctx.decodeAudioData(arr);
+          this.buffers.set(key, buf);
+        } catch {}
+      })
+    );
+  }
+
+  _play(key, gain = 0.6, rate = 1.0, lowpassHz = 0) {
+    if (!this.enabled) return;
+    const ctx = this._ensureCtx();
+    this._preloadAll();
+    const buf = this.buffers.get(key);
+
+    if (ctx && buf) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        const g = ctx.createGain();
+        g.gain.value = gain;
+
+        if (lowpassHz > 0) {
+          // Gentle warm low-pass filter makes mechanical keys even creamier & softer!
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.value = lowpassHz;
+          src.connect(flt);
+          flt.connect(g);
+        } else {
+          src.connect(g);
+        }
+        g.connect(ctx.destination);
+        src.start(0);
+        return;
+      } catch {}
+    }
+
+    const url = AUDIO_FILES[key];
+    if (url) {
+      try {
+        const a = new Audio(url);
+        a.volume = Math.min(1, gain);
+        a.playbackRate = rate;
+        a.play().catch(() => {});
+      } catch {}
+    }
+  }
+
+  // Creamy, lubed NovelKeys Cream mechanical switch sound (never repetitive!)
+  playMechKey() {
+    let idx = Math.floor(Math.random() * MECH_KEYS.length);
+    if (idx === this._lastMechIdx) idx = (idx + 1) % MECH_KEYS.length;
+    this._lastMechIdx = idx;
+    const pitch = 0.94 + Math.random() * 0.10;
+    this._play(MECH_KEYS[idx], 0.72, pitch, 4200);
+  }
+
+  playMechEnter() {
+    this._play('mechEnt', 0.78, 0.96, 3800);
+  }
+
+  playMechError() {
+    this._play('mechBack', 0.55, 0.85, 2200);
+  }
+
+  // Satisfying UI SFX
+  playTap()      { this._play('tap',  0.48, 1.02); }
+  playSwitch()   { this._play('sw',   0.46, 1.0); }
+  playPop()      { this._play('pop',  0.52, 1.04); }
+  playFlip()     { this._play('flip', 0.50, 1.08); }
+  playSuccess()  { this._play('ok',   0.52, 1.0); }
+  playError()    { this._play('err',  0.45, 0.95); }
+  playComplete() { this._play('done', 0.44, 1.0); }
+
   speak(text, slow = false) {
     if (!text || !('speechSynthesis' in window)) return;
     try {
@@ -41,51 +158,6 @@ class AppAudio {
       if (match) u.voice = match;
       window.speechSynthesis.speak(u);
     } catch {}
-  }
-
-  _tone(freq, dur, type = 'sine', vol = 0.05, delay = 0) {
-    if (!this.enabled) return;
-    const ctx = this._ensureCtx();
-    if (!ctx) return;
-    try {
-      const t0 = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.02);
-    } catch {}
-  }
-
-  playTap() {
-    this._tone(520, 0.045, 'sine', 0.025);
-  }
-
-  playFlip() {
-    this._tone(420, 0.05, 'triangle', 0.03);
-  }
-
-  playSuccess() {
-    this._tone(587.33, 0.11, 'sine', 0.05, 0);
-    this._tone(880, 0.16, 'sine', 0.055, 0.08);
-  }
-
-  playError() {
-    this._tone(220, 0.12, 'triangle', 0.045, 0);
-    this._tone(185, 0.16, 'triangle', 0.04, 0.09);
-  }
-
-  playComplete() {
-    this._tone(523.25, 0.12, 'sine', 0.05, 0);
-    this._tone(659.25, 0.12, 'sine', 0.05, 0.09);
-    this._tone(783.99, 0.14, 'sine', 0.055, 0.18);
-    this._tone(1046.5, 0.25, 'sine', 0.06, 0.28);
   }
 }
 
