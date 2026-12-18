@@ -15,10 +15,10 @@ const AUDIO_FILES = {
   tap:      'assets/audio/ui_tap.ogg',
   sw:       'assets/audio/ui_switch.ogg',
   pop:      'assets/audio/ui_pop.ogg',
-  flip:     'assets/audio/ui_flip.wav',
+  flip:     'assets/audio/ui_flip.ogg',
   ok:       'assets/audio/ui_success.ogg',
   err:      'assets/audio/ui_error.ogg',
-  done:     'assets/audio/ui_complete.wav',
+  done:     'assets/audio/ui_complete.ogg',
 };
 
 const MECH_KEYS = ['mech1', 'mech2', 'mech3', 'mech4'];
@@ -137,14 +137,14 @@ class AppAudio {
     this._play('mechBack', 0.55, 0.85, 2200);
   }
 
-  // Satisfying UI SFX
-  playTap()      { this._play('tap',  0.48, 1.02); }
-  playSwitch()   { this._play('sw',   0.46, 1.0); }
-  playPop()      { this._play('pop',  0.52, 1.04); }
-  playFlip()     { this._play('flip', 0.50, 1.08); }
-  playSuccess()  { this._play('ok',   0.52, 1.0); }
-  playError()    { this._play('err',  0.45, 0.95); }
-  playComplete() { this._play('done', 0.44, 1.0); }
+  // Studio Material Design organic UI SFX (natural 1.0x pitch, gentle volume)
+  playTap()      { this._play('tap',  0.42, 1.0); }
+  playSwitch()   { this._play('sw',   0.40, 1.0); }
+  playPop()      { this._play('pop',  0.44, 1.0); }
+  playFlip()     { this._play('flip', 0.42, 1.0); }
+  playSuccess()  { this._play('ok',   0.46, 1.0); }
+  playError()    { this._play('err',  0.40, 1.0); }
+  playComplete() { this._play('done', 0.48, 1.0); }
 
   speak(text, slow = false) {
     if (!text || !('speechSynthesis' in window)) return;

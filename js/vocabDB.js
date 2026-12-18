@@ -8,8 +8,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'พื้นฐานเริ่มต้น',
     subtitle: 'คำศัพท์ใช้บ่อยที่สุดในชีวิตประจำวัน',
     pro: false,
-    accent: '#10b981',
-    bgSoft: '#ecfdf5',
+    accent: '#2f6b56',
+    bgSoft: '#edf5f1',
   },
   {
     id: 'A2',
@@ -18,8 +18,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'พื้นฐานสื่อสาร',
     subtitle: 'การเดินทาง การทำงาน และบทสนทนาทั่วไป',
     pro: false,
-    accent: '#0ea5e9',
-    bgSoft: '#f0f9ff',
+    accent: '#3a7088',
+    bgSoft: '#eef4f7',
   },
   {
     id: 'B1',
@@ -28,8 +28,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'ระดับกลาง',
     subtitle: 'แสดงความคิดเห็น เล่าเรื่อง และแก้ปัญหา',
     pro: false,
-    accent: '#6366f1',
-    bgSoft: '#eef2ff',
+    accent: '#546a8e',
+    bgSoft: '#eff2f7',
   },
   {
     id: 'B2',
@@ -38,8 +38,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'ระดับกลางสูง',
     subtitle: 'ข่าวสาร ธุรกิจ และการสื่อสารอย่างมั่นใจ',
     pro: true,
-    accent: '#8b5cf6',
-    bgSoft: '#f5f3ff',
+    accent: '#7b628a',
+    bgSoft: '#f4f0f6',
   },
   {
     id: 'C1',
@@ -48,8 +48,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'ระดับสูง',
     subtitle: 'ภาษาวิชาการ การวิเคราะห์ และสำนวนทางการ',
     pro: true,
-    accent: '#d97706',
-    bgSoft: '#fffbeb',
+    accent: '#b8732f',
+    bgSoft: '#fbf3e8',
   },
   {
     id: 'C2',
@@ -58,8 +58,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'ระดับเชี่ยวชาญ',
     subtitle: 'คำศัพท์ระดับเจ้าของภาษาและวรรณกรรม',
     pro: true,
-    accent: '#e11d48',
-    bgSoft: '#fff1f2',
+    accent: '#a84e56',
+    bgSoft: '#f9eff0',
   },
   {
     id: 'TOEIC',
@@ -68,8 +68,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'คำศัพท์ TOEIC และธุรกิจ',
     subtitle: 'ศัพท์ออกสอบและใช้ทำงานจริง 60 คำ',
     pro: false,
-    accent: '#2563eb',
-    bgSoft: '#eff6ff',
+    accent: '#3c5e7b',
+    bgSoft: '#eef3f7',
   },
   {
     id: 'BOOK',
@@ -78,8 +78,8 @@ export const CEFR_LEVELS = [
     thaiTitle: 'คลังหนังสือ 6,000 คำ',
     subtitle: 'หมวด A หน้า 31–33',
     pro: false,
-    accent: '#0f766e',
-    bgSoft: '#f0fdfa',
+    accent: '#3b6e5c',
+    bgSoft: '#edf5f2',
   },
 ];
 

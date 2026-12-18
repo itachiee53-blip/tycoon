@@ -4,26 +4,26 @@
    ========================================================================== */
 
 :root {
-  --bg: #f8f5ef;
+  --bg: #f9f6f0;
   --surface: #ffffff;
   --surface-warm: #f3eee4;
-  --surface-subtle: #efeae0;
-  --ink: #1c1917;
-  --ink-secondary: #57534e;
-  --ink-muted: #8a837a;
-  --border: #e6dfd3;
-  --border-strong: #d4cab9;
+  --surface-subtle: #ede7dc;
+  --ink: #221f1c;
+  --ink-secondary: #5c564f;
+  --ink-muted: #8f877d;
+  --border: #e9e2d6;
+  --border-strong: #d8cfc0;
 
-  --brand: #1b4d3e;        /* Deep Editorial Forest Sage */
-  --brand-light: #286a56;
-  --accent: #2d628c;       /* Calm Slate Blue */
-  --accent-soft: #eef4f9;
-  --emerald: #1e7a56;
-  --emerald-soft: #ebf7f1;
-  --amber: #c26d15;
-  --amber-soft: #fdf4e4;
-  --coral: #c94545;
-  --coral-soft: #fceeee;
+  --brand: #2c6652;        /* Fresh Editorial Forest Sage */
+  --brand-light: #397d65;
+  --accent: #3a6b88;       /* Calm Editorial Slate */
+  --accent-soft: #eef4f7;
+  --emerald: #2c6652;
+  --emerald-soft: #edf5f1;
+  --amber: #c77b28;
+  --amber-soft: #fbf3e6;
+  --coral: #c95645;
+  --coral-soft: #fcefed;
 
   --radius-sm: 12px;
   --radius-md: 16px;
@@ -1367,16 +1367,16 @@ html, body {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 18px 22px;
-  border-radius: 26px;
-  background: linear-gradient(135deg, #fffdf9 0%, #f4eee3 100%);
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   position: relative;
   overflow: hidden;
 }
 [data-theme="dark"] .mascot-hero-card {
-  background: linear-gradient(135deg, #24211d 0%, #1d1b18 100%);
+  background: var(--surface);
 }
 .mascot-avatar-wrap {
   width: 82px;
@@ -1466,15 +1466,20 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
+  padding: 13px 18px;
   border-radius: 18px;
-  background: var(--brand);
-  color: #fffdf9;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 20px rgba(27, 77, 62, 0.18);
+  background: var(--emerald-soft);
+  border: 1px solid #d4e6dc;
+  color: var(--brand);
+  margin-bottom: 26px;
+}
+[data-theme="dark"] .path-unit-header {
+  background: rgba(45, 122, 98, 0.16);
+  border-color: rgba(45, 122, 98, 0.34);
+  color: #8fd4b8;
 }
 .path-unit-header strong { font-size: 0.96rem; font-weight: 800; }
-.path-unit-header span { font-size: 0.78rem; opacity: 0.85; font-weight: 600; }
+.path-unit-header span { font-size: 0.78rem; color: var(--ink-secondary); font-weight: 600; }
 
 .lesson-path-track {
   width: 100%;
