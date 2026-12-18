@@ -16,8 +16,6 @@ let activeTab = 'learn';
 let libraryFilter = 'ALL';
 let libraryQuery = '';
 let toastTimer = null;
-
-// Active Practice Session state
 let session = null;
 
 function applyThemeAndAudio() {
@@ -34,7 +32,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
 }
 
 function refreshIcons() {
@@ -56,10 +54,8 @@ function syncHeaderAndNav() {
   proBtn.classList.toggle('active', state.isPro);
   $('hdr-pro-label').textContent = state.isPro ? 'PRO' : 'Pro';
 
-  $('rail-pro-status').textContent = state.isPro ? 'Lexi Pro ใช้งานอยู่' : 'อัปเกรด Lexi Pro';
-  $('rail-pro-desc').textContent = state.isPro
-    ? 'ปลดล็อกครบทุกระดับ A1–C2 และโหมดพิมพ์แล้ว'
-    : 'ปลดล็อกระดับ B2–C2 และโหมดพิมพ์สะกดคำ';
+  $('rail-pro-status').textContent = state.isPro ? 'Lexi Pro' : 'อัปเกรด Pro';
+  $('rail-pro-desc').textContent = state.isPro ? 'เปิดครบ A1–C2' : 'ปลดล็อก B2–C2';
 
   const revCount = getReviewWords().length;
   ['rail-review-badge', 'mob-review-badge'].forEach((id) => {
@@ -72,8 +68,8 @@ function syncHeaderAndNav() {
   const titles = {
     learn: 'เรียนรู้',
     library: 'คลังคำศัพท์',
-    review: 'ทบทวนคำศัพท์',
-    profile: 'โปรไฟล์และการตั้งค่า',
+    review: 'ทบทวน',
+    profile: 'โปรไฟล์',
   };
   $('top-view-title').textContent = titles[activeTab] || 'Lexi';
 
@@ -83,11 +79,14 @@ function syncHeaderAndNav() {
 }
 
 // =========================================================================
-// TAB 1: LEARN HOME (Daily Goal Ring + 4 Modes + CEFR A1–C2 Roadmap)
+// TAB 1: LEARN HOME (Clean, Spacious, Zero Clutter)
 // =========================================================================
 function renderLearnTab() {
   const root = $('view-root');
-  const currentLevel = CEFR_LEVELS.find((l) => l.id === state.selectedLevel) || CEFR_LEVELS[0];
+  const lvl = CEFR_LEVELS.find((l) => l.id === state.selectedLevel) || CEFR_LEVELS[0];
+  const lvlWords = getWordsByLevel(lvl.id);
+  const lvlStats = getLevelStats(state, lvlWords);
+
   const pctGoal = Math.min(100, Math.round((state.todayCount / state.dailyGoal) * 100));
   const circ = 2 * Math.PI * 26;
   const dashOffset = circ * (1 - pctGoal / 100);
@@ -105,93 +104,79 @@ function renderLearnTab() {
           <div class="ring-val">${pctGoal}%</div>
         </div>
         <div class="goal-info">
-          <h1>เป้าหมายวันนี้: ${state.todayCount} / ${state.dailyGoal} คำ</h1>
-          <p>กำลังฝึกระดับ <strong>${currentLevel.code} · ${currentLevel.thaiTitle}</strong></p>
+          <h1>วันนี้ ${state.todayCount} / ${state.dailyGoal} คำ</h1>
+          <p>${lvl.code} · ${lvl.thaiTitle}</p>
         </div>
       </div>
       <button class="btn-primary" id="btn-quick-start">
         <i data-lucide="play"></i>
-        <span>เริ่มฝึกทันที</span>
+        <span>เริ่มฝึก</span>
       </button>
     </section>
 
     <section>
       <div class="section-head">
-        <h2>โหมดฝึกฝน (${currentLevel.code})</h2>
-        <span>เลือกวิธีฝึกที่ถนัด</span>
+        <h2>ระดับ CEFR</h2>
+        <span>${lvlStats.mastered}/${lvlStats.total} คำ</span>
       </div>
-      <div class="modes-grid">
-        <button class="mode-card" data-mode="flashcard">
-          <div class="mode-icon"><i data-lucide="layers"></i></div>
-          <div>
-            <div class="mode-title">แฟลชการ์ด</div>
-            <div class="mode-sub">พลิกการ์ดจำศัพท์ + ฟังเสียง</div>
-          </div>
-        </button>
 
-        <button class="mode-card" data-mode="quiz">
-          <div class="mode-icon"><i data-lucide="check-square"></i></div>
-          <div>
-            <div class="mode-title">ควิซเลือกคำ</div>
-            <div class="mode-sub">ทดสอบความหมาย 4 ตัวเลือก</div>
-          </div>
-        </button>
+      <div class="level-pills" role="tablist">
+        ${CEFR_LEVELS.map((item) => {
+          const locked = item.pro && !state.isPro;
+          const active = item.id === lvl.id;
+          return `
+            <button class="lvl-pill ${active ? 'active' : ''}" data-level="${item.id}">
+              <span>${item.code === 'MY' ? 'หนังสือ' : item.code}</span>
+              ${locked ? '<i data-lucide="lock"></i>' : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
 
-        <button class="mode-card" data-mode="listen">
-          <div class="mode-icon"><i data-lucide="headphones"></i></div>
-          <div>
-            <div class="mode-title">ฝึกฟังเสียง</div>
-            <div class="mode-sub">ฟังสำเนียงแล้วจับคู่คำศัพท์</div>
+      <div class="card active-level-card" style="margin-top:10px">
+        <div class="level-badge" style="background:${lvl.bgSoft}; color:${lvl.accent}">
+          ${lvl.code}
+        </div>
+        <div class="level-info">
+          <div class="level-top-row">
+            <strong>${lvl.thaiTitle}</strong>
+            <span class="level-en-sub">${lvl.title}</span>
           </div>
-        </button>
-
-        <button class="mode-card" data-mode="typing">
-          ${!state.isPro ? '<span class="pro-pill mode-lock">PRO</span>' : ''}
-          <div class="mode-icon"><i data-lucide="keyboard"></i></div>
-          <div>
-            <div class="mode-title">พิมพ์สะกดคำ</div>
-            <div class="mode-sub">ฝึกจำแม่นระยะยาวแบบ Active</div>
+          <div class="level-prog-row">
+            <div class="mini-track">
+              <div class="mini-fill" style="width:${lvlStats.pct}%; background:${lvl.accent}"></div>
+            </div>
+            <span class="level-prog-txt">${lvlStats.pct}%</span>
           </div>
-        </button>
+        </div>
       </div>
     </section>
 
     <section>
       <div class="section-head">
-        <h2>ระดับภาษาอังกฤษมาตรฐาน CEFR</h2>
-        <span>ทั้งหมด ${ALL_WORDS.length} คำ</span>
+        <h2>เลือกโหมดฝึก</h2>
+        <span>${lvl.code}</span>
       </div>
-      <div class="level-list">
-        ${CEFR_LEVELS.map((lvl) => {
-          const words = getWordsByLevel(lvl.id);
-          const st = getLevelStats(state, words);
-          const locked = lvl.pro && !state.isPro;
-          const isSelected = state.selectedLevel === lvl.id;
-          return `
-            <button class="level-card ${isSelected ? 'selected' : ''}" data-level="${lvl.id}">
-              <div class="level-badge" style="background:${lvl.bgSoft}; color:${lvl.accent}">
-                ${lvl.code}
-              </div>
-              <div class="level-info">
-                <div class="level-top-row">
-                  <strong>${lvl.thaiTitle}</strong>
-                  <span class="level-en-sub">${lvl.title}</span>
-                  ${locked ? '<span class="pro-pill">PRO</span>' : ''}
-                </div>
-                <div class="level-desc">${lvl.subtitle}</div>
-                <div class="level-prog-row">
-                  <div class="mini-track">
-                    <div class="mini-fill" style="width:${st.pct}%; background:${lvl.accent}"></div>
-                  </div>
-                  <span class="level-prog-txt">${st.mastered}/${st.total} จำได้แล้ว</span>
-                </div>
-              </div>
-              <div class="level-right">
-                <i data-lucide="${locked ? 'lock' : 'chevron-right'}"></i>
-              </div>
-            </button>
-          `;
-        }).join('')}
+      <div class="modes-grid">
+        <button class="mode-card" data-mode="flashcard">
+          <div class="mode-icon"><i data-lucide="layers"></i></div>
+          <div class="mode-title">แฟลชการ์ด</div>
+        </button>
+
+        <button class="mode-card" data-mode="quiz">
+          <div class="mode-icon"><i data-lucide="check-square"></i></div>
+          <div class="mode-title">ควิซ 4 ตัวเลือก</div>
+        </button>
+
+        <button class="mode-card" data-mode="listen">
+          <div class="mode-icon"><i data-lucide="headphones"></i></div>
+          <div class="mode-title">ฝึกฟังเสียง</div>
+        </button>
+
+        <button class="mode-card" data-mode="typing">
+          <div class="mode-icon"><i data-lucide="keyboard"></i></div>
+          <div class="mode-title">พิมพ์ตามคำ</div>
+        </button>
       </div>
     </section>
   `;
@@ -201,31 +186,25 @@ function renderLearnTab() {
     startSession('quiz', state.selectedLevel);
   });
 
-  root.querySelectorAll('.mode-card').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      appAudio.playTap();
-      const mode = btn.dataset.mode;
-      if (mode === 'typing' && !state.isPro) {
-        openProModal();
-        return;
-      }
-      startSession(mode, state.selectedLevel);
-    });
-  });
-
-  root.querySelectorAll('.level-card').forEach((btn) => {
+  root.querySelectorAll('.lvl-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       appAudio.playTap();
       const lvlId = btn.dataset.level;
-      const lvl = CEFR_LEVELS.find((l) => l.id === lvlId);
-      if (lvl?.pro && !state.isPro) {
+      const target = CEFR_LEVELS.find((l) => l.id === lvlId);
+      if (target?.pro && !state.isPro) {
         openProModal();
         return;
       }
       state.selectedLevel = lvlId;
       saveState(state);
       renderLearnTab();
-      showToast(`เลือกหลักสูตร ${lvl.code} · ${lvl.thaiTitle}`);
+    });
+  });
+
+  root.querySelectorAll('.mode-card').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      appAudio.playTap();
+      startSession(btn.dataset.mode, state.selectedLevel);
     });
   });
 
@@ -233,13 +212,13 @@ function renderLearnTab() {
 }
 
 // =========================================================================
-// TAB 2: DICTIONARY / LIBRARY (Search + Level Chips + Audio + Bookmarks)
+// TAB 2: DICTIONARY / LIBRARY
 // =========================================================================
 function renderLibraryTab() {
   const root = $('view-root');
   const q = libraryQuery.trim().toLowerCase();
 
-  let list = ALL_WORDS.filter((w) => {
+  const list = ALL_WORDS.filter((w) => {
     if (libraryFilter === 'SAVED') return state.bookmarks.includes(w.id);
     if (libraryFilter !== 'ALL' && w.level !== libraryFilter) return false;
     if (!q) return true;
@@ -251,15 +230,15 @@ function renderLibraryTab() {
   });
 
   const filters = [
-    { id: 'ALL', label: `ทั้งหมด (${ALL_WORDS.length})` },
-    ...CEFR_LEVELS.map((l) => ({ id: l.id, label: l.code })),
-    { id: 'SAVED', label: `บันทึกไว้ (${state.bookmarks.length})` },
+    { id: 'ALL', label: 'ทั้งหมด' },
+    ...CEFR_LEVELS.map((l) => ({ id: l.id, label: l.code === 'MY' ? 'หนังสือ' : l.code })),
+    { id: 'SAVED', label: `บันทึก (${state.bookmarks.length})` },
   ];
 
   root.innerHTML = `
     <div class="search-box">
       <i data-lucide="search"></i>
-      <input type="text" id="dict-search-input" placeholder="ค้นหาคำศัพท์ภาษาอังกฤษ หรือความหมายไทย..." value="${libraryQuery.replace(/"/g, '&quot;')}" />
+      <input type="text" id="dict-search-input" placeholder="ค้นหาคำศัพท์..." value="${libraryQuery.replace(/"/g, '&quot;')}" />
     </div>
 
     <div class="filter-chips">
@@ -270,17 +249,15 @@ function renderLibraryTab() {
         .join('')}
     </div>
 
-    <div class="dict-list" id="dict-list">
+    <div class="dict-list">
       ${
         list.length === 0
-          ? `<div class="card" style="text-align:center;color:var(--ink-muted)">ไม่พบคำศัพท์ที่ค้นหา</div>`
+          ? `<div class="card" style="text-align:center;color:var(--ink-muted)">ไม่พบคำศัพท์</div>`
           : list
               .slice(0, 80)
               .map((w) => {
                 const lvl = CEFR_LEVELS.find((l) => l.id === w.level) || CEFR_LEVELS[0];
                 const saved = state.bookmarks.includes(w.id);
-                const p = state.progress[w.id];
-                const masteredDot = p?.status === 'mastered' ? ' · จำได้แล้ว' : '';
                 return `
                   <div class="dict-row">
                     <div class="dict-main">
@@ -292,13 +269,13 @@ function renderLibraryTab() {
                           <span class="dict-lvl" style="background:${lvl.bgSoft};color:${lvl.accent}">${lvl.code}</span>
                         </div>
                         <div class="dict-th">${w.th}</div>
-                        <div class="dict-reading">อ่านว่า: ${w.reading}${masteredDot}</div>
+                        <div class="dict-reading">${w.reading}</div>
                       </div>
                       <div class="dict-actions">
-                        <button class="icon-btn btn-say" data-speak="${w.speak}" title="ฟังเสียงออกเสียง">
+                        <button class="icon-btn btn-say" data-speak="${w.speak}" title="ฟังเสียง">
                           <i data-lucide="volume-2"></i>
                         </button>
-                        <button class="icon-btn btn-star ${saved ? 'star-active' : ''}" data-wid="${w.id}" title="บันทึกคำศัพท์">
+                        <button class="icon-btn btn-star ${saved ? 'star-active' : ''}" data-wid="${w.id}" title="บันทึก">
                           <i data-lucide="star"></i>
                         </button>
                       </div>
@@ -343,7 +320,7 @@ function renderLibraryTab() {
     btn.addEventListener('click', () => {
       const added = toggleBookmark(state, btn.dataset.wid);
       appAudio.playTap();
-      showToast(added ? 'บันทึกคำศัพท์แล้ว' : 'นำออกจากรายการบันทึกแล้ว');
+      showToast(added ? 'บันทึกแล้ว' : 'นำออกแล้ว');
       renderLibraryTab();
     });
   });
@@ -352,7 +329,7 @@ function renderLibraryTab() {
 }
 
 // =========================================================================
-// TAB 3: SMART SRS REVIEW (Weak Words + Bookmarks)
+// TAB 3: REVIEW (Compact & Direct)
 // =========================================================================
 function renderReviewTab() {
   const root = $('view-root');
@@ -360,68 +337,56 @@ function renderReviewTab() {
   const saved = ALL_WORDS.filter((w) => state.bookmarks.includes(w.id));
 
   root.innerHTML = `
-    <section class="card">
-      <div class="section-head" style="margin-bottom:6px">
-        <h2>คำที่ควรทบทวนซ้ำ (Spaced Repetition)</h2>
-        <span>${weak.length} คำ</span>
+    <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2 style="font-size:1rem">ต้องทบทวน</h2>
+        <span style="font-size:0.82rem;color:var(--ink-secondary)">${weak.length} คำ</span>
       </div>
-      <p style="font-size:0.84rem;color:var(--ink-secondary);margin-bottom:16px">
-        ระบบรวบรวมคำศัพท์ที่คุณเคยตอบผิดหรือกด "ยังไม่แม่น" ไว้ให้ทบทวนจนจำขึ้นใจ
-      </p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn-primary" id="btn-rev-flash" ${weak.length === 0 ? 'disabled style="opacity:0.45;cursor:not-allowed"' : ''}>
-          <i data-lucide="layers"></i> ทบทวนด้วยแฟลชการ์ด
+      <div style="display:flex;gap:8px">
+        <button class="btn-primary" id="btn-rev-flash" ${weak.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>
+          แฟลชการ์ด
         </button>
-        <button class="btn-secondary" id="btn-rev-quiz" ${weak.length < 4 ? 'disabled style="opacity:0.45;cursor:not-allowed"' : ''}>
-          <i data-lucide="check-square"></i> ทดสอบควิซคำอ่อน
+        <button class="btn-secondary" id="btn-rev-type" ${weak.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>
+          พิมพ์ตามคำ
         </button>
       </div>
     </section>
 
-    <section class="card">
-      <div class="section-head" style="margin-bottom:6px">
-        <h2>คำศัพท์ที่บันทึกไว้</h2>
-        <span>${saved.length} คำ</span>
+    <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2 style="font-size:1rem">บันทึกไว้</h2>
+        <span style="font-size:0.82rem;color:var(--ink-secondary)">${saved.length} คำ</span>
       </div>
-      <p style="font-size:0.84rem;color:var(--ink-secondary);margin-bottom:16px">
-        คำศัพท์ที่คุณกดติดดาวไว้จากหน้าคลังคำศัพท์
-      </p>
-      <button class="btn-secondary" id="btn-saved-flash" ${saved.length === 0 ? 'disabled style="opacity:0.45;cursor:not-allowed"' : ''}>
-        <i data-lucide="star"></i> ฝึกคำที่บันทึกไว้ (${saved.length} คำ)
+      <button class="btn-secondary" id="btn-saved-flash" ${saved.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>
+        เริ่มฝึก
       </button>
     </section>
 
     ${
       weak.length > 0
         ? `
-      <section>
-        <div class="section-head">
-          <h2>รายการคำที่ต้องทบทวน</h2>
-          <span>กดลำโพงเพื่อฟังเสียง</span>
-        </div>
-        <div class="dict-list">
-          ${weak
-            .slice(0, 20)
-            .map(
-              (w) => `
-            <div class="dict-row">
-              <div class="dict-main">
-                <div>
-                  <div class="dict-word-line">
-                    <span class="dict-en">${w.en}</span>
-                    <span class="dict-pos">${w.pos}</span>
-                  </div>
-                  <div class="dict-th">${w.th} · <span class="dict-reading">${w.reading}</span></div>
+      <section class="dict-list">
+        ${weak
+          .slice(0, 20)
+          .map(
+            (w) => `
+          <div class="dict-row">
+            <div class="dict-main">
+              <div>
+                <div class="dict-word-line">
+                  <span class="dict-en">${w.en}</span>
+                  <span class="dict-pos">${w.pos}</span>
                 </div>
-                <button class="icon-btn btn-say" data-speak="${w.speak}">
-                  <i data-lucide="volume-2"></i>
-                </button>
+                <div class="dict-th">${w.th}</div>
               </div>
+              <button class="icon-btn btn-say" data-speak="${w.speak}">
+                <i data-lucide="volume-2"></i>
+              </button>
             </div>
-          `
-            )
-            .join('')}
-        </div>
+          </div>
+        `
+          )
+          .join('')}
       </section>
     `
         : ''
@@ -430,9 +395,7 @@ function renderReviewTab() {
 
   if (weak.length > 0) {
     $('btn-rev-flash').addEventListener('click', () => startSession('flashcard', null, weak));
-  }
-  if (weak.length >= 4) {
-    $('btn-rev-quiz').addEventListener('click', () => startSession('quiz', null, weak));
+    $('btn-rev-type').addEventListener('click', () => startSession('typing', null, weak));
   }
   if (saved.length > 0) {
     $('btn-saved-flash').addEventListener('click', () => startSession('flashcard', null, saved));
@@ -445,7 +408,7 @@ function renderReviewTab() {
 }
 
 // =========================================================================
-// TAB 4: PROFILE, CEFR STATS & MINIMALIST SETTINGS
+// TAB 4: PROFILE & MINIMALIST SETTINGS
 // =========================================================================
 function renderProfileTab() {
   const root = $('view-root');
@@ -457,49 +420,38 @@ function renderProfileTab() {
     <div class="stats-grid">
       <div class="stat-box">
         <div class="stat-val">${masteredCount}</div>
-        <div class="stat-lbl">คำที่จำได้แล้ว</div>
+        <div class="stat-lbl">จำได้แล้ว</div>
       </div>
       <div class="stat-box">
         <div class="stat-val">${state.streakDays} วัน</div>
-        <div class="stat-lbl">ฝึกต่อเนื่อง</div>
+        <div class="stat-lbl">สตรีค</div>
       </div>
       <div class="stat-box">
         <div class="stat-val">${state.xp.toLocaleString()}</div>
-        <div class="stat-lbl">XP สะสม</div>
+        <div class="stat-lbl">XP</div>
       </div>
       <div class="stat-box">
         <div class="stat-val">${accuracy}%</div>
-        <div class="stat-lbl">ความแม่นยำ</div>
+        <div class="stat-lbl">แม่นยำ</div>
       </div>
     </div>
 
-    <section class="card">
-      <div class="section-head">
-        <h2>แผนการใช้งาน</h2>
+    <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px">
         <span class="pro-pill" style="${state.isPro ? '' : 'background:var(--ink-muted)'}">
-          ${state.isPro ? 'LEXI PRO' : 'FREE PLAN'}
+          ${state.isPro ? 'PRO' : 'FREE'}
         </span>
+        <strong style="font-size:0.94rem">${state.isPro ? 'Lexi Pro' : 'แพ็กเกจฟรี'}</strong>
       </div>
-      <p style="font-size:0.84rem;color:var(--ink-secondary);margin-bottom:14px">
-        ${
-          state.isPro
-            ? 'คุณกำลังใช้งาน Lexi Pro (โหมดเดโม) — ปลดล็อกระดับ A1–C2, โหมดพิมพ์สะกดคำ และหัวใจไม่จำกัดแล้ว'
-            : 'แพ็กเกจฟรีใช้งานได้เต็มที่ในระดับ A1–B1 และคลังหนังสือ 60 คำ อัปเกรดเพื่อปลดล็อก B2–C2 และโหมดพิมพ์สะกดคำ'
-        }
-      </p>
       <button class="btn-primary" id="prof-open-pro">
-        <i data-lucide="crown"></i> ${state.isPro ? 'จัดการสิทธิ์ Lexi Pro' : 'ดูสิทธิ์และทดลองใช้ Lexi Pro ฟรี'}
+        ${state.isPro ? 'จัดการ' : 'อัปเกรด Pro'}
       </button>
     </section>
 
     <section class="card">
-      <div class="section-head"><h2>การตั้งค่าแอป</h2></div>
       <div class="settings-list">
         <div class="setting-row">
-          <div>
-            <h4>ธีมหน้าจอ</h4>
-            <p>เลือกโหมดสว่างอ่านสบายตา หรือโหมดมืด</p>
-          </div>
+          <h4>ธีม</h4>
           <div class="seg-control">
             <button class="seg-btn ${state.theme === 'light' ? 'active' : ''}" data-theme-set="light">สว่าง</button>
             <button class="seg-btn ${state.theme === 'dark' ? 'active' : ''}" data-theme-set="dark">มืด</button>
@@ -507,10 +459,7 @@ function renderProfileTab() {
         </div>
 
         <div class="setting-row">
-          <div>
-            <h4>สำเนียงเสียงภาษาอังกฤษ</h4>
-            <p>สลับระหว่างสำเนียงอเมริกันและอังกฤษ</p>
-          </div>
+          <h4>สำเนียง</h4>
           <div class="seg-control">
             <button class="seg-btn ${state.accent === 'en-US' ? 'active' : ''}" data-accent-set="en-US">US</button>
             <button class="seg-btn ${state.accent === 'en-GB' ? 'active' : ''}" data-accent-set="en-GB">UK</button>
@@ -518,25 +467,19 @@ function renderProfileTab() {
         </div>
 
         <div class="setting-row">
-          <div>
-            <h4>เป้าหมายรายวัน</h4>
-            <p>จำนวนคำศัพท์ที่ต้องการฝึกต่อวัน</p>
-          </div>
+          <h4>เป้าหมาย/วัน</h4>
           <div class="seg-control">
             ${[10, 20, 30]
               .map(
                 (n) =>
-                  `<button class="seg-btn ${state.dailyGoal === n ? 'active' : ''}" data-goal-set="${n}">${n} คำ</button>`
+                  `<button class="seg-btn ${state.dailyGoal === n ? 'active' : ''}" data-goal-set="${n}">${n}</button>`
               )
               .join('')}
           </div>
         </div>
 
         <div class="setting-row">
-          <div>
-            <h4>เสียงเอฟเฟกต์การตอบ</h4>
-            <p>เสียงติ๊งเบา ๆ เมื่อตอบถูกหรือพลิกการ์ด</p>
-          </div>
+          <h4>เสียงเอฟเฟกต์</h4>
           <div class="seg-control">
             <button class="seg-btn ${state.soundEnabled ? 'active' : ''}" data-sound-set="1">เปิด</button>
             <button class="seg-btn ${!state.soundEnabled ? 'active' : ''}" data-sound-set="0">ปิด</button>
@@ -544,10 +487,7 @@ function renderProfileTab() {
         </div>
 
         <div class="setting-row">
-          <div>
-            <h4>รีเซ็ตข้อมูลการเรียน</h4>
-            <p>ล้างสถิติคำที่จำได้และเริ่มนับใหม่</p>
-          </div>
+          <h4>รีเซ็ตข้อมูล</h4>
           <button class="btn-secondary" id="prof-reset-btn" style="color:var(--coral)">รีเซ็ต</button>
         </div>
       </div>
@@ -570,7 +510,7 @@ function renderProfileTab() {
       state.accent = b.dataset.accentSet;
       saveState(state);
       applyThemeAndAudio();
-      appAudio.speak('Good morning', false);
+      appAudio.speak('Hello', false);
       renderProfileTab();
     });
   });
@@ -580,7 +520,6 @@ function renderProfileTab() {
       state.dailyGoal = Number(b.dataset.goalSet);
       saveState(state);
       renderProfileTab();
-      showToast(`ตั้งเป้าหมายวันละ ${state.dailyGoal} คำแล้ว`);
     });
   });
 
@@ -599,7 +538,7 @@ function renderProfileTab() {
     applyThemeAndAudio();
     syncHeaderAndNav();
     renderProfileTab();
-    showToast('รีเซ็ตข้อมูลการเรียนเรียบร้อยแล้ว');
+    showToast('รีเซ็ตแล้ว');
   });
 
   refreshIcons();
@@ -614,11 +553,11 @@ function renderActiveTab() {
 }
 
 // =========================================================================
-// PRACTICE SESSION ENGINE (Flashcards, Quiz, Listening, Typing Recall)
+// PRACTICE SESSION ENGINE
 // =========================================================================
 function startSession(mode, levelId, customPool = null) {
-  if (!state.isPro && state.hearts <= 0 && mode !== 'flashcard') {
-    showToast('หัวใจหมดแล้ว — ฝึกแฟลชการ์ดเพื่อเติมหัวใจฟรี หรือทดลอง Lexi Pro');
+  if (!state.isPro && state.hearts <= 0 && mode !== 'flashcard' && mode !== 'typing') {
+    showToast('หัวใจหมดแล้ว — ฝึกแฟลชการ์ดเพื่อเติมหัวใจ');
     openProModal();
     return;
   }
@@ -626,7 +565,6 @@ function startSession(mode, levelId, customPool = null) {
   const sourcePool = customPool || getWordsByLevel(levelId || state.selectedLevel);
   if (!sourcePool || sourcePool.length === 0) return;
 
-  // Prioritize unmastered words first for genuine SRS progression!
   const sorted = [...sourcePool].sort((a, b) => {
     const sa = state.progress[a.id]?.status === 'mastered' ? 1 : 0;
     const sb = state.progress[b.id]?.status === 'mastered' ? 1 : 0;
@@ -644,7 +582,7 @@ function startSession(mode, levelId, customPool = null) {
     correct: 0,
     flipped: false,
     answered: false,
-    hintReveal: 1,
+    advanceTimer: null,
   };
 
   $('session-view').classList.remove('hidden');
@@ -652,6 +590,7 @@ function startSession(mode, levelId, customPool = null) {
 }
 
 function closeSession() {
+  if (session?.advanceTimer) clearTimeout(session.advanceTimer);
   session = null;
   $('session-view').classList.add('hidden');
   renderActiveTab();
@@ -680,7 +619,7 @@ function renderSessionStep() {
   if (session.mode === 'flashcard') renderFlashcardStep(word);
   else if (session.mode === 'quiz') renderQuizStep(word, false);
   else if (session.mode === 'listen') renderQuizStep(word, true);
-  else if (session.mode === 'typing') renderTypingStep(word);
+  else if (session.mode === 'typing') renderCopyTypingStep(word);
 }
 
 function renderFlashcardStep(w) {
@@ -697,21 +636,21 @@ function renderFlashcardStep(w) {
           <div class="fc-reading">${w.reading}</div>
           <div class="audio-controls">
             <button class="btn-secondary" id="fc-say-normal"><i data-lucide="volume-2"></i> ปกติ</button>
-            <button class="btn-secondary" id="fc-say-slow"><i data-lucide="gauge"></i> ช้า 0.7x</button>
+            <button class="btn-secondary" id="fc-say-slow"><i data-lucide="gauge"></i> ช้า</button>
           </div>
-          <div class="fc-hint">แตะที่การ์ดเพื่อดูความหมายและตัวอย่างประโยค</div>
+          <div class="fc-hint">แตะเพื่อพลิก</div>
         </div>
 
         <div class="fc-face fc-back">
-          <span class="dict-pos">${w.en} (${w.pos})</span>
+          <span class="dict-pos">${w.en}</span>
           <div class="fc-th">${w.th}</div>
           ${
             w.exEn
               ? `<div class="fc-example"><strong>${w.exEn}</strong><span>${w.exTh}</span></div>`
-              : `<div class="fc-example"><span>${w.exTh}</span></div>`
+              : ''
           }
           <div class="audio-controls">
-            <button class="btn-secondary" id="fc-say-ex"><i data-lucide="volume-2"></i> ฟัง${w.exEn ? 'ประโยค' : 'คำศัพท์'}</button>
+            <button class="btn-secondary" id="fc-say-ex"><i data-lucide="volume-2"></i> ฟังเสียง</button>
           </div>
         </div>
       </div>
@@ -739,7 +678,6 @@ function renderFlashcardStep(w) {
   $('fc-again').addEventListener('click', () => {
     appAudio.playTap();
     recordWordResult(state, w.id, false);
-    // Refill 1 heart gently on flashcard practice so free users can always recover!
     if (!state.isPro && state.hearts < 5) state.hearts = Math.min(5, state.hearts + 1);
     saveState(state);
     session.index++;
@@ -771,28 +709,27 @@ function renderQuizStep(w, isListening) {
 
   body.innerHTML = `
     <div class="prompt-card">
-      <div class="prompt-eyebrow">${isListening ? 'ฟังเสียงแล้วเลือกคำที่ถูกต้อง' : 'เลือกความหมายที่ถูกต้อง'}</div>
       ${
         isListening
           ? `
-        <button class="listen-big-btn" id="q-listen-big" title="กดฟังเสียง">
+        <button class="listen-big-btn" id="q-listen-big" title="ฟังเสียง">
           <i data-lucide="volume-2"></i>
         </button>
         <button class="btn-secondary" id="q-listen-slow" style="margin-top:6px">
-          <i data-lucide="gauge"></i> ฟังช้าลง 0.7x
+          <i data-lucide="gauge"></i> ช้า 0.7x
         </button>
       `
           : `
         <div class="fc-word" style="font-size:1.85rem">${w.en}</div>
         ${w.ipa ? `<div class="fc-ipa">${w.ipa}</div>` : ''}
         <button class="btn-secondary" id="q-listen-big" style="margin-top:4px">
-          <i data-lucide="volume-2"></i> ฟังเสียงอ่าน
+          <i data-lucide="volume-2"></i> ฟังเสียง
         </button>
       `
       }
     </div>
 
-    <div class="quiz-options" id="quiz-options">
+    <div class="quiz-options">
       ${options
         .map(
           (opt) => `
@@ -836,8 +773,8 @@ function renderQuizStep(w, isListening) {
       $('quiz-feedback-slot').innerHTML = `
         <div class="feedback-bar ${isRight ? 'ok' : 'no'}">
           <div class="fb-text">
-            <strong>${isRight ? 'ถูกต้อง! +10 XP' : `คำตอบคือ: ${w.en} — ${w.th}`}</strong>
-            <span>${w.exEn || `อ่านว่า: ${w.reading}`}</span>
+            <strong>${isRight ? 'ถูกต้อง +10 XP' : `${w.en} — ${w.th}`}</strong>
+            <span>${w.exEn || w.reading}</span>
           </div>
           <button class="btn-primary" id="btn-q-next">ถัดไป</button>
         </div>
@@ -858,80 +795,109 @@ function renderQuizStep(w, isListening) {
   refreshIcons();
 }
 
-function renderTypingStep(w) {
+// =========================================================================
+// GUIDED COPY-TYPING MODE:
+// Shows full English word -> type letter-by-letter -> auto-speaks & advances!
+// =========================================================================
+function renderCopyTypingStep(w) {
   const body = $('session-body');
-  session.answered = false;
-  session.hintReveal = 1;
+  const target = w.en;
+  const targetLower = target.toLowerCase();
+  let typedLen = 0;
+  let completed = false;
 
-  const buildMask = () =>
-    w.en
+  const renderChars = (wrongFlash = false) => {
+    const el = $('copy-word-display');
+    if (!el) return;
+    el.classList.toggle('complete', completed);
+    el.innerHTML = target
       .split('')
-      .map((ch, idx) => (ch === ' ' || idx < session.hintReveal ? ch : '_'))
-      .join(' ');
+      .map((ch, idx) => {
+        const isSpace = ch === ' ';
+        let cls = 'cw-char';
+        if (isSpace) cls += ' space';
+        if (idx < typedLen) cls += ' done';
+        else if (idx === typedLen && !completed) cls += wrongFlash ? ' wrong' : ' curr';
+        return `<span class="${cls}">${isSpace ? '&nbsp;' : ch}</span>`;
+      })
+      .join('');
+  };
 
   body.innerHTML = `
     <div class="prompt-card">
-      <div class="prompt-eyebrow">พิมพ์สะกดคำภาษาอังกฤษ (Active Recall)</div>
-      <div class="fc-th">${w.th}</div>
-      <div class="fc-reading">${w.pos} · อ่านว่า ${w.reading}</div>
-      <div class="masked-hint" id="typing-mask">${buildMask()}</div>
-      <div class="audio-controls">
-        <button class="btn-secondary" id="t-say"><i data-lucide="volume-2"></i> ฟังเสียง</button>
-        <button class="btn-secondary" id="t-hint"><i data-lucide="lightbulb"></i> ใบ้เพิ่ม 1 ตัว</button>
-      </div>
+      <span class="dict-pos">${w.pos} · ${w.level}</span>
+      <div class="copy-word-display" id="copy-word-display"></div>
+      <div class="fc-th" style="font-size:1.25rem">${w.th}</div>
+      ${w.ipa ? `<div class="fc-ipa">${w.ipa} · ${w.reading}</div>` : `<div class="fc-ipa">${w.reading}</div>`}
+      ${w.exEn ? `<div class="fc-example"><strong>${w.exEn}</strong><span>${w.exTh}</span></div>` : ''}
     </div>
 
-    <form class="typing-input-wrap" id="typing-form">
-      <input class="typing-input" id="typing-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="พิมพ์คำภาษาอังกฤษ..." />
-      <button type="submit" class="btn-primary">ตรวจคำตอบ</button>
-    </form>
-
-    <div id="typing-feedback-slot"></div>
+    <input
+      class="copy-type-input"
+      id="copy-type-input"
+      type="text"
+      autocomplete="off"
+      autocapitalize="none"
+      autocorrect="off"
+      spellcheck="false"
+      placeholder="พิมพ์ตามตัวอักษร..."
+    />
   `;
 
-  const inp = $('typing-input');
+  renderChars(false);
+  const inp = $('copy-type-input');
   inp.focus();
 
-  $('t-say').addEventListener('click', () => appAudio.speak(w.speak, false));
-  $('t-hint').addEventListener('click', () => {
-    session.hintReveal = Math.min(w.en.length - 1, session.hintReveal + 1);
-    $('typing-mask').textContent = buildMask();
-    appAudio.playTap();
-    inp.focus();
-  });
+  inp.addEventListener('input', () => {
+    if (completed) return;
+    const raw = inp.value;
+    if (!raw) return;
 
-  $('typing-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (session.answered) return;
-    const val = inp.value.trim().toLowerCase();
-    if (!val) return;
-    session.answered = true;
-    inp.disabled = true;
-
-    const isRight = val === w.en.toLowerCase();
-    recordWordResult(state, w.id, isRight);
-    if (isRight) {
-      session.correct++;
-      appAudio.playSuccess();
-      appAudio.speak(w.speak, false);
-    } else {
-      appAudio.playError();
+    // Inspect newest character(s) typed cleanly for both PC & mobile keyboards
+    const expectedPrefix = targetLower.slice(0, typedLen);
+    let candidate = raw.toLowerCase();
+    // Strip already accepted prefix if user kept typing continuously
+    if (candidate.startsWith(expectedPrefix)) {
+      candidate = candidate.slice(expectedPrefix.length);
     }
-    updateSessionHeader();
 
-    $('typing-feedback-slot').innerHTML = `
-      <div class="feedback-bar ${isRight ? 'ok' : 'no'}">
-        <div class="fb-text">
-          <strong>${isRight ? 'สะกดถูกต้องเป๊ะ! +10 XP' : `คำที่ถูกต้องคือ: ${w.en}`}</strong>
-          <span>${w.exEn || w.th}</span>
-        </div>
-        <button class="btn-primary" id="btn-t-next">ถัดไป</button>
-      </div>
-    `;
-    $('btn-t-next').addEventListener('click', () => {
-      session.index++;
-      renderSessionStep();
-    });
+    let hadWrong = false;
+    for (const ch of candidate) {
+      if (typedLen >= targetLower.length) break;
+      // Auto-skip punctuation like comma/period if user types space or next letter
+      while (typedLen < targetLower.length && /[,.'-]/.test(targetLower[typedLen]) && ch !== targetLower[typedLen]) {
+        typedLen++;
+      }
+      if (ch === targetLower[typedLen]) {
+        typedLen++;
+        appAudio.playTap();
+      } else {
+        hadWrong = true;
+        appAudio.playError();
+        break;
+      }
+    }
+
+    // Keep input synced strictly to valid accepted prefix
+    inp.value = target.slice(0, typedLen);
+    renderChars(hadWrong);
+
+    if (typedLen >= targetLower.length) {
+      completed = true;
+      inp.disabled = true;
+      renderChars(false);
+      recordWordResult(state, w.id, true);
+      session.correct++;
+      updateSessionHeader();
+      appAudio.playSuccess();
+      // Read the completed English word aloud cleanly, then auto-advance!
+      appAudio.speak(w.speak, false);
+      session.advanceTimer = setTimeout(() => {
+        if (!session) return;
+        session.index++;
+        renderSessionStep();
+      }, 980);
+    }
   });
 
   refreshIcons();
@@ -948,16 +914,15 @@ function renderSessionSummary() {
   $('session-body').innerHTML = `
     <div class="summary-card">
       <div class="summary-badge"><i data-lucide="award"></i></div>
-      <h2>ฝึกจบรอบเรียบร้อย!</h2>
-      <p style="font-size:0.86rem;color:var(--ink-secondary)">ความสม่ำเสมอวันละนิดช่วยให้จำคำศัพท์ได้ยาวนาน</p>
+      <h2>ฝึกจบแล้ว</h2>
       <div class="summary-stats">
-        <div class="sum-pill"><strong>${pct}%</strong><span>ความแม่นยำ</span></div>
-        <div class="sum-pill"><strong>+${xpGain}</strong><span>XP ที่ได้รับ</span></div>
-        <div class="sum-pill"><strong>${state.streakDays} วัน</strong><span>สตรีคต่อเนื่อง</span></div>
+        <div class="sum-pill"><strong>${pct}%</strong><span>แม่นยำ</span></div>
+        <div class="sum-pill"><strong>+${xpGain}</strong><span>XP</span></div>
+        <div class="sum-pill"><strong>${state.streakDays} วัน</strong><span>สตรีค</span></div>
       </div>
       <div style="display:flex;gap:10px;width:100%;margin-top:6px">
         <button class="btn-secondary" id="sum-retry" style="flex:1">ฝึกอีกครั้ง</button>
-        <button class="btn-primary" id="sum-done" style="flex:1">กลับหน้าหลัก</button>
+        <button class="btn-primary" id="sum-done" style="flex:1">เสร็จสิ้น</button>
       </div>
     </div>
   `;
@@ -971,13 +936,11 @@ function renderSessionSummary() {
 }
 
 // =========================================================================
-// FREEMIUM PRO MODAL (With Clean Demo Toggle)
+// FREEMIUM PRO MODAL
 // =========================================================================
 function openProModal() {
   const btn = $('btn-toggle-demo-pro');
-  btn.textContent = state.isPro
-    ? 'สลับกลับไปแพ็กเกจฟรี (Free Plan)'
-    : 'ทดลองเปิดใช้งาน Lexi Pro ฟรี (โหมดเดโม)';
+  btn.textContent = state.isPro ? 'กลับไปใช้แบบฟรี' : 'ทดลองใช้ Pro ฟรี';
   $('pro-modal').classList.remove('hidden');
   refreshIcons();
 }
@@ -986,9 +949,6 @@ function closeProModal() {
   $('pro-modal').classList.add('hidden');
 }
 
-// =========================================================================
-// GLOBAL BINDINGS & INIT
-// =========================================================================
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
     appAudio.playTap();
@@ -1005,11 +965,7 @@ $('pro-modal').addEventListener('click', (e) => {
   if (e.target === $('pro-modal')) closeProModal();
 });
 $('hdr-hearts-btn').addEventListener('click', () => {
-  if (state.isPro) {
-    showToast('Lexi Pro: หัวใจไม่จำกัด!');
-  } else {
-    showToast(`เหลือหัวใจ ${state.hearts}/5 ดวง (ฝึกแฟลชการ์ดเติมหัวใจฟรีได้)`);
-  }
+  showToast(state.isPro ? 'หัวใจไม่จำกัด' : `หัวใจ ${state.hearts}/5`);
 });
 
 $('btn-toggle-demo-pro').addEventListener('click', () => {
@@ -1018,11 +974,7 @@ $('btn-toggle-demo-pro').addEventListener('click', () => {
   saveState(state);
   closeProModal();
   appAudio.playComplete();
-  showToast(
-    state.isPro
-      ? 'เปิดใช้งาน Lexi Pro (เดโม) แล้ว — ปลดล็อกครบ A1–C2!'
-      : 'สลับกลับไปใช้แพ็กเกจฟรีแล้ว'
-  );
+  showToast(state.isPro ? 'เปิด Lexi Pro แล้ว' : 'สลับเป็นแบบฟรีแล้ว');
   renderActiveTab();
 });
 

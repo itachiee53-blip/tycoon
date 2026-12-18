@@ -346,16 +346,16 @@ html, body {
 .icon-btn:hover { background: var(--surface-subtle); }
 .icon-btn svg { width: 18px; height: 18px; }
 
-/* 4 Practice Modes Grid */
+/* 4 Practice Modes Grid (Spacious 2x2 Minimalist) */
 .modes-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 .mode-card {
   position: relative;
   text-align: left;
-  padding: 15px 14px;
+  padding: 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
@@ -363,8 +363,8 @@ html, body {
   font-family: inherit;
   transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
 }
 .mode-card:hover {
   border-color: var(--border-strong);
@@ -372,22 +372,58 @@ html, body {
   transform: translateY(-1px);
 }
 .mode-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   background: var(--surface-subtle);
   color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
-.mode-icon svg { width: 18px; height: 18px; }
-.mode-title { font-size: 0.88rem; font-weight: 700; color: var(--ink); }
-.mode-sub { font-size: 0.74rem; color: var(--ink-secondary); line-height: 1.35; }
-.mode-lock {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+.mode-icon svg { width: 19px; height: 19px; }
+.mode-title { font-size: 0.92rem; font-weight: 700; color: var(--ink); }
+
+/* Compact Horizontal CEFR Level Selector + Focused Active Level Card */
+.level-pills {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.level-pills::-webkit-scrollbar { display: none; }
+.lvl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.lvl-pill svg { width: 13px; height: 13px; color: var(--amber); }
+.lvl-pill:hover { border-color: var(--border-strong); color: var(--ink); }
+.lvl-pill.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--surface);
+}
+.lvl-pill.active svg { color: #fbbf24; }
+
+.active-level-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
 }
 
 /* CEFR Level Roadmap List */
@@ -801,32 +837,67 @@ html, body {
 .fb-text strong { font-size: 0.92rem; display: block; }
 .fb-text span { font-size: 0.78rem; color: var(--ink-secondary); }
 
-/* Typing Mode */
-.typing-input-wrap {
+/* Guided Copy-Typing Mode (Letter-by-Letter Highlighting) */
+.copy-word-display {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin: 8px 0 4px;
+  font-family: 'Plus Jakarta Sans', monospace;
+  font-size: clamp(1.7rem, 5vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  user-select: none;
 }
-.typing-input {
-  flex: 1;
-  padding: 14px 16px;
+.cw-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0.68em;
+  padding: 2px 3px;
+  border-radius: 7px;
+  color: var(--ink-muted);
+  transition: color 0.1s ease, background 0.1s ease, transform 0.08s ease;
+}
+.cw-char.space { min-width: 0.45em; }
+.cw-char.done {
+  color: var(--emerald);
+  background: var(--emerald-soft);
+}
+.cw-char.curr {
+  color: var(--ink);
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2.5px 0 var(--accent);
+}
+.cw-char.wrong {
+  color: var(--coral);
+  background: var(--coral-soft);
+  animation: cwShake 0.24s ease;
+}
+.copy-word-display.complete .cw-char {
+  color: var(--emerald);
+  background: var(--emerald-soft);
+}
+@keyframes cwShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.copy-type-input {
+  width: 100%;
+  padding: 13px 16px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border);
   background: var(--surface);
   color: var(--ink);
   font-family: inherit;
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  text-align: center;
   outline: none;
 }
-.typing-input:focus { border-color: var(--accent); }
-.masked-hint {
-  font-family: 'Plus Jakarta Sans', monospace;
-  font-size: 1.15rem;
-  letter-spacing: 0.18em;
-  color: var(--ink-muted);
-  font-weight: 700;
-}
+.copy-type-input:focus { border-color: var(--accent); }
 
 /* Session Complete */
 .summary-card {
