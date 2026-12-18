@@ -3,246 +3,182 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>ZOMBIE SHOOTER — เกมยิงซอมบี้คำศัพท์ 3D</title>
+  <title>Lexi — แอปฝึกคำศัพท์ภาษาอังกฤษ CEFR A1–C2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- Mobile Portrait -> Landscape Prompt -->
-  <div id="rotate-overlay" class="rotate-overlay">
-    <div class="rotate-card">
-      <div class="rotate-icon"><i data-lucide="smartphone"></i></div>
-      <h2>หมุนหน้าจอเป็นแนวนอนเพื่อชมฉาก 3D เต็มตา</h2>
-      <p>หน้าเริ่มเกมออกแบบเป็นมุมกว้างแบบเกม PC และมือถือแนวนอน</p>
-      <div class="rotate-actions">
-        <button class="k-btn green sm" id="btn-lock-landscape"><i data-lucide="maximize-2" class="ic-xs"></i> เปิดเต็มจอแนวนอน</button>
-        <button class="k-btn grey sm" id="btn-dismiss-rotate">ดูต่อในแนวตั้ง</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Loading Splash -->
-  <div id="loading-overlay" class="loading-overlay">
-    <div class="loading-box">
-      <div class="load-tag">KENNEY 3D CITY ENGINE</div>
-      <h2>กำลังโหลดเมืองร้าง ตัวละคร และซอมบี้ 3D...</h2>
-      <div class="load-bar-track"><div class="load-bar-fill" id="load-bar-fill"></div></div>
-      <p id="load-pct-txt">0%</p>
-    </div>
-  </div>
-
-  <!-- Fullscreen Locked 3D City Diorama -->
-  <div id="title-stage"></div>
-
-  <!-- === START SCREEN OVERLAY === -->
-  <main id="title-screen" class="title-screen">
-    <div class="left-menu-column">
-      <!-- Giant 3D Golden-Orange Stacked English Title (Clean, no Thai subtitle) -->
-      <div class="hero-logo" aria-label="ZOMBIE SHOOTER">
-        <div class="logo-line top" data-text="ZOMBIE">ZOMBIE</div>
-        <div class="logo-line bottom" data-text="SHOOTER">SHOOTER</div>
+  <div class="app-shell">
+    <!-- Desktop Left Rail / Mobile Hidden -->
+    <aside class="side-rail" aria-label="เมนูหลัก">
+      <div class="brand-lockup">
+        <div class="brand-mark">L</div>
+        <div>
+          <div class="brand-name">Lexi</div>
+          <div class="brand-tag">English CEFR</div>
+        </div>
       </div>
 
-      <!-- Left Translucent Dark Menu Card with 4 Stacked Kenney Buttons -->
-      <nav class="menu-card" aria-label="เมนูหลัก">
-        <button class="k-btn green menu-btn" id="btn-play">
-          <i data-lucide="play" class="ic-md"></i>
-          <span>เริ่มเกม</span>
+      <nav class="rail-nav">
+        <button class="nav-item active" data-tab="learn">
+          <i data-lucide="compass"></i>
+          <span>เรียนรู้</span>
         </button>
-        <button class="k-btn yellow menu-btn" id="btn-shop">
-          <i data-lucide="shopping-bag" class="ic-md"></i>
-          <span>ร้านค้า</span>
-        </button>
-        <button class="k-btn blue menu-btn" id="btn-vocab">
-          <i data-lucide="book-open" class="ic-md"></i>
+        <button class="nav-item" data-tab="library">
+          <i data-lucide="book-open"></i>
           <span>คลังคำศัพท์</span>
         </button>
-        <button class="k-btn red menu-btn" id="btn-settings">
-          <i data-lucide="settings" class="ic-md"></i>
-          <span>ตั้งค่า</span>
+        <button class="nav-item" data-tab="review">
+          <i data-lucide="rotate-ccw"></i>
+          <span>ทบทวน</span>
+          <span class="nav-dot hidden" id="rail-review-badge">0</span>
+        </button>
+        <button class="nav-item" data-tab="profile">
+          <i data-lucide="user"></i>
+          <span>โปรไฟล์</span>
         </button>
       </nav>
-    </div>
 
-    <!-- Top-Right Coins + Soft Title Music Toggle + Fullscreen Button -->
-    <div class="top-right-hud">
-      <div class="coin-pill" id="title-coin-pill" title="เหรียญของคุณสำหรับซื้อตัวละคร เกราะ และปืนในร้านค้า">
-        <i data-lucide="coins" class="ic-xs"></i>
-        <span id="title-coins-text">1,500</span>
-      </div>
-      <button class="k-sq blue" id="btn-title-bgm" title="เปิด/ปิดเพลงหน้าแรก">
-        <i data-lucide="music"></i>
-      </button>
-      <button class="k-sq blue" id="btn-fullscreen" title="เปิด/ปิดเต็มจอแนวนอน">
-        <i data-lucide="maximize-2"></i>
-      </button>
-    </div>
-  </main>
-
-  <!-- === INTERACTIVE 3D CHARACTER & WEAPON SHOP (Rustic Wood Workshop UI) === -->
-  <section id="shop-screen" class="shop-screen hidden" aria-label="ร้านค้าและแต่งตัวละคร">
-    <header class="shop-header">
-      <div class="shop-header-left">
-        <button class="wood-btn red" id="btn-shop-back">
-          <i data-lucide="arrow-left" class="ic-xs"></i>
-          <span>กลับหน้าหลัก</span>
+      <div class="rail-footer">
+        <button class="pro-mini-card" id="rail-pro-btn">
+          <div class="pro-mini-top">
+            <span class="pro-pill">PRO</span>
+            <span id="rail-pro-status">อัปเกรด Lexi Pro</span>
+          </div>
+          <p id="rail-pro-desc">ปลดล็อกระดับ B2–C2 และโหมดพิมพ์สะกดคำ</p>
         </button>
       </div>
+    </aside>
 
-      <div class="shop-header-center">
-        <img src="assets/ui/thumbs/shop_crate.png" alt="" class="shop-crate-icon">
-        <h2 class="shop-hero-title">ร้านค้า</h2>
-      </div>
-
-      <div class="shop-header-right">
-        <div class="wood-coin-pill">
-          <span class="coin-disc"><i data-lucide="coins" class="ic-xs"></i></span>
-          <span id="shop-coins-text">1,500 เหรียญ</span>
+    <!-- Main Content Area -->
+    <main class="main-area">
+      <!-- Clean Top Header -->
+      <header class="top-bar">
+        <div class="mobile-brand">
+          <div class="brand-mark sm">L</div>
+          <span class="brand-name">Lexi</span>
         </div>
-      </div>
-    </header>
-
-    <div class="shop-layout">
-      <!-- Left ~34%: Tall Wood Frame Over Glowing Skylight & Wooden Pedestal -->
-      <div class="shop-preview-col">
-        <div class="shop-stage-box">
-          <div id="shop-3d-stage" class="shop-3d-stage"></div>
-          <div class="stage-chip top-left">
-            <i data-lucide="rotate-3d" class="ic-xs"></i>
-            <span>ลากเพื่อหมุนตัว 360°</span>
+        <div class="top-title" id="top-view-title">เรียนรู้</div>
+        <div class="top-metrics">
+          <div class="metric-pill streak" title="ฝึกต่อเนื่องรายวัน">
+            <i data-lucide="flame"></i>
+            <span id="hdr-streak">1</span>
           </div>
-          <div class="stage-chip top-right" id="shop-armor-badge">
-            <i data-lucide="shield" class="ic-xs"></i>
-            <span>+0 HP เกราะ</span>
-          </div>
-          <button class="wood-btn gold stage-fire-btn" id="btn-test-fire" title="ทดลองยิงด้วยปืนที่ถืออยู่">
-            <i data-lucide="crosshair" class="ic-xs"></i>
-            <span>ทดลองยิง</span>
+          <button class="metric-pill hearts" id="hdr-hearts-btn" title="หัวใจการฝึกวันนี้">
+            <i data-lucide="heart"></i>
+            <span id="hdr-hearts">5</span>
+          </button>
+          <button class="metric-pill pro-btn" id="hdr-pro-btn">
+            <i data-lucide="crown"></i>
+            <span id="hdr-pro-label">Pro</span>
           </button>
         </div>
+      </header>
+
+      <!-- Dynamic Tab Root -->
+      <div id="view-root" class="view-root"></div>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav class="bottom-nav" aria-label="เมนูด้านล่าง">
+      <button class="nav-item active" data-tab="learn">
+        <i data-lucide="compass"></i>
+        <span>เรียนรู้</span>
+      </button>
+      <button class="nav-item" data-tab="library">
+        <i data-lucide="book-open"></i>
+        <span>คลังคำ</span>
+      </button>
+      <button class="nav-item" data-tab="review">
+        <i data-lucide="rotate-ccw"></i>
+        <span>ทบทวน</span>
+        <span class="nav-dot hidden" id="mob-review-badge">0</span>
+      </button>
+      <button class="nav-item" data-tab="profile">
+        <i data-lucide="user"></i>
+        <span>โปรไฟล์</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen Distraction-Free Practice Session -->
+  <section id="session-view" class="session-view hidden" aria-label="โหมดฝึกคำศัพท์">
+    <header class="session-header">
+      <button class="icon-btn" id="btn-session-close" title="ออกจากการฝึก">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="session-progress-track">
+        <div class="session-progress-fill" id="session-progress-fill" style="width:0%"></div>
       </div>
-
-      <!-- Right ~66%: Tabs, Pager, Real-Model 3x2 Cards & Bottom Action Bar -->
-      <div class="shop-catalog-col">
-        <div class="shop-tabs-row">
-          <div class="shop-tabs" role="tablist">
-            <button class="s-tab active" data-tab="chars">
-              <i data-lucide="user" class="ic-xs"></i>
-              <span>ตัวละคร</span>
-            </button>
-            <button class="s-tab" data-tab="armors">
-              <i data-lucide="shield" class="ic-xs"></i>
-              <span>เกราะป้องกัน</span>
-            </button>
-            <button class="s-tab" data-tab="weapons">
-              <i data-lucide="crosshair" class="ic-xs"></i>
-              <span>อาวุธปืน</span>
-            </button>
-          </div>
-          <div class="shop-pager" id="shop-pager">
-            <button class="wood-sq" id="shop-prev-page" title="หน้าก่อนหน้า"><i data-lucide="chevron-left" class="ic-xs"></i></button>
-            <span id="shop-page-label">1 / 3</span>
-            <button class="wood-sq" id="shop-next-page" title="หน้าถัดไป"><i data-lucide="chevron-right" class="ic-xs"></i></button>
-          </div>
-        </div>
-
-        <div id="shop-grid" class="shop-grid"></div>
-
-        <div class="shop-action-bar">
-          <div class="action-item-info">
-            <div class="action-title-row">
-              <strong id="shop-sel-name">-</strong>
-              <span class="action-stat-badge" id="shop-sel-stat">-</span>
-            </div>
-            <p id="shop-sel-desc">-</p>
-          </div>
-          <button class="wood-btn action green" id="btn-shop-action">
-            <i data-lucide="check" class="ic-sm"></i>
-            <span>กำลังใช้งานอยู่</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- === FPS ZOMBIE SHOOTER + ENGLISH VOCABULARY GAMEPLAY SCREEN === -->
-  <section id="game-screen" class="game-screen hidden" aria-label="ฉากเล่นเกมยิงซอมบี้">
-    <div id="game-stage" class="game-stage"></div>
-    <div id="game-zombie-labels" class="game-zombie-labels"></div>
-    <div id="game-lock-reticle" class="game-lock-reticle" aria-hidden="true"></div>
-
-    <!-- Top Compact Tactical HUD -->
-    <header class="game-top-hud">
-      <div class="hud-left">
-        <div class="hud-hp-card">
-          <i data-lucide="shield" class="ic-xs"></i>
-          <div class="hud-hp-track"><div id="hud-hp-fill" class="hud-hp-fill" style="width:100%"></div></div>
-          <span id="hud-hp-text">100 / 100</span>
-          <span class="hud-tag" id="hud-armor-name">ไม่มีเกราะ</span>
-        </div>
-        <div class="hud-pill" id="hud-wave-text">เวฟ 1</div>
-        <div class="hud-pill sub" id="game-zone-pill">โซน 1: ถนนเมืองร้าง</div>
-      </div>
-
-      <div class="hud-right">
-        <div class="hud-pill gold"><i data-lucide="coins" class="ic-2xs"></i> <span id="hud-coins-text">300</span></div>
-        <div class="hud-pill cyan" id="hud-combo-text">สังหาร 0</div>
-        <button class="k-btn blue sm" id="btn-game-reload" title="รีโหลดกระสุน">
-          <i data-lucide="rotate-cw" class="ic-2xs"></i> <span id="hud-ammo-text">12/12</span>
-        </button>
-        <button class="k-sq blue" id="btn-game-pause" title="หยุดเกมชั่วคราว">
-          <i data-lucide="pause"></i>
-        </button>
+      <div class="session-meta">
+        <span class="session-count" id="session-count">1 / 10</span>
+        <span class="session-hearts" id="session-hearts"><i data-lucide="heart"></i> 5</span>
       </div>
     </header>
-
-    <!-- Bottom 4-Choice English Vocabulary Lock & Shoot Bar -->
-    <footer class="game-bottom-dock">
-      <div class="target-prompt-bar">
-        <span class="target-lbl"><i data-lucide="crosshair" class="ic-2xs"></i> ซอมบี้เป้าหมาย:</span>
-        <strong id="game-target-meaning">กำลังรอซอมบี้...</strong>
-        <button class="k-sq blue sm-sq" id="btn-game-speak-target" title="ฟังเสียงคำอ่านภาษาอังกฤษ">
-          <i data-lucide="volume-2"></i>
-        </button>
-      </div>
-      <div id="game-vocab-choices" class="game-vocab-choices"></div>
-    </footer>
-
-    <!-- Pause / Between-Wave Base Upgrades / Game Over Overlay -->
-    <div id="game-modal-overlay" class="game-modal-overlay hidden">
-      <div id="game-modal-body" class="game-modal-card"></div>
-    </div>
+    <div id="session-body" class="session-body"></div>
   </section>
 
-  <!-- Wide No-Scroll Modal (Built-in Book Vocab Viewer / Settings) -->
-  <div id="modal-backdrop" class="modal-backdrop hidden">
-    <div class="modal-card" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <div>
-          <h3 id="modal-title">คลังคำศัพท์ในเกม</h3>
-          <p id="modal-subtitle" class="modal-subtitle"></p>
-        </div>
-        <button class="k-sq red" id="modal-close" title="ปิดหน้าต่าง"><i data-lucide="x"></i></button>
+  <!-- Minimalist Freemium Pro Sheet -->
+  <div id="pro-modal" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet-card">
+      <button class="icon-btn sheet-close" id="btn-pro-close" title="ปิด">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="pro-hero">
+        <div class="pro-crown-badge"><i data-lucide="crown"></i></div>
+        <h2>Lexi Pro</h2>
+        <p>ยกระดับภาษาอังกฤษครบทั้ง 6 ระดับ CEFR (A1–C2) อย่างเป็นระบบ</p>
       </div>
-      <div id="modal-body" class="modal-body"></div>
+
+      <div class="pro-features">
+        <div class="pf-row">
+          <i data-lucide="check-circle-2"></i>
+          <div>
+            <strong>ปลดล็อกระดับ B2, C1 และ C2 เต็มรูปแบบ</strong>
+            <span>คำศัพท์ธุรกิจ วิชาการ และระดับเจ้าของภาษาพร้อมตัวอย่างประโยค</span>
+          </div>
+        </div>
+        <div class="pf-row">
+          <i data-lucide="check-circle-2"></i>
+          <div>
+            <strong>โหมดฝึกพิมพ์สะกดคำ (Active Recall)</strong>
+            <span>จำคำศัพท์ระยะยาวได้แม่นยำกว่าการอ่านผ่านตาถึง 3 เท่า</span>
+          </div>
+        </div>
+        <div class="pf-row">
+          <i data-lucide="check-circle-2"></i>
+          <div>
+            <strong>หัวใจไม่จำกัด &amp; สถิติวิเคราะห์จุดอ่อน</strong>
+            <span>ฝึกได้ต่อเนื่องไม่มีสะดุด ไม่มีโฆษณาคั่น</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pro-plans">
+        <div class="plan-box">
+          <span class="plan-name">รายเดือน</span>
+          <strong>฿99<span>/เดือน</span></strong>
+        </div>
+        <div class="plan-box recommended">
+          <span class="plan-tag">คุ้มที่สุด -42%</span>
+          <span class="plan-name">รายปี</span>
+          <strong>฿690<span>/ปี</span></strong>
+        </div>
+      </div>
+
+      <button class="btn-primary full" id="btn-toggle-demo-pro">
+        ทดลองเปิดใช้งาน Lexi Pro ฟรี (โหมดเดโม)
+      </button>
+      <p class="pro-note">โหมดทดลองใช้ฟรีสำหรับทดสอบทุกฟีเจอร์และทุกระดับ A1–C2 บนเว็บนี้</p>
     </div>
   </div>
 
-  <div id="toast-container" class="toast-container"></div>
+  <!-- Clean Minimalist Toast -->
+  <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
