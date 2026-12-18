@@ -116,7 +116,7 @@ function renderLearnTab() {
           <p>${dueTotal > 0 ? `รอทวน SM-2: ${dueTotal} คำ` : `${lvl.code} · ${lvl.thaiTitle}`}</p>
         </div>
       </div>
-      <button class="btn-primary" id="btn-quick-start">
+      <button class="btn-hero-cta" id="btn-quick-start">
         <i data-lucide="play"></i>
         <span>${dueTotal > 0 ? 'ทบทวนเลย' : 'เริ่มฝึก'}</span>
       </button>
@@ -172,32 +172,32 @@ function renderLearnTab() {
         <span>${lvl.code}</span>
       </div>
       <div class="modes-grid">
-        <button class="mode-card" data-mode="typing">
+        <button class="mode-card m-typing" data-mode="typing">
           <div class="mode-icon"><i data-lucide="keyboard"></i></div>
           <div class="mode-title">พิมพ์ตามคำ</div>
         </button>
 
-        <button class="mode-card" data-mode="speak">
+        <button class="mode-card m-speak" data-mode="speak">
           <div class="mode-icon"><i data-lucide="mic"></i></div>
           <div class="mode-title">ฝึกพูด (ไมค์)</div>
         </button>
 
-        <button class="mode-card" data-mode="cloze">
+        <button class="mode-card m-cloze" data-mode="cloze">
           <div class="mode-icon"><i data-lucide="text-cursor-input"></i></div>
           <div class="mode-title">เติมประโยค</div>
         </button>
 
-        <button class="mode-card" data-mode="flashcard">
+        <button class="mode-card m-flash" data-mode="flashcard">
           <div class="mode-icon"><i data-lucide="layers"></i></div>
           <div class="mode-title">แฟลชการ์ด</div>
         </button>
 
-        <button class="mode-card" data-mode="listen">
+        <button class="mode-card m-listen" data-mode="listen">
           <div class="mode-icon"><i data-lucide="headphones"></i></div>
           <div class="mode-title">ฝึกฟัง</div>
         </button>
 
-        <button class="mode-card" data-mode="speed">
+        <button class="mode-card m-speed" data-mode="speed">
           <div class="mode-icon"><i data-lucide="zap"></i></div>
           <div class="mode-title">สปีด 60 วิ</div>
         </button>
@@ -214,13 +214,13 @@ function renderLearnTab() {
           const locked = sc.pro && !state.isPro;
           return `
             <button class="scenario-card" data-scenario="${sc.id}">
-              <div style="display:flex;align-items:center;justify-content:space-between">
-                <div class="mode-icon" style="width:34px;height:34px"><i data-lucide="${sc.icon}"></i></div>
-                ${locked ? '<span class="pro-pill">PRO</span>' : `<span style="font-size:0.7rem;font-weight:700;color:var(--ink-muted)">${sc.level}</span>`}
+              <div class="sc-banner sc-${sc.id}">
+                <div class="sc-icon-wrap"><i data-lucide="${sc.icon}"></i></div>
+                ${locked ? '<span class="pro-pill">PRO</span>' : `<span style="font-size:0.72rem;font-weight:800">${sc.level}</span>`}
               </div>
-              <div>
+              <div class="sc-body">
                 <strong>${sc.title}</strong>
-                <span style="display:block">${sc.enTitle}</span>
+                <span>${sc.enTitle}</span>
               </div>
             </button>
           `;
