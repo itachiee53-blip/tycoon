@@ -166,6 +166,33 @@
     </div>
   </div>
 
+  <!-- Minimalist Personal Deck / Bulk Importer Sheet -->
+  <div id="import-modal" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet-card">
+      <button class="icon-btn sheet-close" id="btn-import-close" title="ปิด">
+        <i data-lucide="x"></i>
+      </button>
+      <h2 style="font-size:1.15rem;margin-bottom:14px">เพิ่มคำศัพท์ส่วนตัว</h2>
+
+      <div class="seg-control" style="width:100%;margin-bottom:14px">
+        <button class="seg-btn active" id="imp-tab-single" style="flex:1">เพิ่มทีละคำ</button>
+        <button class="seg-btn" id="imp-tab-bulk" style="flex:1">วางหลายคำ / บทความ</button>
+      </div>
+
+      <form id="imp-single-form" class="imp-form">
+        <input class="field-input" id="imp-en" type="text" placeholder="คำศัพท์ภาษาอังกฤษ (เช่น resilient)" required />
+        <input class="field-input" id="imp-th" type="text" placeholder="ความหมายภาษาไทย (เช่น ฟื้นตัวไว)" required />
+        <input class="field-input" id="imp-ex" type="text" placeholder="ประโยคตัวอย่าง (ไม่บังคับ)" />
+        <button type="submit" class="btn-primary full">บันทึกเข้าคลังส่วนตัว</button>
+      </form>
+
+      <div id="imp-bulk-wrap" class="imp-form hidden">
+        <textarea class="field-textarea" id="imp-bulk-text" rows="5" placeholder="วางทีละบรรทัด:&#10;agenda = วาระการประชุม&#10;deadline = กำหนดส่งงาน&#10;&#10;หรือวางบทความอังกฤษ เพื่อดึงคำสำคัญอัตโนมัติ"></textarea>
+        <button class="btn-primary full" id="btn-imp-bulk-run">นำเข้าคำศัพท์</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Clean Minimalist Toast -->
   <div id="toast" class="toast hidden"></div>
 

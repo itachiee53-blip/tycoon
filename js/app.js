@@ -1,9 +1,14 @@
-import { CEFR_LEVELS, ALL_WORDS, getWordsByLevel } from './vocabDB.js';
+import { CEFR_LEVELS, BUILTIN_WORDS, getAllWords, getWordsByLevel } from './vocabDB.js';
+import { DIALOGUE_SCENARIOS } from './scenariosDB.js';
+import { previewIntervals, isWordDue, getMemoryRetention } from './srs.js';
+import { scorePronunciation, isSpeechRecognitionSupported, listenOnce } from './speech.js';
 import {
   loadState,
   saveState,
   createDefaultState,
-  recordWordResult,
+  recordSM2Result,
+  addCustomWord,
+  removeCustomWord,
   toggleBookmark,
   getLevelStats,
 } from './store.js';
@@ -32,18 +37,20 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2100);
 }
 
 function refreshIcons() {
   if (window.lucide) window.lucide.createIcons();
 }
 
-function getReviewWords() {
-  return ALL_WORDS.filter((w) => {
-    const p = state.progress[w.id];
-    return p && (p.status === 'learning' || (p.wrong > 0 && p.status !== 'mastered'));
-  });
+function getAllActiveWords() {
+  return getAllWords(state.customWords);
+}
+
+function getDueWords() {
+  const now = Date.now();
+  return getAllActiveWords().filter((w) => isWordDue(state.progress[w.id], now));
 }
 
 function syncHeaderAndNav() {
@@ -57,12 +64,12 @@ function syncHeaderAndNav() {
   $('rail-pro-status').textContent = state.isPro ? 'Lexi Pro' : 'อัปเกรด Pro';
   $('rail-pro-desc').textContent = state.isPro ? 'เปิดครบ A1–C2' : 'ปลดล็อก B2–C2';
 
-  const revCount = getReviewWords().length;
+  const dueCount = getDueWords().length;
   ['rail-review-badge', 'mob-review-badge'].forEach((id) => {
     const el = $(id);
     if (!el) return;
-    el.textContent = revCount;
-    el.classList.toggle('hidden', revCount === 0);
+    el.textContent = dueCount;
+    el.classList.toggle('hidden', dueCount === 0);
   });
 
   const titles = {
@@ -79,13 +86,14 @@ function syncHeaderAndNav() {
 }
 
 // =========================================================================
-// TAB 1: LEARN HOME (Clean, Spacious, Zero Clutter)
+// TAB 1: LEARN HOME (Minimalist, Proportional, Zero Fluff)
 // =========================================================================
 function renderLearnTab() {
   const root = $('view-root');
   const lvl = CEFR_LEVELS.find((l) => l.id === state.selectedLevel) || CEFR_LEVELS[0];
-  const lvlWords = getWordsByLevel(lvl.id);
+  const lvlWords = getWordsByLevel(lvl.id, state.customWords);
   const lvlStats = getLevelStats(state, lvlWords);
+  const dueTotal = getDueWords().length;
 
   const pctGoal = Math.min(100, Math.round((state.todayCount / state.dailyGoal) * 100));
   const circ = 2 * Math.PI * 26;
@@ -105,28 +113,29 @@ function renderLearnTab() {
         </div>
         <div class="goal-info">
           <h1>วันนี้ ${state.todayCount} / ${state.dailyGoal} คำ</h1>
-          <p>${lvl.code} · ${lvl.thaiTitle}</p>
+          <p>${dueTotal > 0 ? `รอทวน SM-2: ${dueTotal} คำ` : `${lvl.code} · ${lvl.thaiTitle}`}</p>
         </div>
       </div>
       <button class="btn-primary" id="btn-quick-start">
         <i data-lucide="play"></i>
-        <span>เริ่มฝึก</span>
+        <span>${dueTotal > 0 ? 'ทบทวนเลย' : 'เริ่มฝึก'}</span>
       </button>
     </section>
 
     <section>
       <div class="section-head">
-        <h2>ระดับ CEFR</h2>
-        <span>${lvlStats.mastered}/${lvlStats.total} คำ</span>
+        <h2>หลักสูตร</h2>
+        <span>${lvlStats.mastered}/${lvlStats.total} คำ${lvlStats.avgRetention ? ` · ความจำ ${lvlStats.avgRetention}%` : ''}</span>
       </div>
 
       <div class="level-pills" role="tablist">
         ${CEFR_LEVELS.map((item) => {
           const locked = item.pro && !state.isPro;
           const active = item.id === lvl.id;
+          const label = item.code === 'MY' ? 'หนังสือ' : item.code;
           return `
             <button class="lvl-pill ${active ? 'active' : ''}" data-level="${item.id}">
-              <span>${item.code === 'MY' ? 'หนังสือ' : item.code}</span>
+              <span>${label}</span>
               ${locked ? '<i data-lucide="lock"></i>' : ''}
             </button>
           `;
@@ -149,42 +158,86 @@ function renderLearnTab() {
             <span class="level-prog-txt">${lvlStats.pct}%</span>
           </div>
         </div>
+        ${
+          lvl.id === 'CUSTOM'
+            ? `<button class="btn-secondary" id="btn-home-add-word"><i data-lucide="plus"></i> เพิ่ม</button>`
+            : ''
+        }
       </div>
     </section>
 
     <section>
       <div class="section-head">
-        <h2>เลือกโหมดฝึก</h2>
+        <h2>โหมดฝึก</h2>
         <span>${lvl.code}</span>
       </div>
       <div class="modes-grid">
+        <button class="mode-card" data-mode="typing">
+          <div class="mode-icon"><i data-lucide="keyboard"></i></div>
+          <div class="mode-title">พิมพ์ตามคำ</div>
+        </button>
+
+        <button class="mode-card" data-mode="speak">
+          <div class="mode-icon"><i data-lucide="mic"></i></div>
+          <div class="mode-title">ฝึกพูด (ไมค์)</div>
+        </button>
+
+        <button class="mode-card" data-mode="cloze">
+          <div class="mode-icon"><i data-lucide="text-cursor-input"></i></div>
+          <div class="mode-title">เติมประโยค</div>
+        </button>
+
         <button class="mode-card" data-mode="flashcard">
           <div class="mode-icon"><i data-lucide="layers"></i></div>
           <div class="mode-title">แฟลชการ์ด</div>
         </button>
 
-        <button class="mode-card" data-mode="quiz">
-          <div class="mode-icon"><i data-lucide="check-square"></i></div>
-          <div class="mode-title">ควิซ 4 ตัวเลือก</div>
-        </button>
-
         <button class="mode-card" data-mode="listen">
           <div class="mode-icon"><i data-lucide="headphones"></i></div>
-          <div class="mode-title">ฝึกฟังเสียง</div>
+          <div class="mode-title">ฝึกฟัง</div>
         </button>
 
-        <button class="mode-card" data-mode="typing">
-          <div class="mode-icon"><i data-lucide="keyboard"></i></div>
-          <div class="mode-title">พิมพ์ตามคำ</div>
+        <button class="mode-card" data-mode="speed">
+          <div class="mode-icon"><i data-lucide="zap"></i></div>
+          <div class="mode-title">สปีด 60 วิ</div>
         </button>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>บทสนทนาจริง</h2>
+        <span>จำลองสถานการณ์</span>
+      </div>
+      <div class="scenario-strip">
+        ${DIALOGUE_SCENARIOS.map((sc) => {
+          const locked = sc.pro && !state.isPro;
+          return `
+            <button class="scenario-card" data-scenario="${sc.id}">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div class="mode-icon" style="width:34px;height:34px"><i data-lucide="${sc.icon}"></i></div>
+                ${locked ? '<span class="pro-pill">PRO</span>' : `<span style="font-size:0.7rem;font-weight:700;color:var(--ink-muted)">${sc.level}</span>`}
+              </div>
+              <div>
+                <strong>${sc.title}</strong>
+                <span style="display:block">${sc.enTitle}</span>
+              </div>
+            </button>
+          `;
+        }).join('')}
       </div>
     </section>
   `;
 
   $('btn-quick-start').addEventListener('click', () => {
     appAudio.playTap();
-    startSession('quiz', state.selectedLevel);
+    const due = getDueWords();
+    if (due.length > 0) startSession('flashcard', null, due);
+    else startSession('typing', state.selectedLevel);
   });
+
+  const addBtn = $('btn-home-add-word');
+  if (addBtn) addBtn.addEventListener('click', openImportModal);
 
   root.querySelectorAll('.lvl-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -204,7 +257,26 @@ function renderLearnTab() {
   root.querySelectorAll('.mode-card').forEach((btn) => {
     btn.addEventListener('click', () => {
       appAudio.playTap();
+      const words = getWordsByLevel(state.selectedLevel, state.customWords);
+      if (words.length === 0) {
+        showToast('ยังไม่มีคำศัพท์ในคลังนี้ — กดเพิ่มคำก่อน');
+        openImportModal();
+        return;
+      }
       startSession(btn.dataset.mode, state.selectedLevel);
+    });
+  });
+
+  root.querySelectorAll('.scenario-card').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      appAudio.playTap();
+      const sc = DIALOGUE_SCENARIOS.find((s) => s.id === btn.dataset.scenario);
+      if (!sc) return;
+      if (sc.pro && !state.isPro) {
+        openProModal();
+        return;
+      }
+      startRoleplaySession(sc);
     });
   });
 
@@ -212,13 +284,14 @@ function renderLearnTab() {
 }
 
 // =========================================================================
-// TAB 2: DICTIONARY / LIBRARY
+// TAB 2: DICTIONARY / LIBRARY + PERSONAL WORD IMPORTER
 // =========================================================================
 function renderLibraryTab() {
   const root = $('view-root');
+  const all = getAllActiveWords();
   const q = libraryQuery.trim().toLowerCase();
 
-  const list = ALL_WORDS.filter((w) => {
+  const list = all.filter((w) => {
     if (libraryFilter === 'SAVED') return state.bookmarks.includes(w.id);
     if (libraryFilter !== 'ALL' && w.level !== libraryFilter) return false;
     if (!q) return true;
@@ -230,15 +303,21 @@ function renderLibraryTab() {
   });
 
   const filters = [
-    { id: 'ALL', label: 'ทั้งหมด' },
+    { id: 'ALL', label: `ทั้งหมด (${all.length})` },
     ...CEFR_LEVELS.map((l) => ({ id: l.id, label: l.code === 'MY' ? 'หนังสือ' : l.code })),
     { id: 'SAVED', label: `บันทึก (${state.bookmarks.length})` },
   ];
 
   root.innerHTML = `
-    <div class="search-box">
-      <i data-lucide="search"></i>
-      <input type="text" id="dict-search-input" placeholder="ค้นหาคำศัพท์..." value="${libraryQuery.replace(/"/g, '&quot;')}" />
+    <div style="display:flex;gap:8px">
+      <div class="search-box" style="flex:1">
+        <i data-lucide="search"></i>
+        <input type="text" id="dict-search-input" placeholder="ค้นหาคำศัพท์..." value="${libraryQuery.replace(/"/g, '&quot;')}" />
+      </div>
+      <button class="btn-primary" id="btn-open-import">
+        <i data-lucide="plus"></i>
+        <span>เพิ่มคำ</span>
+      </button>
     </div>
 
     <div class="filter-chips">
@@ -258,6 +337,8 @@ function renderLibraryTab() {
               .map((w) => {
                 const lvl = CEFR_LEVELS.find((l) => l.id === w.level) || CEFR_LEVELS[0];
                 const saved = state.bookmarks.includes(w.id);
+                const ret = getMemoryRetention(state.progress[w.id]);
+                const isCustom = w.level === 'CUSTOM';
                 return `
                   <div class="dict-row">
                     <div class="dict-main">
@@ -267,9 +348,10 @@ function renderLibraryTab() {
                           ${w.ipa ? `<span class="dict-ipa">${w.ipa}</span>` : ''}
                           <span class="dict-pos">${w.pos}</span>
                           <span class="dict-lvl" style="background:${lvl.bgSoft};color:${lvl.accent}">${lvl.code}</span>
+                          ${ret > 0 ? `<span class="dict-ipa">ความจำ ${ret}%</span>` : ''}
                         </div>
                         <div class="dict-th">${w.th}</div>
-                        <div class="dict-reading">${w.reading}</div>
+                        ${w.reading && w.reading !== '-' ? `<div class="dict-reading">${w.reading}</div>` : ''}
                       </div>
                       <div class="dict-actions">
                         <button class="icon-btn btn-say" data-speak="${w.speak}" title="ฟังเสียง">
@@ -278,13 +360,14 @@ function renderLibraryTab() {
                         <button class="icon-btn btn-star ${saved ? 'star-active' : ''}" data-wid="${w.id}" title="บันทึก">
                           <i data-lucide="star"></i>
                         </button>
+                        ${
+                          isCustom
+                            ? `<button class="icon-btn btn-del-custom" data-wid="${w.id}" title="ลบ" style="color:var(--coral)"><i data-lucide="trash-2"></i></button>`
+                            : ''
+                        }
                       </div>
                     </div>
-                    ${
-                      w.exEn
-                        ? `<div class="dict-ex"><strong>${w.exEn}</strong>${w.exTh}</div>`
-                        : ''
-                    }
+                    ${w.exEn ? `<div class="dict-ex"><strong>${w.exEn}</strong>${w.exTh}</div>` : ''}
                   </div>
                 `;
               })
@@ -292,6 +375,8 @@ function renderLibraryTab() {
       }
     </div>
   `;
+
+  $('btn-open-import').addEventListener('click', openImportModal);
 
   const input = $('dict-search-input');
   input.addEventListener('input', (e) => {
@@ -325,30 +410,34 @@ function renderLibraryTab() {
     });
   });
 
+  root.querySelectorAll('.btn-del-custom').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      removeCustomWord(state, btn.dataset.wid);
+      showToast('ลบคำศัพท์แล้ว');
+      renderLibraryTab();
+    });
+  });
+
   refreshIcons();
 }
 
 // =========================================================================
-// TAB 3: REVIEW (Compact & Direct)
+// TAB 3: SM-2 DUE REVIEW
 // =========================================================================
 function renderReviewTab() {
   const root = $('view-root');
-  const weak = getReviewWords();
-  const saved = ALL_WORDS.filter((w) => state.bookmarks.includes(w.id));
+  const due = getDueWords();
+  const saved = getAllActiveWords().filter((w) => state.bookmarks.includes(w.id));
 
   root.innerHTML = `
     <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div>
-        <h2 style="font-size:1rem">ต้องทบทวน</h2>
-        <span style="font-size:0.82rem;color:var(--ink-secondary)">${weak.length} คำ</span>
+        <h2 style="font-size:1rem">ถึงเวลาทวน (SM-2)</h2>
+        <span style="font-size:0.82rem;color:var(--ink-secondary)">${due.length} คำ</span>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn-primary" id="btn-rev-flash" ${weak.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>
-          แฟลชการ์ด
-        </button>
-        <button class="btn-secondary" id="btn-rev-type" ${weak.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>
-          พิมพ์ตามคำ
-        </button>
+        <button class="btn-primary" id="btn-rev-flash" ${due.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>แฟลชการ์ด</button>
+        <button class="btn-secondary" id="btn-rev-type" ${due.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>พิมพ์ตามคำ</button>
       </div>
     </section>
 
@@ -357,35 +446,34 @@ function renderReviewTab() {
         <h2 style="font-size:1rem">บันทึกไว้</h2>
         <span style="font-size:0.82rem;color:var(--ink-secondary)">${saved.length} คำ</span>
       </div>
-      <button class="btn-secondary" id="btn-saved-flash" ${saved.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>
-        เริ่มฝึก
-      </button>
+      <button class="btn-secondary" id="btn-saved-flash" ${saved.length === 0 ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>เริ่มฝึก</button>
     </section>
 
     ${
-      weak.length > 0
+      due.length > 0
         ? `
       <section class="dict-list">
-        ${weak
+        ${due
           .slice(0, 20)
-          .map(
-            (w) => `
-          <div class="dict-row">
-            <div class="dict-main">
-              <div>
-                <div class="dict-word-line">
-                  <span class="dict-en">${w.en}</span>
-                  <span class="dict-pos">${w.pos}</span>
+          .map((w) => {
+            const ret = getMemoryRetention(state.progress[w.id]);
+            return `
+              <div class="dict-row">
+                <div class="dict-main">
+                  <div>
+                    <div class="dict-word-line">
+                      <span class="dict-en">${w.en}</span>
+                      <span class="dict-ipa">ความจำ ${ret}%</span>
+                    </div>
+                    <div class="dict-th">${w.th}</div>
+                  </div>
+                  <button class="icon-btn btn-say" data-speak="${w.speak}">
+                    <i data-lucide="volume-2"></i>
+                  </button>
                 </div>
-                <div class="dict-th">${w.th}</div>
               </div>
-              <button class="icon-btn btn-say" data-speak="${w.speak}">
-                <i data-lucide="volume-2"></i>
-              </button>
-            </div>
-          </div>
-        `
-          )
+            `;
+          })
           .join('')}
       </section>
     `
@@ -393,9 +481,9 @@ function renderReviewTab() {
     }
   `;
 
-  if (weak.length > 0) {
-    $('btn-rev-flash').addEventListener('click', () => startSession('flashcard', null, weak));
-    $('btn-rev-type').addEventListener('click', () => startSession('typing', null, weak));
+  if (due.length > 0) {
+    $('btn-rev-flash').addEventListener('click', () => startSession('flashcard', null, due));
+    $('btn-rev-type').addEventListener('click', () => startSession('typing', null, due));
   }
   if (saved.length > 0) {
     $('btn-saved-flash').addEventListener('click', () => startSession('flashcard', null, saved));
@@ -408,7 +496,7 @@ function renderReviewTab() {
 }
 
 // =========================================================================
-// TAB 4: PROFILE & MINIMALIST SETTINGS
+// TAB 4: PROFILE & SETTINGS
 // =========================================================================
 function renderProfileTab() {
   const root = $('view-root');
@@ -420,15 +508,15 @@ function renderProfileTab() {
     <div class="stats-grid">
       <div class="stat-box">
         <div class="stat-val">${masteredCount}</div>
-        <div class="stat-lbl">จำได้แล้ว</div>
+        <div class="stat-lbl">จำแม่นแล้ว</div>
       </div>
       <div class="stat-box">
         <div class="stat-val">${state.streakDays} วัน</div>
         <div class="stat-lbl">สตรีค</div>
       </div>
       <div class="stat-box">
-        <div class="stat-val">${state.xp.toLocaleString()}</div>
-        <div class="stat-lbl">XP</div>
+        <div class="stat-val">${state.bestSpeedScore}</div>
+        <div class="stat-lbl">สปีดสูงสุด</div>
       </div>
       <div class="stat-box">
         <div class="stat-val">${accuracy}%</div>
@@ -443,9 +531,7 @@ function renderProfileTab() {
         </span>
         <strong style="font-size:0.94rem">${state.isPro ? 'Lexi Pro' : 'แพ็กเกจฟรี'}</strong>
       </div>
-      <button class="btn-primary" id="prof-open-pro">
-        ${state.isPro ? 'จัดการ' : 'อัปเกรด Pro'}
-      </button>
+      <button class="btn-primary" id="prof-open-pro">${state.isPro ? 'จัดการ' : 'อัปเกรด Pro'}</button>
     </section>
 
     <section class="card">
@@ -457,7 +543,6 @@ function renderProfileTab() {
             <button class="seg-btn ${state.theme === 'dark' ? 'active' : ''}" data-theme-set="dark">มืด</button>
           </div>
         </div>
-
         <div class="setting-row">
           <h4>สำเนียง</h4>
           <div class="seg-control">
@@ -465,19 +550,14 @@ function renderProfileTab() {
             <button class="seg-btn ${state.accent === 'en-GB' ? 'active' : ''}" data-accent-set="en-GB">UK</button>
           </div>
         </div>
-
         <div class="setting-row">
           <h4>เป้าหมาย/วัน</h4>
           <div class="seg-control">
-            ${[10, 20, 30]
-              .map(
-                (n) =>
-                  `<button class="seg-btn ${state.dailyGoal === n ? 'active' : ''}" data-goal-set="${n}">${n}</button>`
-              )
+            ${[10, 15, 25]
+              .map((n) => `<button class="seg-btn ${state.dailyGoal === n ? 'active' : ''}" data-goal-set="${n}">${n}</button>`)
               .join('')}
           </div>
         </div>
-
         <div class="setting-row">
           <h4>เสียงเอฟเฟกต์</h4>
           <div class="seg-control">
@@ -485,7 +565,6 @@ function renderProfileTab() {
             <button class="seg-btn ${!state.soundEnabled ? 'active' : ''}" data-sound-set="0">ปิด</button>
           </div>
         </div>
-
         <div class="setting-row">
           <h4>รีเซ็ตข้อมูล</h4>
           <button class="btn-secondary" id="prof-reset-btn" style="color:var(--coral)">รีเซ็ต</button>
@@ -495,7 +574,6 @@ function renderProfileTab() {
   `;
 
   $('prof-open-pro').addEventListener('click', openProModal);
-
   root.querySelectorAll('[data-theme-set]').forEach((b) => {
     b.addEventListener('click', () => {
       state.theme = b.dataset.themeSet;
@@ -504,17 +582,15 @@ function renderProfileTab() {
       renderProfileTab();
     });
   });
-
   root.querySelectorAll('[data-accent-set]').forEach((b) => {
     b.addEventListener('click', () => {
       state.accent = b.dataset.accentSet;
       saveState(state);
       applyThemeAndAudio();
-      appAudio.speak('Hello', false);
+      appAudio.speak('Good morning', false);
       renderProfileTab();
     });
   });
-
   root.querySelectorAll('[data-goal-set]').forEach((b) => {
     b.addEventListener('click', () => {
       state.dailyGoal = Number(b.dataset.goalSet);
@@ -522,7 +598,6 @@ function renderProfileTab() {
       renderProfileTab();
     });
   });
-
   root.querySelectorAll('[data-sound-set]').forEach((b) => {
     b.addEventListener('click', () => {
       state.soundEnabled = b.dataset.soundSet === '1';
@@ -531,7 +606,6 @@ function renderProfileTab() {
       renderProfileTab();
     });
   });
-
   $('prof-reset-btn').addEventListener('click', () => {
     state = createDefaultState();
     saveState(state);
@@ -553,44 +627,83 @@ function renderActiveTab() {
 }
 
 // =========================================================================
-// PRACTICE SESSION ENGINE
+// SESSION ENGINE (6 Practice Modes + Real-Life Roleplay)
 // =========================================================================
 function startSession(mode, levelId, customPool = null) {
-  if (!state.isPro && state.hearts <= 0 && mode !== 'flashcard' && mode !== 'typing') {
-    showToast('หัวใจหมดแล้ว — ฝึกแฟลชการ์ดเพื่อเติมหัวใจ');
+  if (!state.isPro && state.hearts <= 0 && !['flashcard', 'typing', 'speak'].includes(mode)) {
+    showToast('หัวใจหมด — ฝึกแฟลชการ์ดเติมหัวใจฟรี');
     openProModal();
     return;
   }
 
-  const sourcePool = customPool || getWordsByLevel(levelId || state.selectedLevel);
+  let sourcePool = customPool || getWordsByLevel(levelId || state.selectedLevel, state.customWords);
+  if (mode === 'cloze') {
+    const withEx = sourcePool.filter((w) => w.exEn && w.exEn.toLowerCase().includes(w.en.toLowerCase()));
+    sourcePool = withEx.length >= 4 ? withEx : BUILTIN_WORDS.filter((w) => w.exEn && w.exEn.toLowerCase().includes(w.en.toLowerCase()));
+  }
   if (!sourcePool || sourcePool.length === 0) return;
 
   const sorted = [...sourcePool].sort((a, b) => {
-    const sa = state.progress[a.id]?.status === 'mastered' ? 1 : 0;
-    const sb = state.progress[b.id]?.status === 'mastered' ? 1 : 0;
-    if (sa !== sb) return sa - sb;
+    const da = isWordDue(state.progress[a.id]) ? -1 : state.progress[a.id]?.status === 'mastered' ? 1 : 0;
+    const db = isWordDue(state.progress[b.id]) ? -1 : state.progress[b.id]?.status === 'mastered' ? 1 : 0;
+    if (da !== db) return da - db;
     return Math.random() - 0.5;
   });
-  const deck = sorted.slice(0, Math.min(10, sorted.length));
 
+  const limit = mode === 'speed' ? Math.min(30, sorted.length) : Math.min(10, sorted.length);
   session = {
     mode,
     levelId: levelId || 'REVIEW',
-    deck,
-    allPool: sourcePool.length >= 4 ? sourcePool : ALL_WORDS,
+    deck: sorted.slice(0, limit),
+    allPool: sourcePool.length >= 4 ? sourcePool : getAllActiveWords(),
     index: 0,
     correct: 0,
+    score: 0,
+    combo: 0,
+    timeLeft: 60,
+    speedInterval: null,
+    advanceTimer: null,
+    activeRec: null,
     flipped: false,
     answered: false,
-    advanceTimer: null,
   };
 
+  $('session-view').classList.remove('hidden');
+  if (mode === 'speed') {
+    session.speedInterval = setInterval(() => {
+      if (!session) return;
+      session.timeLeft--;
+      const el = $('speed-timer-val');
+      if (el) el.textContent = `${session.timeLeft}s`;
+      if (session.timeLeft <= 0) {
+        clearInterval(session.speedInterval);
+        renderSessionSummary();
+      }
+    }, 1000);
+  }
+  renderSessionStep();
+}
+
+function startRoleplaySession(scenario) {
+  session = {
+    mode: 'roleplay',
+    scenario,
+    deck: scenario.turns,
+    index: 0,
+    correct: 0,
+    activeRec: null,
+    advanceTimer: null,
+  };
   $('session-view').classList.remove('hidden');
   renderSessionStep();
 }
 
 function closeSession() {
   if (session?.advanceTimer) clearTimeout(session.advanceTimer);
+  if (session?.speedInterval) clearInterval(session.speedInterval);
+  if (session?.activeRec) {
+    try { session.activeRec.abort(); } catch {}
+  }
   session = null;
   $('session-view').classList.add('hidden');
   renderActiveTab();
@@ -609,22 +722,28 @@ function updateSessionHeader() {
 function renderSessionStep() {
   if (!session) return;
   updateSessionHeader();
-
   if (session.index >= session.deck.length) {
     renderSessionSummary();
     return;
   }
 
-  const word = session.deck[session.index];
-  if (session.mode === 'flashcard') renderFlashcardStep(word);
-  else if (session.mode === 'quiz') renderQuizStep(word, false);
-  else if (session.mode === 'listen') renderQuizStep(word, true);
-  else if (session.mode === 'typing') renderCopyTypingStep(word);
+  const item = session.deck[session.index];
+  switch (session.mode) {
+    case 'flashcard': renderFlashcardStep(item); break;
+    case 'typing':    renderCopyTypingStep(item); break;
+    case 'speak':     renderSpeakingStep(item); break;
+    case 'cloze':     renderClozeStep(item); break;
+    case 'listen':    renderListenStep(item); break;
+    case 'speed':     renderSpeedStep(item); break;
+    case 'roleplay':  renderRoleplayStep(item); break;
+  }
 }
 
+// --- MODE 1: SM-2 FLASHCARD ---
 function renderFlashcardStep(w) {
   const body = $('session-body');
   session.flipped = false;
+  const iv = previewIntervals(state.progress[w.id]);
 
   body.innerHTML = `
     <div class="flashcard-scene" id="fc-scene">
@@ -640,15 +759,10 @@ function renderFlashcardStep(w) {
           </div>
           <div class="fc-hint">แตะเพื่อพลิก</div>
         </div>
-
         <div class="fc-face fc-back">
           <span class="dict-pos">${w.en}</span>
           <div class="fc-th">${w.th}</div>
-          ${
-            w.exEn
-              ? `<div class="fc-example"><strong>${w.exEn}</strong><span>${w.exTh}</span></div>`
-              : ''
-          }
+          ${w.exEn ? `<div class="fc-example"><strong>${w.exEn}</strong><span>${w.exTh}</span></div>` : ''}
           <div class="audio-controls">
             <button class="btn-secondary" id="fc-say-ex"><i data-lucide="volume-2"></i> ฟังเสียง</button>
           </div>
@@ -656,149 +770,48 @@ function renderFlashcardStep(w) {
       </div>
     </div>
 
-    <div class="fc-actions">
-      <button class="btn-rate again" id="fc-again"><i data-lucide="rotate-ccw"></i> ยังไม่แม่น</button>
-      <button class="btn-rate good" id="fc-good"><i data-lucide="check"></i> จำได้แล้ว</button>
+    <div class="sm2-actions">
+      <button class="btn-sm2 again" data-q="1"><strong>ลืม</strong><span>${iv.again}</span></button>
+      <button class="btn-sm2 hard"  data-q="3"><strong>ยาก</strong><span>${iv.hard}</span></button>
+      <button class="btn-sm2 good"  data-q="4"><strong>จำได้</strong><span>${iv.good}</span></button>
+      <button class="btn-sm2 easy"  data-q="5"><strong>ง่าย</strong><span>${iv.easy}</span></button>
     </div>
   `;
 
   appAudio.speak(w.speak, false);
-
   $('fc-scene').addEventListener('click', (e) => {
     if (e.target.closest('button')) return;
     session.flipped = !session.flipped;
     $('fc-inner').classList.toggle('flipped', session.flipped);
     appAudio.playFlip();
   });
-
   $('fc-say-normal').addEventListener('click', () => appAudio.speak(w.speak, false));
   $('fc-say-slow').addEventListener('click', () => appAudio.speak(w.speak, true));
   $('fc-say-ex').addEventListener('click', () => appAudio.speak(w.exEn || w.speak, false));
 
-  $('fc-again').addEventListener('click', () => {
-    appAudio.playTap();
-    recordWordResult(state, w.id, false);
-    if (!state.isPro && state.hearts < 5) state.hearts = Math.min(5, state.hearts + 1);
-    saveState(state);
-    session.index++;
-    renderSessionStep();
-  });
-
-  $('fc-good').addEventListener('click', () => {
-    appAudio.playSuccess();
-    recordWordResult(state, w.id, true);
-    if (!state.isPro && state.hearts < 5) state.hearts = Math.min(5, state.hearts + 1);
-    saveState(state);
-    session.correct++;
-    session.index++;
-    renderSessionStep();
-  });
-
-  refreshIcons();
-}
-
-function renderQuizStep(w, isListening) {
-  const body = $('session-body');
-  session.answered = false;
-
-  const distractors = session.allPool
-    .filter((item) => item.id !== w.id)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 3);
-  const options = [w, ...distractors].sort(() => Math.random() - 0.5);
-
-  body.innerHTML = `
-    <div class="prompt-card">
-      ${
-        isListening
-          ? `
-        <button class="listen-big-btn" id="q-listen-big" title="ฟังเสียง">
-          <i data-lucide="volume-2"></i>
-        </button>
-        <button class="btn-secondary" id="q-listen-slow" style="margin-top:6px">
-          <i data-lucide="gauge"></i> ช้า 0.7x
-        </button>
-      `
-          : `
-        <div class="fc-word" style="font-size:1.85rem">${w.en}</div>
-        ${w.ipa ? `<div class="fc-ipa">${w.ipa}</div>` : ''}
-        <button class="btn-secondary" id="q-listen-big" style="margin-top:4px">
-          <i data-lucide="volume-2"></i> ฟังเสียง
-        </button>
-      `
-      }
-    </div>
-
-    <div class="quiz-options">
-      ${options
-        .map(
-          (opt) => `
-        <button class="quiz-opt" data-oid="${opt.id}">
-          ${isListening ? `<strong>${opt.en}</strong><br><span style="font-size:0.78rem;color:var(--ink-secondary)">${opt.th}</span>` : opt.th}
-        </button>
-      `
-        )
-        .join('')}
-    </div>
-
-    <div id="quiz-feedback-slot"></div>
-  `;
-
-  appAudio.speak(w.speak, false);
-  $('q-listen-big').addEventListener('click', () => appAudio.speak(w.speak, false));
-  const slowBtn = $('q-listen-slow');
-  if (slowBtn) slowBtn.addEventListener('click', () => appAudio.speak(w.speak, true));
-
-  body.querySelectorAll('.quiz-opt').forEach((btn) => {
+  body.querySelectorAll('.btn-sm2').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (session.answered) return;
-      session.answered = true;
-      const isRight = btn.dataset.oid === w.id;
-
-      body.querySelectorAll('.quiz-opt').forEach((b) => {
-        b.disabled = true;
-        if (b.dataset.oid === w.id) b.classList.add('correct');
-        else if (b === btn && !isRight) b.classList.add('wrong');
-      });
-
-      recordWordResult(state, w.id, isRight);
-      if (isRight) {
+      const q = Number(btn.dataset.q);
+      recordSM2Result(state, w.id, q);
+      if (q >= 3) {
         session.correct++;
         appAudio.playSuccess();
       } else {
-        appAudio.playError();
+        appAudio.playTap();
       }
-      updateSessionHeader();
-
-      $('quiz-feedback-slot').innerHTML = `
-        <div class="feedback-bar ${isRight ? 'ok' : 'no'}">
-          <div class="fb-text">
-            <strong>${isRight ? 'ถูกต้อง +10 XP' : `${w.en} — ${w.th}`}</strong>
-            <span>${w.exEn || w.reading}</span>
-          </div>
-          <button class="btn-primary" id="btn-q-next">ถัดไป</button>
-        </div>
-      `;
-
-      $('btn-q-next').addEventListener('click', () => {
-        if (!state.isPro && state.hearts <= 0) {
-          closeSession();
-          openProModal();
-          return;
-        }
-        session.index++;
-        renderSessionStep();
-      });
+      if (!state.isPro && state.hearts < 5) {
+        state.hearts = Math.min(5, state.hearts + 1);
+        saveState(state);
+      }
+      session.index++;
+      renderSessionStep();
     });
   });
 
   refreshIcons();
 }
 
-// =========================================================================
-// GUIDED COPY-TYPING MODE:
-// Shows full English word -> type letter-by-letter -> auto-speaks & advances!
-// =========================================================================
+// --- MODE 2: GUIDED COPY-TYPING ---
 function renderCopyTypingStep(w) {
   const body = $('session-body');
   const target = w.en;
@@ -828,20 +841,10 @@ function renderCopyTypingStep(w) {
       <span class="dict-pos">${w.pos} · ${w.level}</span>
       <div class="copy-word-display" id="copy-word-display"></div>
       <div class="fc-th" style="font-size:1.25rem">${w.th}</div>
-      ${w.ipa ? `<div class="fc-ipa">${w.ipa} · ${w.reading}</div>` : `<div class="fc-ipa">${w.reading}</div>`}
+      <div class="fc-ipa">${w.ipa ? `${w.ipa} · ` : ''}${w.reading}</div>
       ${w.exEn ? `<div class="fc-example"><strong>${w.exEn}</strong><span>${w.exTh}</span></div>` : ''}
     </div>
-
-    <input
-      class="copy-type-input"
-      id="copy-type-input"
-      type="text"
-      autocomplete="off"
-      autocapitalize="none"
-      autocorrect="off"
-      spellcheck="false"
-      placeholder="พิมพ์ตามตัวอักษร..."
-    />
+    <input class="copy-type-input" id="copy-type-input" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="พิมพ์ตามตัวอักษร..." />
   `;
 
   renderChars(false);
@@ -853,18 +856,13 @@ function renderCopyTypingStep(w) {
     const raw = inp.value;
     if (!raw) return;
 
-    // Inspect newest character(s) typed cleanly for both PC & mobile keyboards
     const expectedPrefix = targetLower.slice(0, typedLen);
     let candidate = raw.toLowerCase();
-    // Strip already accepted prefix if user kept typing continuously
-    if (candidate.startsWith(expectedPrefix)) {
-      candidate = candidate.slice(expectedPrefix.length);
-    }
+    if (candidate.startsWith(expectedPrefix)) candidate = candidate.slice(expectedPrefix.length);
 
     let hadWrong = false;
     for (const ch of candidate) {
       if (typedLen >= targetLower.length) break;
-      // Auto-skip punctuation like comma/period if user types space or next letter
       while (typedLen < targetLower.length && /[,.'-]/.test(targetLower[typedLen]) && ch !== targetLower[typedLen]) {
         typedLen++;
       }
@@ -878,7 +876,6 @@ function renderCopyTypingStep(w) {
       }
     }
 
-    // Keep input synced strictly to valid accepted prefix
     inp.value = target.slice(0, typedLen);
     renderChars(hadWrong);
 
@@ -886,11 +883,10 @@ function renderCopyTypingStep(w) {
       completed = true;
       inp.disabled = true;
       renderChars(false);
-      recordWordResult(state, w.id, true);
+      recordSM2Result(state, w.id, 4);
       session.correct++;
       updateSessionHeader();
       appAudio.playSuccess();
-      // Read the completed English word aloud cleanly, then auto-advance!
       appAudio.speak(w.speak, false);
       session.advanceTimer = setTimeout(() => {
         if (!session) return;
@@ -903,18 +899,380 @@ function renderCopyTypingStep(w) {
   refreshIcons();
 }
 
+// --- MODE 3: REAL MICROPHONE SPEAKING & PRONUNCIATION SCORING ---
+function renderSpeakingStep(w) {
+  const body = $('session-body');
+  const phrase = w.exEn || w.en;
+  const supported = isSpeechRecognitionSupported();
+
+  body.innerHTML = `
+    <div class="prompt-card">
+      <span class="dict-pos">ฝึกออกเสียง · ${w.level}</span>
+      <div class="fc-word" style="font-size:${w.exEn ? '1.35rem' : '1.9rem'}">${phrase}</div>
+      <div class="fc-th" style="font-size:1rem;color:var(--ink-secondary)">${w.exTh || w.th}</div>
+      <div class="audio-controls">
+        <button class="btn-secondary" id="sp-listen"><i data-lucide="volume-2"></i> ฟังต้นแบบ</button>
+        <button class="btn-secondary" id="sp-slow"><i data-lucide="gauge"></i> ช้า</button>
+      </div>
+      <div style="margin-top:14px">
+        <button class="mic-btn" id="sp-mic" ${!supported ? 'disabled style="opacity:0.4"' : ''}>
+          <i data-lucide="mic"></i>
+        </button>
+      </div>
+      <div id="sp-status" style="font-size:0.82rem;color:var(--ink-muted);margin-top:4px">
+        ${supported ? 'แตะไมค์แล้วพูดออกเสียง' : 'เบราว์เซอร์นี้ไม่รองรับไมค์ (แนะนำ Chrome/Edge)'}
+      </div>
+      <div id="sp-result"></div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn-secondary" id="sp-skip">ข้ามคำนี้</button>
+    </div>
+  `;
+
+  appAudio.speak(phrase, false);
+  $('sp-listen').addEventListener('click', () => appAudio.speak(phrase, false));
+  $('sp-slow').addEventListener('click', () => appAudio.speak(phrase, true));
+  $('sp-skip').addEventListener('click', () => {
+    session.index++;
+    renderSessionStep();
+  });
+
+  if (supported) {
+    $('sp-mic').addEventListener('click', () => {
+      const btn = $('sp-mic');
+      btn.classList.add('recording');
+      $('sp-status').textContent = 'กำลังฟัง...';
+      session.activeRec = listenOnce({
+        lang: state.accent,
+        onResult: (alts) => {
+          btn.classList.remove('recording');
+          let best = { score: 0, passed: false, words: [] };
+          let bestText = alts[0] || '';
+          for (const a of alts) {
+            const sc = scorePronunciation(phrase, a);
+            if (sc.score >= best.score) {
+              best = sc;
+              bestText = a;
+            }
+          }
+          $('sp-status').textContent = `ได้ยินว่า: "${bestText}" · ความชัด ${best.score}%`;
+          $('sp-result').innerHTML = `
+            <div class="spoken-chips">
+              ${best.words.map((wd) => `<span class="sp-chip ${wd.hit ? 'hit' : 'miss'}">${wd.word}</span>`).join('')}
+            </div>
+          `;
+          if (best.passed) {
+            recordSM2Result(state, w.id, best.score >= 90 ? 5 : 4);
+            session.correct++;
+            appAudio.playSuccess();
+            session.advanceTimer = setTimeout(() => {
+              if (!session) return;
+              session.index++;
+              renderSessionStep();
+            }, 1150);
+          } else {
+            appAudio.playError();
+          }
+        },
+        onError: (msg) => {
+          btn.classList.remove('recording');
+          $('sp-status').textContent = msg;
+        },
+        onEnd: () => {
+          btn.classList.remove('recording');
+        },
+      });
+    });
+  }
+
+  refreshIcons();
+}
+
+// --- MODE 4: CLOZE SENTENCE CONTEXT ---
+function renderClozeStep(w) {
+  const body = $('session-body');
+  session.answered = false;
+
+  const escaped = w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const blanked = w.exEn.replace(new RegExp(escaped, 'i'), '______');
+  const distractors = session.allPool
+    .filter((i) => i.id !== w.id)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+  const opts = [w, ...distractors].sort(() => Math.random() - 0.5);
+
+  body.innerHTML = `
+    <div class="prompt-card">
+      <span class="dict-pos">เติมคำในประโยค · ${w.level}</span>
+      <div class="fc-word" style="font-size:1.35rem;line-height:1.45">${blanked}</div>
+      <div class="fc-th" style="font-size:0.95rem;color:var(--ink-secondary)">${w.exTh}</div>
+    </div>
+
+    <div class="quiz-options">
+      ${opts.map((o) => `<button class="quiz-opt" data-oid="${o.id}"><strong>${o.en}</strong></button>`).join('')}
+    </div>
+
+    <div id="cloze-fb"></div>
+  `;
+
+  body.querySelectorAll('.quiz-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (session.answered) return;
+      session.answered = true;
+      const ok = btn.dataset.oid === w.id;
+      body.querySelectorAll('.quiz-opt').forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.oid === w.id) b.classList.add('correct');
+        else if (b === btn && !ok) b.classList.add('wrong');
+      });
+
+      recordSM2Result(state, w.id, ok ? 4 : 1);
+      if (ok) {
+        session.correct++;
+        appAudio.playSuccess();
+      } else {
+        appAudio.playError();
+      }
+      appAudio.speak(w.exEn, false);
+      updateSessionHeader();
+
+      $('cloze-fb').innerHTML = `
+        <div class="feedback-bar ${ok ? 'ok' : 'no'}">
+          <div class="fb-text">
+            <strong>${ok ? 'ถูกต้อง +10 XP' : `${w.en} (${w.th})`}</strong>
+            <span>${w.exEn}</span>
+          </div>
+          <button class="btn-primary" id="btn-c-next">ถัดไป</button>
+        </div>
+      `;
+      $('btn-c-next').addEventListener('click', () => {
+        session.index++;
+        renderSessionStep();
+      });
+    });
+  });
+
+  refreshIcons();
+}
+
+// --- MODE 5: LISTENING ---
+function renderListenStep(w) {
+  const body = $('session-body');
+  session.answered = false;
+  const distractors = session.allPool.filter((i) => i.id !== w.id).sort(() => Math.random() - 0.5).slice(0, 3);
+  const opts = [w, ...distractors].sort(() => Math.random() - 0.5);
+
+  body.innerHTML = `
+    <div class="prompt-card">
+      <button class="listen-big-btn" id="q-listen-big"><i data-lucide="volume-2"></i></button>
+      <button class="btn-secondary" id="q-listen-slow" style="margin-top:6px"><i data-lucide="gauge"></i> ช้า 0.7x</button>
+    </div>
+    <div class="quiz-options">
+      ${opts
+        .map(
+          (o) => `<button class="quiz-opt" data-oid="${o.id}"><strong>${o.en}</strong><br><span style="font-size:0.78rem;color:var(--ink-secondary)">${o.th}</span></button>`
+        )
+        .join('')}
+    </div>
+    <div id="listen-fb"></div>
+  `;
+
+  appAudio.speak(w.speak, false);
+  $('q-listen-big').addEventListener('click', () => appAudio.speak(w.speak, false));
+  $('q-listen-slow').addEventListener('click', () => appAudio.speak(w.speak, true));
+
+  body.querySelectorAll('.quiz-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (session.answered) return;
+      session.answered = true;
+      const ok = btn.dataset.oid === w.id;
+      body.querySelectorAll('.quiz-opt').forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.oid === w.id) b.classList.add('correct');
+        else if (b === btn && !ok) b.classList.add('wrong');
+      });
+      recordSM2Result(state, w.id, ok ? 4 : 1);
+      if (ok) {
+        session.correct++;
+        appAudio.playSuccess();
+      } else {
+        appAudio.playError();
+      }
+      updateSessionHeader();
+
+      $('listen-fb').innerHTML = `
+        <div class="feedback-bar ${ok ? 'ok' : 'no'}">
+          <div class="fb-text">
+            <strong>${ok ? 'ถูกต้อง +10 XP' : `${w.en} — ${w.th}`}</strong>
+            <span>${w.exEn || w.reading}</span>
+          </div>
+          <button class="btn-primary" id="btn-l-next">ถัดไป</button>
+        </div>
+      `;
+      $('btn-l-next').addEventListener('click', () => {
+        session.index++;
+        renderSessionStep();
+      });
+    });
+  });
+
+  refreshIcons();
+}
+
+// --- MODE 6: 60-SECOND SPEED DRILL ---
+function renderSpeedStep(w) {
+  const body = $('session-body');
+  const distractors = session.allPool.filter((i) => i.id !== w.id).sort(() => Math.random() - 0.5).slice(0, 3);
+  const opts = [w, ...distractors].sort(() => Math.random() - 0.5);
+
+  body.innerHTML = `
+    <div class="speed-bar">
+      <span>คะแนน ${session.score} · คอมโบ x${Math.max(1, session.combo)}</span>
+      <span class="speed-timer" id="speed-timer-val">${session.timeLeft}s</span>
+    </div>
+
+    <div class="prompt-card">
+      <div class="fc-word" style="font-size:1.85rem">${w.en}</div>
+      ${w.ipa ? `<div class="fc-ipa">${w.ipa}</div>` : ''}
+    </div>
+
+    <div class="quiz-options">
+      ${opts.map((o) => `<button class="quiz-opt" data-oid="${o.id}">${o.th}</button>`).join('')}
+    </div>
+  `;
+
+  body.querySelectorAll('.quiz-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ok = btn.dataset.oid === w.id;
+      if (ok) {
+        session.combo++;
+        session.correct++;
+        session.score += 10 + Math.min(20, session.combo * 2);
+        recordSM2Result(state, w.id, 4);
+        appAudio.playSuccess();
+      } else {
+        session.combo = 0;
+        recordSM2Result(state, w.id, 1);
+        appAudio.playError();
+      }
+      if (session.score > state.bestSpeedScore) {
+        state.bestSpeedScore = session.score;
+        saveState(state);
+      }
+      session.index++;
+      renderSessionStep();
+    });
+  });
+
+  refreshIcons();
+}
+
+// --- ROLEPLAY DIALOGUE SESSION ---
+function renderRoleplayStep(turn) {
+  const body = $('session-body');
+  const choices = [...turn.choices].sort(() => Math.random() - 0.5);
+  const micOk = isSpeechRecognitionSupported();
+
+  body.innerHTML = `
+    <div class="chat-bubble npc">
+      <div class="chat-en">${turn.npc}</div>
+      <div class="chat-th">${turn.npcTh}</div>
+      <button class="btn-secondary" id="rp-npc-say" style="margin-top:8px;padding:5px 10px;font-size:0.76rem">
+        <i data-lucide="volume-2"></i> ฟัง
+      </button>
+    </div>
+
+    <div class="card" style="padding:14px 16px">
+      <div style="font-size:0.76rem;color:var(--ink-muted);font-weight:700">เป้าหมายการตอบ</div>
+      <div style="font-size:0.94rem;font-weight:700;margin-top:2px">${turn.promptTh}</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${choices
+        .map(
+          (ch) => `<button class="quiz-opt rp-choice" data-text="${ch.replace(/"/g, '&quot;')}">${ch}</button>`
+        )
+        .join('')}
+    </div>
+
+    ${
+      micOk
+        ? `<div style="text-align:center;margin-top:4px">
+            <button class="btn-secondary" id="rp-mic-btn"><i data-lucide="mic"></i> หรือพูดตอบด้วยไมค์</button>
+            <div id="rp-mic-msg" style="font-size:0.78rem;color:var(--ink-muted);margin-top:4px"></div>
+          </div>`
+        : ''
+    }
+  `;
+
+  appAudio.speak(turn.npc, false);
+  $('rp-npc-say').addEventListener('click', () => appAudio.speak(turn.npc, false));
+
+  const succeed = () => {
+    session.correct++;
+    state.xp += 15;
+    state.todayCount += 1;
+    saveState(state);
+    appAudio.playSuccess();
+    appAudio.speak(turn.answer, false);
+    session.advanceTimer = setTimeout(() => {
+      if (!session) return;
+      session.index++;
+      renderSessionStep();
+    }, 1100);
+  };
+
+  body.querySelectorAll('.rp-choice').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ok = btn.dataset.text === turn.answer;
+      btn.classList.add(ok ? 'correct' : 'wrong');
+      if (ok) {
+        body.querySelectorAll('.rp-choice').forEach((b) => (b.disabled = true));
+        succeed();
+      } else {
+        appAudio.playError();
+      }
+    });
+  });
+
+  const micBtn = $('rp-mic-btn');
+  if (micBtn) {
+    micBtn.addEventListener('click', () => {
+      $('rp-mic-msg').textContent = 'กำลังฟัง...';
+      session.activeRec = listenOnce({
+        lang: state.accent,
+        onResult: (alts) => {
+          let best = { score: 0 };
+          for (const a of alts) {
+            const sc = scorePronunciation(turn.answer, a);
+            if (sc.score > best.score) best = sc;
+          }
+          $('rp-mic-msg').textContent = `ความตรง ${best.score}%`;
+          if (best.score >= 55) succeed();
+          else appAudio.playError();
+        },
+        onError: (m) => ($('rp-mic-msg').textContent = m),
+      });
+    });
+  }
+
+  refreshIcons();
+}
+
 function renderSessionSummary() {
+  if (session?.speedInterval) clearInterval(session.speedInterval);
   $('session-progress-fill').style.width = '100%';
   appAudio.playComplete();
 
   const total = session.deck.length;
   const pct = Math.round((session.correct / Math.max(1, total)) * 100);
-  const xpGain = session.correct * 10;
+  const xpGain = session.mode === 'speed' ? session.score : session.correct * 10;
 
   $('session-body').innerHTML = `
     <div class="summary-card">
       <div class="summary-badge"><i data-lucide="award"></i></div>
-      <h2>ฝึกจบแล้ว</h2>
+      <h2>${session.mode === 'speed' ? `ทำได้ ${session.score} คะแนน` : 'ฝึกจบแล้ว'}</h2>
       <div class="summary-stats">
         <div class="sum-pill"><strong>${pct}%</strong><span>แม่นยำ</span></div>
         <div class="sum-pill"><strong>+${xpGain}</strong><span>XP</span></div>
@@ -928,19 +1286,114 @@ function renderSessionSummary() {
   `;
 
   $('sum-retry').addEventListener('click', () => {
-    const { mode, levelId } = session;
-    startSession(mode, levelId === 'REVIEW' ? null : levelId, levelId === 'REVIEW' ? getReviewWords() : null);
+    if (session.mode === 'roleplay') {
+      startRoleplaySession(session.scenario);
+    } else {
+      const { mode, levelId } = session;
+      startSession(mode, levelId === 'REVIEW' ? null : levelId, levelId === 'REVIEW' ? getDueWords() : null);
+    }
   });
   $('sum-done').addEventListener('click', closeSession);
   refreshIcons();
 }
 
 // =========================================================================
-// FREEMIUM PRO MODAL
+// PERSONAL DECK & SMART ARTICLE WORD IMPORTER
+// =========================================================================
+function openImportModal() {
+  $('import-modal').classList.remove('hidden');
+  refreshIcons();
+}
+
+function closeImportModal() {
+  $('import-modal').classList.add('hidden');
+}
+
+$('btn-import-close').addEventListener('click', closeImportModal);
+$('import-modal').addEventListener('click', (e) => {
+  if (e.target === $('import-modal')) closeImportModal();
+});
+
+$('imp-tab-single').addEventListener('click', () => {
+  $('imp-tab-single').classList.add('active');
+  $('imp-tab-bulk').classList.remove('active');
+  $('imp-single-form').classList.remove('hidden');
+  $('imp-bulk-wrap').classList.add('hidden');
+});
+
+$('imp-tab-bulk').addEventListener('click', () => {
+  $('imp-tab-bulk').classList.add('active');
+  $('imp-tab-single').classList.remove('active');
+  $('imp-bulk-wrap').classList.remove('hidden');
+  $('imp-single-form').classList.add('hidden');
+});
+
+$('imp-single-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const added = addCustomWord(state, {
+    en: $('imp-en').value,
+    th: $('imp-th').value,
+    exEn: $('imp-ex').value,
+  });
+  if (!added) return;
+  $('imp-en').value = '';
+  $('imp-th').value = '';
+  $('imp-ex').value = '';
+  closeImportModal();
+  appAudio.playSuccess();
+  showToast(`เพิ่ม "${added.en}" แล้ว`);
+  state.selectedLevel = 'CUSTOM';
+  saveState(state);
+  renderActiveTab();
+});
+
+$('btn-imp-bulk-run').addEventListener('click', () => {
+  const raw = $('imp-bulk-text').value.trim();
+  if (!raw) return;
+
+  let addedCount = 0;
+  const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+  // 1. Parse explicit "word = meaning" or "word - meaning" lines
+  for (const line of lines) {
+    const m = line.match(/^([A-Za-z][A-Za-z\s'-]{0,40})\s*(?:=|:|-|\t)\s*(.+)$/);
+    if (m) {
+      addCustomWord(state, { en: m[1].trim(), th: m[2].trim() });
+      addedCount++;
+    }
+  }
+
+  // 2. If user pasted an English article/paragraph, extract matching dictionary words automatically!
+  if (addedCount === 0) {
+    const tokens = new Set((raw.toLowerCase().match(/[a-z]{4,}/g) || []));
+    const existingEn = new Set(state.customWords.map((w) => w.en.toLowerCase()));
+    for (const w of BUILTIN_WORDS) {
+      if (tokens.has(w.en.toLowerCase()) && !existingEn.has(w.en.toLowerCase())) {
+        addCustomWord(state, { en: w.en, th: w.th, reading: w.reading, exEn: w.exEn, pos: w.pos });
+        existingEn.add(w.en.toLowerCase());
+        addedCount++;
+      }
+    }
+  }
+
+  if (addedCount > 0) {
+    $('imp-bulk-text').value = '';
+    closeImportModal();
+    appAudio.playSuccess();
+    state.selectedLevel = 'CUSTOM';
+    saveState(state);
+    showToast(`นำเข้า ${addedCount} คำสำเร็จ`);
+    renderActiveTab();
+  } else {
+    showToast('ใช้รูปแบบ word = คำแปล หรือวางบทความภาษาอังกฤษ');
+  }
+});
+
+// =========================================================================
+// PRO MODAL & GLOBAL NAV
 // =========================================================================
 function openProModal() {
-  const btn = $('btn-toggle-demo-pro');
-  btn.textContent = state.isPro ? 'กลับไปใช้แบบฟรี' : 'ทดลองใช้ Pro ฟรี';
+  $('btn-toggle-demo-pro').textContent = state.isPro ? 'กลับไปใช้แบบฟรี' : 'ทดลองใช้ Pro ฟรี';
   $('pro-modal').classList.remove('hidden');
   refreshIcons();
 }

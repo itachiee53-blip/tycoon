@@ -62,14 +62,34 @@ export const CEFR_LEVELS = [
     bgSoft: '#fff1f2',
   },
   {
+    id: 'TOEIC',
+    code: 'TOEIC',
+    title: 'TOEIC & Work',
+    thaiTitle: 'คำศัพท์ TOEIC และธุรกิจ',
+    subtitle: 'ศัพท์ออกสอบและใช้ทำงานจริง 60 คำ',
+    pro: false,
+    accent: '#2563eb',
+    bgSoft: '#eff6ff',
+  },
+  {
     id: 'BOOK',
     code: 'MY',
     title: 'My Book Deck',
     thaiTitle: 'คลังหนังสือ 6,000 คำ',
-    subtitle: 'คำศัพท์หมวด A หน้า 31–33 จากหนังสือของคุณ',
+    subtitle: 'คำศัพท์หมวด A หน้า 31–33',
     pro: false,
     accent: '#0f766e',
     bgSoft: '#f0fdfa',
+  },
+  {
+    id: 'CUSTOM',
+    code: 'ฉัน',
+    title: 'Personal Deck',
+    thaiTitle: 'คลังคำส่วนตัว',
+    subtitle: 'คำศัพท์ที่คุณเพิ่มเอง',
+    pro: false,
+    accent: '#ea580c',
+    bgSoft: '#fff7ed',
   },
 ];
 
@@ -287,6 +307,69 @@ const C2_WORDS = pack('C2', [
   ['zeitgeist', '/ˈzaɪt.ɡaɪst/', 'ไซท์-ไกสท์', 'n.', 'จิตวิญญาณหรือกระแสแห่งยุคสมัย', 'Calm, distraction-free apps capture the modern zeitgeist.', 'แอปที่สงบไร้สิ่งรบกวนสะท้อนกระแสของยุคสมัยใหม่', 'วัฒนธรรม'],
 ]);
 
+const TOEIC_WORDS = pack('TOEIC', [
+  ['agenda', '/əˈdʒen.də/', 'อะ-เจน-ดะ', 'n.', 'วาระการประชุม', 'Please review the meeting agenda before 9 AM.', 'กรุณาตรวจดูวาระการประชุมก่อน 9 โมงเช้า', 'ประชุม'],
+  ['applicant', '/ˈæp.lɪ.kənt/', 'แอพ-พลิ-เคินท์', 'n.', 'ผู้สมัครงาน', 'Over fifty applicants applied for the role.', 'มีผู้สมัครกว่าห้าสิบคนยื่นสมัครตำแหน่งนี้', 'บุคคล'],
+  ['authorize', '/ˈɔː.θə.raɪz/', 'ออ-ธะ-ไรซ์', 'v.', 'อนุมัติ, มอบอำนาจ', 'Only managers can authorize refunds.', 'มีเพียงผู้จัดการเท่านั้นที่อนุมัติการคืนเงินได้', 'การเงิน'],
+  ['benchmark', '/ˈbentʃ.mɑːrk/', 'เบนช์-มาร์ก', 'n.', 'เกณฑ์มาตรฐานเปรียบเทียบ', 'This product sets a new industry benchmark.', 'สินค้านี้สร้างมาตรฐานใหม่ให้กับวงการ', 'กลยุทธ์'],
+  ['brochure', '/broʊˈʃʊr/', 'โบร-ชัวร์', 'n.', 'แผ่นพับประชาสัมพันธ์', 'Download the digital brochure on our site.', 'ดาวน์โหลดแผ่นพับดิจิทัลได้บนเว็บไซต์ของเรา', 'การตลาด'],
+  ['candidate', '/ˈkæn.dɪ.deɪt/', 'แคน-ดิ-เดท', 'n.', 'ผู้เข้าคัดเลือก, ผู้สมัคร', 'We selected three candidates for the final round.', 'เราคัดเลือกผู้สมัครสามคนเข้ารอบสุดท้าย', 'บุคคล'],
+  ['client', '/ˈklaɪ.ənt/', 'ไคล-เอินท์', 'n.', 'ลูกค้า (องค์กร/บริการ)', 'Always respond promptly to client inquiries.', 'ตอบคำถามลูกค้าให้รวดเร็วเสมอ', 'ธุรกิจ'],
+  ['commute', '/kəˈmjuːt/', 'คะ-มิวท์', 'v.', 'เดินทางไป-กลับที่ทำงาน', 'She commutes forty minutes by skytrain.', 'เธอเดินทางไปทำงานด้วยรถไฟฟ้าสี่สิบนาที', 'การทำงาน'],
+  ['compensate', '/ˈkɒm.pən.seɪt/', 'คอม-เพิน-เซท', 'v.', 'ชดเชย, จ่ายค่าตอบแทน', 'The airline compensated passengers for the delay.', 'สายการบินชดเชยให้ผู้โดยสารจากความล่าช้า', 'บริการ'],
+  ['comply', '/kəmˈplaɪ/', 'คัม-พลาย', 'v.', 'ปฏิบัติตามกฎระเบียบ', 'All vendors must comply with safety rules.', 'คู่ค้าทุกรายต้องปฏิบัติตามกฎความปลอดภัย', 'กฎหมาย'],
+  ['confidential', '/ˌkɒn.fɪˈden.ʃəl/', 'คอน-ฟิ-เดน-เชิล', 'adj.', 'เป็นความลับ', 'Keep all customer records strictly confidential.', 'เก็บรักษาข้อมูลลูกค้าเป็นความลับอย่างเคร่งครัด', 'ความปลอดภัย'],
+  ['confirm', '/kənˈfɜːrm/', 'คัน-เฟิร์ม', 'v.', 'ยืนยัน', 'Please confirm your attendance by Friday.', 'กรุณายืนยันการเข้าร่วมภายในวันศุกร์', 'ประชุม'],
+  ['contract', '/ˈkɒn.trækt/', 'คอน-แทรกท์', 'n.', 'สัญญาว่าจ้าง', 'Read the contract carefully before signing.', 'อ่านสัญญาให้ละเอียดก่อนลงนาม', 'กฎหมาย'],
+  ['coordinate', '/koʊˈɔːr.dɪ.neɪt/', 'โค-ออร์-ดิ-เนท', 'v.', 'ประสานงาน', 'She coordinates deliveries across five regions.', 'เธอประสานงานการจัดส่งทั่วห้าภูมิภาค', 'ปฏิบัติการ'],
+  ['deadline', '/ˈded.laɪn/', 'เดด-ไลน์', 'n.', 'กำหนดส่งงาน', 'We met the deadline two days early.', 'เราส่งงานทันกำหนดล่วงหน้าสองวัน', 'การทำงาน'],
+  ['delegate', '/ˈdel.ə.ɡeɪt/', 'เดล-ละ-เกท', 'v.', 'มอบหมายงาน', 'Effective leaders know how to delegate tasks.', 'ผู้นำที่เก่งรู้จักวิธีมอบหมายงาน', 'ผู้นำ'],
+  ['department', '/dɪˈpɑːrt.mənt/', 'ดิ-พาร์ท-เมินท์', 'n.', 'แผนก, ฝ่าย', 'Contact the accounting department for invoices.', 'ติดต่อฝ่ายบัญชีเพื่อขอใบแจ้งหนี้', 'องค์กร'],
+  ['dispatch', '/dɪˈspætʃ/', 'ดิส-แพตช์', 'v.', 'จัดส่งทันที', 'Orders placed before noon are dispatched today.', 'คำสั่งซื้อก่อนเที่ยงจะถูกจัดส่งภายในวันนี้', 'โลจิสติกส์'],
+  ['dividend', '/ˈdɪv.ɪ.dend/', 'ดิฟ-วิ-เดนด์', 'n.', 'เงินปันผล', 'Shareholders received a higher dividend this year.', 'ผู้ถือหุ้นได้รับเงินปันผลสูงขึ้นในปีนี้', 'การเงิน'],
+  ['eligible', '/ˈel.ɪ.dʒə.bəl/', 'เอล-ลิ-จะ-เบิล', 'adj.', 'มีคุณสมบัติครบ, มีสิทธิ์', 'Full-time staff are eligible for health benefits.', 'พนักงานประจำมีสิทธิ์ได้รับสวัสดิการสุขภาพ', 'บุคคล'],
+  ['endorse', '/ɪnˈdɔːrs/', 'อิน-ดอร์ส', 'v.', 'รับรอง, สนับสนุน', 'The board endorsed the expansion plan.', 'คณะกรรมการรับรองแผนการขยายธุรกิจ', 'บริหาร'],
+  ['estimate', '/ˈes.tə.meɪt/', 'เอส-ทะ-เมท', 'v.', 'ประเมินราคา, คาดการณ์', 'We estimate the project will take six weeks.', 'เราคาดว่าโปรเจกต์จะใช้เวลาหกสัปดาห์', 'การเงิน'],
+  ['exceed', '/ɪkˈsiːd/', 'อิกซ์-ซีด', 'v.', 'เกินกว่า, เหนือกว่า', 'Sales exceeded our quarterly target by 15%.', 'ยอดขายทะลุเป้าไตรมาสไป 15 เปอร์เซ็นต์', 'ธุรกิจ'],
+  ['executive', '/ɪɡˈzek.jə.tɪv/', 'อิก-เซก-คิว-ทิฟ', 'n.', 'ผู้บริหารระดับสูง', 'Executives will meet in Singapore next month.', 'ผู้บริหารจะประชุมกันที่สิงคโปร์เดือนหน้า', 'องค์กร'],
+  ['expand', '/ɪkˈspænd/', 'อิกซ์-แพนด์', 'v.', 'ขยายกิจการ', 'The brand plans to expand into Japan.', 'แบรนด์วางแผนขยายตลาดไปยังญี่ปุ่น', 'กลยุทธ์'],
+  ['expense', '/ɪkˈspens/', 'อิกซ์-เพนส์', 'n.', 'ค่าใช้จ่าย', 'Submit your travel expense receipts by Monday.', 'ส่งใบเสร็จค่าใช้จ่ายเดินทางภายในวันจันทร์', 'การเงิน'],
+  ['facility', '/fəˈsɪl.ə.ti/', 'ฟะ-ซิล-ลิ-ที', 'n.', 'สถานที่, สิ่งอำนวยความสะดวก', 'The new training facility opens in May.', 'ศูนย์ฝึกอบรมแห่งใหม่เปิดเดือนพฤษภาคม', 'องค์กร'],
+  ['forecast', '/ˈfɔːr.kæst/', 'ฟอร์-แคสท์', 'n.', 'การคาดการณ์, พยากรณ์', 'The revenue forecast looks very promising.', 'การคาดการณ์รายได้ดูสดใสมาก', 'การเงิน'],
+  ['implement', '/ˈɪm.plə.ment/', 'อิม-พลิ-เมินท์', 'v.', 'นำไปปฏิบัติจริง', 'We will implement the update next week.', 'เราจะนำอัปเดตไปใช้งานจริงสัปดาห์หน้า', 'ปฏิบัติการ'],
+  ['incentive', '/ɪnˈsen.tɪv/', 'อิน-เซน-ทิฟ', 'n.', 'แรงจูงใจ, โบนัสกระตุ้น', 'Annual bonuses serve as a strong incentive.', 'โบนัสประจำปีเป็นแรงจูงใจที่ดีมาก', 'บุคคล'],
+  ['inquire', '/ɪnˈkwaɪər/', 'อิน-ไคว-เออร์', 'v.', 'สอบถามข้อมูล', 'Customers often inquire about warranty terms.', 'ลูกค้ามักสอบถามเรื่องเงื่อนไขการรับประกัน', 'บริการ'],
+  ['inspect', '/ɪnˈspekt/', 'อิน-สเปกท์', 'v.', 'ตรวจสอบคุณภาพ', 'Technicians inspect every unit before shipping.', 'ช่างเทคนิคตรวจสอบทุกเครื่องก่อนจัดส่ง', 'ปฏิบัติการ'],
+  ['inventory', '/ˈɪn.vən.tɔːr.i/', 'อิน-เวิน-ทอ-รี', 'n.', 'สินค้าคงคลัง', 'Check the inventory before running a sale.', 'ตรวจสอบสินค้าคงคลังก่อนจัดโปรโมชัน', 'โลจิสติกส์'],
+  ['invoice', '/ˈɪn.vɔɪs/', 'อิน-วอยซ์', 'n.', 'ใบแจ้งหนี้', 'The invoice is due within thirty days.', 'ใบแจ้งหนี้ครบกำหนดชำระภายในสามสิบวัน', 'การเงิน'],
+  ['itinerary', '/aɪˈtɪn.ə.rer.i/', 'ไอ-ทิน-นะ-เร-รี', 'n.', 'กำหนดการเดินทาง', 'Please check your updated flight itinerary.', 'กรุณาตรวจสอบกำหนดการเดินทางฉบับอัปเดต', 'การเดินทาง'],
+  ['launch', '/lɔːntʃ/', 'ลอนช์', 'v.', 'เปิดตัวสินค้า', 'We will launch the mobile app in April.', 'เราจะเปิดตัวแอปมือถือในเดือนเมษายน', 'การตลาด'],
+  ['mandatory', '/ˈmæn.də.tɔːr.i/', 'แมน-ดะ-ทอ-รี', 'adj.', 'บังคับ, จำเป็นต้องทำ', 'Security training is mandatory for all staff.', 'การอบรมความปลอดภัยเป็นข้อบังคับสำหรับพนักงานทุกคน', 'องค์กร'],
+  ['merchandise', '/ˈmɜːr.tʃən.daɪz/', 'เมอร์-เชิน-ไดซ์', 'n.', 'สินค้าที่วางจำหน่าย', 'All damaged merchandise can be exchanged.', 'สินค้าที่ชำรุดทั้งหมดสามารถเปลี่ยนได้', 'การค้า'],
+  ['merger', '/ˈmɜːr.dʒər/', 'เมอร์-เจอร์', 'n.', 'การควบรวมกิจการ', 'The merger created the largest bank in Asia.', 'การควบรวมทำให้เกิดธนาคารที่ใหญ่ที่สุดในเอเชีย', 'ธุรกิจ'],
+  ['notify', '/ˈnoʊ.tə.faɪ/', 'โน-ทะ-ไฟ', 'v.', 'แจ้งให้ทราบ', 'Please notify HR if your address changes.', 'กรุณาแจ้งฝ่ายบุคคลหากที่อยู่ของคุณเปลี่ยน', 'องค์กร'],
+  ['objective', '/əbˈdʒek.tɪv/', 'ออบ-เจก-ทิฟ', 'n.', 'วัตถุประสงค์, เป้าหมาย', 'Our primary objective is customer retention.', 'เป้าหมายหลักของเราคือการรักษาลูกค้าเดิม', 'กลยุทธ์'],
+  ['outsource', '/ˈaʊt.sɔːrs/', 'เอาท์-ซอร์ส', 'v.', 'จ้างบริษัทภายนอกทำ', 'Some startups outsource customer support.', 'สตาร์ตอัปบางแห่งจ้างบริษัทภายนอกดูแลลูกค้า', 'ธุรกิจ'],
+  ['overhead', '/ˌoʊ.vərˈhed/', 'โอ-เวอร์-เฮด', 'n.', 'ค่าใช้จ่ายดำเนินงานประจำ', 'Remote work helped lower office overhead.', 'การทำงานทางไกลช่วยลดค่าใช้จ่ายสำนักงาน', 'การเงิน'],
+  ['policy', '/ˈpɒl.ə.si/', 'พอล-ลิ-ซี', 'n.', 'นโยบาย', 'Review our refund policy on the checkout page.', 'ตรวจสอบนโยบายคืนเงินได้ในหน้าชำระเงิน', 'กฎหมาย'],
+  ['postpone', '/poʊstˈpoʊn/', 'โพสท์-โพน', 'v.', 'เลื่อนออกไป', 'We had to postpone the launch by one week.', 'เราจำเป็นต้องเลื่อนวันเปิดตัวออกไปหนึ่งสัปดาห์', 'ประชุม'],
+  ['premises', '/ˈprem.ɪ.sɪz/', 'เพรม-มิ-ซิส', 'n.', 'บริเวณอาคารสถานที่', 'Smoking is not permitted on company premises.', 'ห้ามสูบบุหรี่ภายในบริเวณสถานที่ของบริษัท', 'องค์กร'],
+  ['proposal', '/prəˈpoʊ.zəl/', 'พระ-โพ-เซิล', 'n.', 'ข้อเสนอโครงการ', 'The client approved our design proposal.', 'ลูกค้าอนุมัติข้อเสนอการออกแบบของเราแล้ว', 'ธุรกิจ'],
+  ['quarterly', '/ˈkwɔːr.tər.li/', 'ควอร์-เทอร์-ลี', 'adj.', 'รายไตรมาส (ทุก 3 เดือน)', 'We publish quarterly financial reports.', 'เราเผยแพร่รายงานการเงินรายไตรมาส', 'การเงิน'],
+  ['reimburse', '/ˌriː.ɪmˈbɜːrs/', 'รี-อิม-เบิร์ส', 'v.', 'เบิกคืนค่าใช้จ่าย', 'The company will reimburse your hotel costs.', 'บริษัทจะจ่ายคืนค่าโรงแรมให้คุณ', 'การเงิน'],
+  ['relocate', '/ˌriːˈloʊ.keɪt/', 'รี-โล-เคท', 'v.', 'ย้ายที่ตั้งสำนักงาน', 'Our headquarters will relocate downtown.', 'สำนักงานใหญ่ของเราจะย้ายเข้าสู่ใจกลางเมือง', 'องค์กร'],
+  ['renovate', '/ˈren.ə.veɪt/', 'เรน-นะ-เวท', 'v.', 'ปรับปรุงซ่อมแซมอาคาร', 'They are renovating the main lobby.', 'พวกเขากำลังปรับปรุงโถงต้อนรับหลัก', 'สถานที่'],
+  ['revenue', '/ˈrev.ə.njuː/', 'เรฟ-เวะ-นิว', 'n.', 'รายได้รวม', 'Subscription revenue grew steadily this year.', 'รายได้จากสมาชิกเติบโตต่อเนื่องในปีนี้', 'การเงิน'],
+  ['shipment', '/ˈʃɪp.mənt/', 'ชิพ-เมินท์', 'n.', 'พัสดุที่จัดส่ง, ล็อตสินค้า', 'The shipment arrived ahead of schedule.', 'ล็อตสินค้ามาถึงก่อนกำหนดเวลา', 'โลจิสติกส์'],
+  ['streamline', '/ˈstriːm.laɪn/', 'สตรีม-ไลน์', 'v.', 'ปรับกระบวนการให้กระชับไวขึ้น', 'Automation helps streamline daily workflows.', 'ระบบอัตโนมัติช่วยลดขั้นตอนการทำงานประจำวัน', 'ปฏิบัติการ'],
+  ['subsidiary', '/səbˈsɪd.i.er.i/', 'ซับ-ซิด-ดิ-แอ-รี', 'n.', 'บริษัทลูก, บริษัทในเครือ', 'They opened a subsidiary in Thailand.', 'พวกเขาเปิดบริษัทในเครือที่ประเทศไทย', 'องค์กร'],
+  ['supervisor', '/ˈsuː.pər.vaɪ.zər/', 'ซู-เพอร์-ไว-เซอร์', 'n.', 'หัวหน้างาน', 'Ask your supervisor for project approval.', 'ขออนุมัติโปรเจกต์จากหัวหน้างานของคุณ', 'บุคคล'],
+  ['surplus', '/ˈsɜːr.plʌs/', 'เซอร์-พลัส', 'n.', 'ส่วนเกิน, กำไรเกินดุล', 'We ended the quarter with a budget surplus.', 'เราปิดไตรมาสด้วยงบประมาณคงเหลือเกินดุล', 'การเงิน'],
+  ['tentative', '/ˈten.tə.tɪv/', 'เทน-ทะ-ทิฟ', 'adj.', 'เบื้องต้น, ยังไม่แน่นอน', 'Let us set a tentative date for Tuesday.', 'มากำหนดวันเบื้องต้นเป็นวันอังคารก่อน', 'ประชุม'],
+  ['warranty', '/ˈwɒr.ən.ti/', 'วอ-เริน-ที', 'n.', 'การรับประกันสินค้า', 'This laptop comes with a two-year warranty.', 'โน้ตบุ๊กเครื่องนี้มาพร้อมการรับประกันสองปี', 'บริการ'],
+  ['workflow', '/ˈwɜːrk.floʊ/', 'เวิร์ก-โฟลว์', 'n.', 'ขั้นตอนการทำงาน', 'A clean workflow saves hours every week.', 'ขั้นตอนการทำงานที่เป็นระบบช่วยประหยัดเวลาหลายชั่วโมง', 'ปฏิบัติการ'],
+]);
+
 // Also include the user's 60 words from their book (pages 31-33) seamlessly!
 const BOOK_WORDS = ALL_VOCAB_WORDS.map((w, i) => ({
   id: `BOOK_${i + 1}`,
@@ -302,20 +385,23 @@ const BOOK_WORDS = ALL_VOCAB_WORDS.map((w, i) => ({
   topic: 'หนังสือของฉัน',
 }));
 
-export const ALL_WORDS = [
+export const BUILTIN_WORDS = [
   ...A1_WORDS,
   ...A2_WORDS,
   ...B1_WORDS,
   ...B2_WORDS,
   ...C1_WORDS,
   ...C2_WORDS,
+  ...TOEIC_WORDS,
   ...BOOK_WORDS,
 ];
 
-export function getWordsByLevel(levelId) {
-  return ALL_WORDS.filter((w) => w.level === levelId);
+export function getAllWords(customWords = []) {
+  return [...BUILTIN_WORDS, ...(customWords || [])];
 }
 
-export function getWordById(id) {
-  return ALL_WORDS.find((w) => w.id === id) || null;
+export function getWordsByLevel(levelId, customWords = []) {
+  if (levelId === 'CUSTOM') return customWords || [];
+  return BUILTIN_WORDS.filter((w) => w.level === levelId);
 }
+
