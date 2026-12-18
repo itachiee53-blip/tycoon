@@ -1,4 +1,4 @@
-import { ALL_VOCAB_WORDS } from './vocabData.js';
+import { ALL_VOCAB_WORDS } from './vocabData.js?v=3';
 
 export const CEFR_LEVELS = [
   {

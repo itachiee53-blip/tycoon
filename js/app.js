@@ -3,8 +3,8 @@
  * Guided Visual Lesson Path · 3D Mechanical Copy-Typing · SM-2 SRS · Speech Mic · Roleplay
  */
 
-import { CEFR_LEVELS, getAllWords, getWordsByLevel, getUnitsForLevel } from './vocabDB.js';
-import { SCENARIOS } from './scenariosDB.js';
+import { CEFR_LEVELS, getAllWords, getWordsByLevel, getUnitsForLevel } from './vocabDB.js?v=3';
+import { SCENARIOS } from './scenariosDB.js?v=3';
 import {
   loadState,
   saveState,
@@ -14,10 +14,10 @@ import {
   getUnitProgress,
   toggleBookmark,
   getLevelStats,
-} from './store.js';
-import { previewIntervals, isWordDue } from './srs.js';
-import { isSpeechRecognitionSupported, listenOnce, scorePronunciation } from './speech.js';
-import { sfx, unlockAudio } from './audio.js';
+} from './store.js?v=3';
+import { previewIntervals, isWordDue } from './srs.js?v=3';
+import { isSpeechRecognitionSupported, listenOnce, scorePronunciation } from './speech.js?v=3';
+import { sfx, unlockAudio } from './audio.js?v=3';
 
 let state = loadState();
 let activeTab = 'path';

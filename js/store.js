@@ -2,7 +2,7 @@
  * Persistent Learning State with True SM-2 SRS + Personal Custom Deck
  */
 
-import { computeSM2, isWordDue, getMemoryRetention } from './srs.js';
+import { computeSM2, isWordDue, getMemoryRetention } from './srs.js?v=3';
 
 const STORE_KEY = 'lexi_vocab_app_v2';
 
@@ -40,6 +40,8 @@ export function loadState() {
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
     const state = { ...createDefaultState(), ...parsed };
+    if (!state.completedUnits || typeof state.completedUnits !== 'object') state.completedUnits = {};
+    if (state.selectedLevel === 'CUSTOM' || !state.selectedLevel) state.selectedLevel = 'A1';
 
     const today = todayKey();
     if (state.lastStudyDate !== today) {
