@@ -3,8 +3,8 @@
  * Guided Visual Lesson Path · 3D Mechanical Copy-Typing · SM-2 SRS · Speech Mic · Roleplay
  */
 
-import { CEFR_LEVELS, getAllWords, getWordsByLevel, getUnitsForLevel } from './vocabDB.js?v=3';
-import { SCENARIOS } from './scenariosDB.js?v=3';
+import { CEFR_LEVELS, getAllWords, getWordsByLevel, getUnitsForLevel } from './vocabDB.js?v=4';
+import { DIALOGUE_SCENARIOS } from './scenariosDB.js?v=4';
 import {
   loadState,
   saveState,
@@ -14,10 +14,10 @@ import {
   getUnitProgress,
   toggleBookmark,
   getLevelStats,
-} from './store.js?v=3';
-import { previewIntervals, isWordDue } from './srs.js?v=3';
-import { isSpeechRecognitionSupported, listenOnce, scorePronunciation } from './speech.js?v=3';
-import { sfx, unlockAudio } from './audio.js?v=3';
+} from './store.js?v=4';
+import { previewIntervals, isWordDue } from './srs.js?v=4';
+import { isSpeechRecognitionSupported, listenOnce, scorePronunciation } from './speech.js?v=4';
+import { sfx, unlockAudio } from './audio.js?v=4';
 
 let state = loadState();
 let activeTab = 'path';
@@ -403,11 +403,13 @@ function renderPracticeTab() {
         <h2>เลือกฉากสนทนา</h2>
       </div>
       <div class="scenario-strip">
-        ${SCENARIOS.map((sc) => {
+        ${DIALOGUE_SCENARIOS.map((sc, i) => {
           const locked = sc.pro && !state.isPro;
+          const colors = ['#c26d15', '#2d628c', '#1e7a56', '#7c4d99'];
+          const accent = colors[i % colors.length];
           return `
             <button class="scenario-card ${locked ? 'locked' : ''}" data-scenario="${sc.id}">
-              <div class="sc-icon" style="background:${sc.accent}18;color:${sc.accent}">
+              <div class="sc-icon" style="background:${accent}18;color:${accent}">
                 <i data-lucide="${sc.icon}"></i>
               </div>
               <div class="sc-meta">
@@ -434,7 +436,7 @@ function renderPracticeTab() {
 
   document.querySelectorAll('[data-scenario]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const sc = SCENARIOS.find((s) => s.id === btn.dataset.scenario);
+      const sc = DIALOGUE_SCENARIOS.find((s) => s.id === btn.dataset.scenario);
       if (!sc) return;
       if (sc.pro && !state.isPro) {
         openProModal();
@@ -1370,6 +1372,7 @@ function renderRoleplayStep() {
 
   updateSessionHeader();
   const turn = sc.turns[session.index];
+  const choices = shuffle(turn.choices || []);
 
   const body = $('session-body');
   body.innerHTML = `
@@ -1385,27 +1388,27 @@ function renderRoleplayStep() {
             (m) => `
           <div class="rp-bubble ${m.who}">
             <strong>${escapeHtml(m.en)}</strong>
-            ${m.th ? `<span>${escapeHtml(m.th)}</span>` : ''}
           </div>
         `
           )
           .join('')}
 
         <div class="rp-bubble npc">
-          <div class="rp-speaker">${sc.partner}</div>
-          <strong>${escapeHtml(turn.npcEn)}</strong>
+          <div class="rp-speaker">${escapeHtml(sc.enTitle || sc.title)}</div>
+          <strong>${escapeHtml(turn.npc)}</strong>
           <span>${escapeHtml(turn.npcTh)}</span>
           <button class="rp-audio" id="btn-rp-speak"><i data-lucide="volume-2"></i></button>
         </div>
       </div>
 
+      <div class="guided-step-tag" style="margin:6px 0 8px"><i data-lucide="message-circle"></i> ${escapeHtml(turn.promptTh)}</div>
+
       <div class="rp-choices">
-        ${turn.options
+        ${choices
           .map(
-            (opt, i) => `
+            (text, i) => `
           <button class="rp-choice" data-rp-idx="${i}">
-            <strong>${escapeHtml(opt.en)}</strong>
-            <span>${escapeHtml(opt.th)}</span>
+            <strong>${escapeHtml(text)}</strong>
           </button>
         `
           )
@@ -1414,21 +1417,21 @@ function renderRoleplayStep() {
     </div>
   `;
 
-  speakWord(turn.npcEn);
-  $('btn-rp-speak').addEventListener('click', () => speakWord(turn.npcEn));
+  speakWord(turn.npc);
+  $('btn-rp-speak').addEventListener('click', () => speakWord(turn.npc));
 
   body.querySelectorAll('.rp-choice').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (session.locked) return;
-      const opt = turn.options[Number(btn.dataset.rpIdx)];
-      if (opt.correct) {
+      const picked = choices[Number(btn.dataset.rpIdx)];
+      if (picked === turn.answer) {
         session.locked = true;
         btn.classList.add('correct');
         sfx.success(state.soundEnabled);
-        speakWord(opt.en);
+        speakWord(picked);
         session.correctCount += 1;
-        session.history.push({ who: 'npc', en: turn.npcEn, th: '' });
-        session.history.push({ who: 'user', en: opt.en, th: '' });
+        session.history.push({ who: 'npc', en: turn.npc });
+        session.history.push({ who: 'user', en: picked });
         state.xp += 15;
         state.todayCount += 1;
         saveState(state);
@@ -1440,7 +1443,7 @@ function renderRoleplayStep() {
       } else {
         btn.classList.add('wrong');
         sfx.error(state.soundEnabled);
-        showToast(opt.feedback);
+        showToast('ยังไม่ตรงกับสถานการณ์ ลองเลือกประโยคอื่น');
       }
     });
   });

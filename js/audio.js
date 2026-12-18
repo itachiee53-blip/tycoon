@@ -162,3 +162,21 @@ class AppAudio {
 }
 
 export const appAudio = new AppAudio();
+
+export function unlockAudio() {
+  appAudio._ensureCtx();
+  appAudio._preloadAll();
+}
+
+export const sfx = {
+  tap(on = true)       { if (on) appAudio.playTap(); },
+  tab(on = true)       { if (on) appAudio.playSwitch(); },
+  pop(on = true)       { if (on) appAudio.playPop(); },
+  flip(on = true)      { if (on) appAudio.playFlip(); },
+  success(on = true)   { if (on) appAudio.playSuccess(); },
+  error(on = true)     { if (on) appAudio.playError(); },
+  complete(on = true)  { if (on) appAudio.playComplete(); },
+  mechKey(on = true)   { if (on) appAudio.playMechKey(); },
+  mechEnter(on = true) { if (on) appAudio.playMechEnter(); },
+  mechBack(on = true)  { if (on) appAudio.playMechError(); },
+};
